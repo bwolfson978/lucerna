@@ -1,8 +1,37 @@
+import datetime
+import json
+
 import pytest
+import time_machine
 from httpx import ASGITransport, AsyncClient
+from syrupy.extensions.json import JSONSnapshotExtension
 
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 from app.main import app
+
+
+class OrderedJson(JSONSnapshotExtension):
+    """One JSON file per snapshot, with dict keys in the order they were given. syrupy's
+    own JSON files sort the keys, and key order is part of the text a model reads."""
+
+    def serialize(self, data, **kwargs):
+        return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+@pytest.fixture
+def pinned(snapshot):
+    """Compare with a committed snapshot, exactly (``__snapshots__/`` beside the test).
+    To change one on purpose, run that test file with ``--snapshot-update`` and review
+    the diff: a change that only restructures code leaves it empty."""
+    return snapshot.use_extension(OrderedJson)
+
+
+@pytest.fixture
+def in_2026():
+    """The tools read today's date for a plan's first year and for when limits reset.
+    Pinned output needs a fixed day."""
+    with time_machine.travel(datetime.datetime(2026, 6, 15, 12, tzinfo=datetime.UTC)):
+        yield
 
 
 @pytest.fixture
