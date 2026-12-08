@@ -373,6 +373,18 @@ export interface StepsProps {
 }
 export declare function Steps(props: StepsProps): React.JSX.Element;
 
+export type IconGlyph = "inputs" | "optimizer" | "scenario" | "search";
+export type IconSeal = "best" | "done" | "draft" | "lock";
+export interface IconTileProps {
+  glyph: IconGlyph;
+  seal?: IconSeal;
+  /** Tile width and height in pixels (default 44); the glyph and seal scale with it. */
+  size?: number;
+  /** Name for screen readers. Leave it out when the words beside the tile say the same. */
+  label?: string;
+}
+export declare function IconTile(props: IconTileProps): React.JSX.Element;
+
 // Helpers also on the namespace
 export declare function cn(...classes: Array<string | false | null | undefined>): string;
 export declare const PALETTE: Record<string, string>;
