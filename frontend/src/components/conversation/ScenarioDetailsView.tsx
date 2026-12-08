@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { InputForm } from "@/components/calculator/InputForm";
-import type { ScenarioInput } from "@/lib/types";
 import type { ScenarioDraft } from "@/lib/scenario/draft";
 import { BackBar } from "./FullResultsView";
 import type { DetailsSection } from "./ScenarioPanel";
@@ -16,7 +15,7 @@ const SECTION_IDS: Record<DetailsSection, string> = {
 interface ScenarioDetailsViewProps {
   draft: ScenarioDraft;
   onDraftChange: (draft: ScenarioDraft) => void;
-  onSubmit: (input: ScenarioInput) => void;
+  onSubmit: (draft: ScenarioDraft) => void;
   onBack: () => void;
   /** Open scrolled to this part of the form. */
   section?: DetailsSection;

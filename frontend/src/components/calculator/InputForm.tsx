@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, FormEvent } from "react";
-import type { ScenarioInput, FilingStatus, ConversionTaxSource } from "@/lib/types";
+import type { FilingStatus, ConversionTaxSource } from "@/lib/types";
 import { NumericField } from "@/components/common/NumericField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { FormSelect } from "@/components/common/FormSelect";
@@ -20,14 +20,14 @@ import { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "@luc
 import {
   EMPTY_DRAFT,
   applyDraftPatch,
-  buildScenarioInput,
   projectedTimeline,
   type DraftPatch,
   type ScenarioDraft,
 } from "@/lib/scenario/draft";
 
 interface InputFormProps {
-  onSubmit: (input: ScenarioInput) => void;
+  /** The form's own checks passed. The draft is what runs: the server builds the rest. */
+  onSubmit: (draft: ScenarioDraft) => void;
   loading?: boolean;
   loadingLabel?: string;
   /** The submit button's label. */
@@ -263,9 +263,7 @@ export function InputForm({
       return;
     }
 
-    // All required fields have passed validation above.
-    const input: ScenarioInput = buildScenarioInput(draft);
-    onSubmit(input);
+    onSubmit(draft);
   }
 
   return (

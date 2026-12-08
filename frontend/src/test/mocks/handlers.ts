@@ -11,6 +11,10 @@ export const handlers = [
     return HttpResponse.json(sampleOptimizationResult);
   }),
 
+  http.post(`${API_URL}/api/optimize/draft`, async () => {
+    return HttpResponse.json(sampleOptimizationResult);
+  }),
+
   http.post(`${API_URL}/api/email`, async () => {
     return HttpResponse.json({ success: true });
   }),

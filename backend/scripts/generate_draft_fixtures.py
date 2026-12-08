@@ -3,8 +3,9 @@
 Run from backend/:  python -m scripts.generate_draft_fixtures
 
 The frontend parity test (frontend/src/lib/scenario/__tests__/draft.test.ts) checks
-that the TypeScript draft rules produce the same timelines, scenarios and missing
-fields as backend/app/tools/draft.py.
+that the browser projects the same timelines and lists the same missing fields as
+backend/app/tools/draft.py. Each case's ``scenario`` is the engine input the server
+builds from it; only the server's own tests read that.
 """
 
 from __future__ import annotations
@@ -275,7 +276,8 @@ def build() -> dict:
         "_comment": (
             "Shared parity cases for the scenario draft. Generated from "
             "backend/app/tools/draft.py (the reference). frontend/src/lib/scenario/draft.ts "
-            "must produce the same timelines and scenarios. Regenerate with "
+            "must project the same timelines and list the same missing fields; the "
+            "scenarios are what the server builds. Regenerate with "
             "backend/scripts/generate_draft_fixtures.py."
         ),
         "build": cases,
