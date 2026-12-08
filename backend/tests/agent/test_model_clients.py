@@ -189,6 +189,65 @@ async def test_task_maps_outages_to_unavailable_and_raises_our_own_mistakes():
         await _task_client(_Create(error=bad_request)).task(system="s", prompt="p", schema=SCHEMA)
 
 
+def _status_error(cls, status: int, kind: str):
+    error = cls.__new__(cls)
+    error.status_code = status
+    error.type = kind
+    return error
+
+
+async def test_ping_sends_one_tiny_request_to_the_assistants_model():
+    create = _Create(_message())
+    await _task_client(create).ping()
+    # What the assistant itself uses, so a key that can't reach that model fails the check.
+    assert create.kwargs == {
+        "model": model_module.MODEL,
+        "max_tokens": 1,
+        "messages": [{"role": "user", "content": "ping"}],
+    }
+    assert create.options == {"timeout": model_module.PING_TIMEOUT_S, "max_retries": 1}
+    assert model_module.PING_TIMEOUT_S == 20.0
+
+
+async def test_ping_reports_every_api_failure_as_unavailable_with_its_cause():
+    """``stream`` and ``task`` let a 400 raise as our own bug. For a health check any
+    refusal means the assistant is down, and the cause says what to fix."""
+    failures = [
+        (
+            _status_error(anthropic.AuthenticationError, 401, "authentication_error"),
+            "401 authentication_error",
+        ),  # expired, deleted or mistyped key
+        (_status_error(anthropic.APIStatusError, 402, "billing_error"), "402 billing_error"),
+        (
+            _status_error(anthropic.BadRequestError, 400, "invalid_request_error"),
+            "400 invalid_request_error",
+        ),
+        (
+            _status_error(anthropic.NotFoundError, 404, "not_found_error"),
+            "404 not_found_error",
+        ),  # a retired model
+        (_status_error(anthropic.InternalServerError, 500, None), "500 None"),
+        (anthropic.APIConnectionError.__new__(anthropic.APIConnectionError), "APIConnectionError"),
+        (anthropic.APITimeoutError.__new__(anthropic.APITimeoutError), "APITimeoutError"),
+    ]
+    for error, reason in failures:
+        with pytest.raises(ModelUnavailable) as raised:
+            await _task_client(_Create(error=error)).ping()
+        assert str(raised.value) == reason
+        assert raised.value.__cause__ is error
+
+
+async def test_ping_lets_a_bug_in_our_own_code_raise():
+    with pytest.raises(ZeroDivisionError):
+        await _task_client(_Create(error=ZeroDivisionError())).ping()
+
+
+async def test_the_offline_stand_in_never_passes_for_claude():
+    with pytest.raises(ModelUnavailable) as raised:
+        await OfflineModelClient().ping()
+    assert str(raised.value) == "offline stand-in"
+
+
 def test_get_model_client_requires_credentials(monkeypatch):
     set_model_client(None)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
