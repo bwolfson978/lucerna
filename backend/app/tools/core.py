@@ -341,19 +341,6 @@ def _in_that_years_dollars(result: OptimizationResult, t: int, amount: float) ->
     return {"conversion_in_that_years_dollars": round(amount * scale)}
 
 
-def savings_used(yearly_detail: list[dict]) -> dict:
-    """What a schedule takes from savings outside the retirement accounts, in today's
-    dollars: tax on the conversions, and spending that income does not cover in the
-    years before withdrawals begin (known only when a spending figure is given)."""
-    tax = sum(d.get("tax_paid_from_savings", 0.0) for d in yearly_detail)
-    spending = sum(d.get("spending_from_savings", 0.0) for d in yearly_detail)
-    return {
-        "conversion_tax": round(tax),
-        "spending_before_withdrawals_begin": round(spending),
-        "total": round(tax + spending),
-    }
-
-
 def summarize_result(result: OptimizationResult, result_id: str) -> dict:
     """Everything a model needs to explain a result, without the chart payloads.
 
@@ -380,16 +367,6 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
             **(
                 {"spending_from_roth": round(d["spending_from_roth"])}
                 if d.get("spending_from_roth")
-                else {}
-            ),
-            **(
-                {"conversion_tax_paid_from_savings": round(d["tax_paid_from_savings"])}
-                if d.get("tax_paid_from_savings")
-                else {}
-            ),
-            **(
-                {"spending_from_savings": round(d["spending_from_savings"])}
-                if d.get("spending_from_savings")
                 else {}
             ),
         }
@@ -436,7 +413,6 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
                 if result.input.conversion_tax_source == ConversionTaxSource.SAVINGS
                 else "the retirement accounts, with a larger withdrawal in conversion years"
             ),
-            "savings_the_plan_uses": savings_used(result.yearly_detail),
             "savings_outside_the_accounts": (
                 "not an input: the plan does not check that the household has them. They "
                 "are taken to earn the investment return less "

@@ -521,7 +521,7 @@ export function InputForm({
           </Label>
           <p className="text-body-sm text-text-tertiary">
             {conversionTaxSource === "savings"
-              ? "Cash or other money outside your retirement accounts pays the tax, so everything you convert stays invested. The results show how much that takes."
+              ? "Cash or other money outside your retirement accounts pays the tax, so everything you convert stays invested."
               : "The tax comes out of your retirement accounts, with larger withdrawals in the years you convert."}
           </p>
         </div>

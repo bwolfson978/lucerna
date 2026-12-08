@@ -347,14 +347,6 @@ def _build_year_detail(
         )
         fed_marginal = yt.federal_bracket(base + added)
 
-        # What the year takes from savings outside the accounts: the conversion's tax
-        # when the scenario pays it that way, and, before withdrawals begin, spending
-        # the year's income does not cover (known only with a spending figure)
-        spending_from_savings = 0.0
-        if rule.budget is None and scenario.default_drawdown is not None:
-            income_left = rule.income - rule.tax_on_income
-            spending_from_savings = max(0.0, scenario.default_drawdown - income_left)
-
         irmaa_tier = 0
         if yt.medicare_people > 0:
             irmaa_tier = irmaa_tier_index(
@@ -379,7 +371,6 @@ def _build_year_detail(
             "federal_tax_cost": round(fed_cost, 2),
             "state_tax_cost": round(state_cost, 2),
             "tax_paid_from_savings": round(flow.conversion_tax_from_savings, 2),
-            "spending_from_savings": round(spending_from_savings, 2),
             "effective_rate": round(eff_rate, 4),
             # What the federal brackets apply to, conversion and withdrawals included
             "taxable_income": round(yt.taxable_income(base + added), 2),

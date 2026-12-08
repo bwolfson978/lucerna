@@ -75,7 +75,7 @@ export function MethodologyPageClient() {
         assumption: "Conversion tax",
         value: "Paid from savings",
         rationale:
-          "Savings outside your retirement accounts pay it, so everything you convert stays invested. You can have the accounts pay it instead. The results show how much savings a plan uses",
+          "Savings outside your retirement accounts pay it, so everything you convert stays invested. You can have the accounts pay it instead",
       },
       {
         assumption: "Savings outside your accounts",

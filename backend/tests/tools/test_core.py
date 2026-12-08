@@ -228,9 +228,8 @@ LIVING_ON_SAVINGS = dict(
 
 
 @pytest.mark.parametrize("source", ["savings", "accounts"])
-def test_summary_says_what_pays_the_tax_and_what_the_plan_takes_from_savings(source):
-    """The scenario says what pays the conversion tax, and the summary reports what
-    the plan takes from savings: that tax, and spending before withdrawals begin."""
+def test_summary_says_what_pays_the_conversion_tax(source):
+    """The scenario says what pays the conversion tax, and the summary passes that on."""
     draft = core.apply_update(
         ScenarioDraft(), ScenarioUpdate(**LIVING_ON_SAVINGS, conversion_tax_source=source), 2026
     )
@@ -238,29 +237,9 @@ def test_summary_says_what_pays_the_tax_and_what_the_plan_takes_from_savings(sou
     assert scenario.conversion_tax_source == source
     assert core.scenario_from_draft(draft, 2026)["conversion_tax_source"] == source
     summary = core.summarize_result(result, core.result_id_for(scenario))
-    assumptions = summary["assumptions"]
-    used = assumptions["savings_the_plan_uses"]
-    # Three years before 63 at $70,000 with no income
-    assert used["spending_before_withdrawals_begin"] == 210_000
-    converting = [row for row in summary["schedule_by_year"] if row["conversion"]]
-    assert converting
-    if source == "savings":
-        assert "savings outside" in assumptions["conversion_tax_paid_from"]
-        assert used["conversion_tax"] == pytest.approx(summary["total_tax_on_conversions"], abs=2)
-        for row in converting:
-            if row["tax_on_conversion"]:
-                assert row["conversion_tax_paid_from_savings"] == row["tax_on_conversion"]
-    else:
-        assert "retirement accounts" in assumptions["conversion_tax_paid_from"]
-        assert used["conversion_tax"] == 0
-        assert all("conversion_tax_paid_from_savings" not in row for row in converting)
-    assert used["total"] == used["conversion_tax"] + used["spending_before_withdrawals_begin"]
-    assert [row.get("spending_from_savings") for row in summary["schedule_by_year"][:4]] == [
-        70_000,
-        70_000,
-        70_000,
-        None,
-    ]
+    assert any(row["conversion"] for row in summary["schedule_by_year"])
+    paid_from = summary["assumptions"]["conversion_tax_paid_from"]
+    assert ("savings outside" if source == "savings" else "retirement accounts") in paid_from
 
 
 def test_tax_source_defaults_to_savings_and_survives_a_round_trip():

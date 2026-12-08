@@ -101,16 +101,12 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
 
 
 def _tax_from(detail: dict, source: str) -> dict:
-    """What pays a year's conversion tax (savings outside the accounts, or the accounts)
-    and what the year takes from savings for spending before withdrawals begin. A result
-    saved before the scenario said what pays the tax has income pay it while the
-    household is working and the accounts after that; one saved before the engine
-    recorded a year's spending has neither."""
+    """What pays a year's conversion tax: savings outside the accounts, or the accounts.
+    A result saved before the scenario said which has income pay it while the household
+    is working and the accounts after that; one saved before the engine recorded a
+    year's spending has nothing."""
     if "tax_paid_from_savings" in detail:
-        return {
-            "tax_from": str(source),
-            "spending_from_savings": _round(detail.get("spending_from_savings", 0.0)),
-        }
+        return {"tax_from": str(source)}
     if "spending" not in detail:
         return {}
     return {"tax_from": "income" if detail["spending"] is None else "accounts"}

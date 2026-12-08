@@ -206,8 +206,7 @@
           "conversion_in_that_years_dollars": 1435,
           "tax_on_conversion": 196,
           "taxable_income": 29200,
-          "marginal_bracket": "12%",
-          "conversion_tax_paid_from_savings": 196
+          "marginal_bracket": "12%"
         },
         {
           "year": 2028,
@@ -225,8 +224,7 @@
           "tax_on_conversion": 2103,
           "taxable_income": 27428,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2103
+          "spending_from_traditional": 43228
         },
         {
           "year": 2030,
@@ -236,8 +234,7 @@
           "tax_on_conversion": 1755,
           "taxable_income": 25028,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 1755
+          "spending_from_traditional": 43228
         },
         {
           "year": 2031,
@@ -247,8 +244,7 @@
           "tax_on_conversion": 2443,
           "taxable_income": 26928,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2443
+          "spending_from_traditional": 43228
         },
         {
           "year": 2032,
@@ -258,8 +254,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2033,
@@ -269,8 +264,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2034,
@@ -280,8 +274,7 @@
           "tax_on_conversion": 2544,
           "taxable_income": 27628,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2544
+          "spending_from_traditional": 43228
         },
         {
           "year": 2035,
@@ -291,8 +284,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2036,
@@ -302,8 +294,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2037,
@@ -313,8 +304,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2038,
@@ -324,8 +314,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2039,
@@ -335,8 +324,7 @@
           "tax_on_conversion": 2646,
           "taxable_income": 28328,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2646
+          "spending_from_traditional": 43228
         },
         {
           "year": 2040,
@@ -346,8 +334,7 @@
           "tax_on_conversion": 2544,
           "taxable_income": 27628,
           "marginal_bracket": "12%",
-          "spending_from_traditional": 43228,
-          "conversion_tax_paid_from_savings": 2544
+          "spending_from_traditional": 43228
         },
         {
           "year": 2041,
@@ -358,8 +345,7 @@
           "taxable_income": 25928,
           "marginal_bracket": "12%",
           "rmd": 28843,
-          "spending_from_traditional": 14385,
-          "conversion_tax_paid_from_savings": 2298
+          "spending_from_traditional": 14385
         },
         {
           "year": 2042,
@@ -370,8 +356,7 @@
           "taxable_income": 25228,
           "marginal_bracket": "12%",
           "rmd": 28547,
-          "spending_from_traditional": 14681,
-          "conversion_tax_paid_from_savings": 2196
+          "spending_from_traditional": 14681
         },
         {
           "year": 2043,
@@ -382,8 +367,7 @@
           "taxable_income": 25228,
           "marginal_bracket": "12%",
           "rmd": 28073,
-          "spending_from_traditional": 15155,
-          "conversion_tax_paid_from_savings": 2196
+          "spending_from_traditional": 15155
         },
         {
           "year": 2044,
@@ -394,8 +378,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 27623,
-          "spending_from_traditional": 15605,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 15605
         },
         {
           "year": 2045,
@@ -406,8 +389,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 27095,
-          "spending_from_traditional": 16132,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 16132
         },
         {
           "year": 2046,
@@ -418,8 +400,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 26443,
-          "spending_from_traditional": 16785,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 16785
         },
         {
           "year": 2047,
@@ -430,8 +411,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 25512,
-          "spending_from_traditional": 17716,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 17716
         },
         {
           "year": 2048,
@@ -442,8 +422,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 24541,
-          "spending_from_traditional": 18687,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 18687
         },
         {
           "year": 2049,
@@ -454,8 +433,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 23236,
-          "spending_from_traditional": 19992,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 19992
         },
         {
           "year": 2050,
@@ -466,8 +444,7 @@
           "taxable_income": 24128,
           "marginal_bracket": "10%",
           "rmd": 21825,
-          "spending_from_traditional": 21403,
-          "conversion_tax_paid_from_savings": 2050
+          "spending_from_traditional": 21403
         },
         {
           "year": 2051,
@@ -478,8 +455,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 20032,
-          "spending_from_traditional": 23196,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 23196
         },
         {
           "year": 2052,
@@ -490,8 +466,7 @@
           "taxable_income": 24528,
           "marginal_bracket": "10%",
           "rmd": 17890,
-          "spending_from_traditional": 25338,
-          "conversion_tax_paid_from_savings": 2100
+          "spending_from_traditional": 25338
         },
         {
           "year": 2053,
@@ -502,8 +477,7 @@
           "taxable_income": 23128,
           "marginal_bracket": "10%",
           "rmd": 15361,
-          "spending_from_traditional": 27867,
-          "conversion_tax_paid_from_savings": 1925
+          "spending_from_traditional": 27867
         },
         {
           "year": 2054,
@@ -514,8 +488,7 @@
           "taxable_income": 23128,
           "marginal_bracket": "10%",
           "rmd": 12387,
-          "spending_from_traditional": 30840,
-          "conversion_tax_paid_from_savings": 1925
+          "spending_from_traditional": 30840
         },
         {
           "year": 2055,
@@ -526,8 +499,7 @@
           "taxable_income": 23128,
           "marginal_bracket": "10%",
           "rmd": 8989,
-          "spending_from_traditional": 34239,
-          "conversion_tax_paid_from_savings": 1925
+          "spending_from_traditional": 34239
         },
         {
           "year": 2056,
@@ -539,8 +511,7 @@
           "marginal_bracket": "10%",
           "rmd": 4905,
           "spending_from_traditional": 31641,
-          "spending_from_roth": 5846,
-          "conversion_tax_paid_from_savings": 2912
+          "spending_from_roth": 5846
         }
       ],
       "balances_at_retirement": {
@@ -625,11 +596,6 @@
         "retirement_spending": "4% rule",
         "spending_is": "after tax: withdrawals cover it and each year's whole tax bill",
         "conversion_tax_paid_from": "savings outside the retirement accounts (income, cash or other savings)",
-        "savings_the_plan_uses": {
-          "conversion_tax": 64330,
-          "spending_before_withdrawals_begin": 0,
-          "total": 64330
-        },
         "savings_outside_the_accounts": "not an input: the plan does not check that the household has them. They are taken to earn the investment return less 0.4% a year for tax on their returns",
         "later_amounts_valued_today_at": "the investment return after inflation",
         "state": "CA",
@@ -678,8 +644,7 @@
             "conversion": 0,
             "extra_deduction": 0,
             "tax": 0,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2027,
@@ -691,8 +656,7 @@
             "conversion": 1400,
             "extra_deduction": 0,
             "tax": 196,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2028,
@@ -704,8 +668,7 @@
             "conversion": 0,
             "extra_deduction": 0,
             "tax": 0,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2029,
@@ -717,8 +680,7 @@
             "conversion": 16400,
             "extra_deduction": 0,
             "tax": 2103,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2030,
@@ -730,8 +692,7 @@
             "conversion": 14000,
             "extra_deduction": 0,
             "tax": 1755,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2031,
@@ -743,8 +704,7 @@
             "conversion": 19200,
             "extra_deduction": 3300,
             "tax": 2443,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2032,
@@ -756,8 +716,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2033,
@@ -769,8 +728,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2034,
@@ -782,8 +740,7 @@
             "conversion": 19900,
             "extra_deduction": 3300,
             "tax": 2544,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2035,
@@ -795,8 +752,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2036,
@@ -808,8 +764,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2037,
@@ -821,8 +776,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2038,
@@ -834,8 +788,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2039,
@@ -847,8 +800,7 @@
             "conversion": 20600,
             "extra_deduction": 3300,
             "tax": 2646,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2040,
@@ -860,8 +812,7 @@
             "conversion": 19900,
             "extra_deduction": 3300,
             "tax": 2544,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2041,
@@ -873,8 +824,7 @@
             "conversion": 18200,
             "extra_deduction": 3300,
             "tax": 2298,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2042,
@@ -886,8 +836,7 @@
             "conversion": 17500,
             "extra_deduction": 3300,
             "tax": 2196,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2043,
@@ -899,8 +848,7 @@
             "conversion": 17500,
             "extra_deduction": 3300,
             "tax": 2196,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2044,
@@ -912,8 +860,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2045,
@@ -925,8 +872,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2046,
@@ -938,8 +884,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2047,
@@ -951,8 +896,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2048,
@@ -964,8 +908,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2049,
@@ -977,8 +920,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2050,
@@ -990,8 +932,7 @@
             "conversion": 16400,
             "extra_deduction": 3300,
             "tax": 2050,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2051,
@@ -1003,8 +944,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2052,
@@ -1016,8 +956,7 @@
             "conversion": 16800,
             "extra_deduction": 3300,
             "tax": 2100,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2053,
@@ -1029,8 +968,7 @@
             "conversion": 15400,
             "extra_deduction": 3300,
             "tax": 1925,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2054,
@@ -1042,8 +980,7 @@
             "conversion": 15400,
             "extra_deduction": 3300,
             "tax": 1925,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2055,
@@ -1055,8 +992,7 @@
             "conversion": 15400,
             "extra_deduction": 3300,
             "tax": 1925,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           },
           {
             "year": 2056,
@@ -1068,8 +1004,7 @@
             "conversion": 23300,
             "extra_deduction": 3300,
             "tax": 2913,
-            "tax_from": "savings",
-            "spending_from_savings": 0
+            "tax_from": "savings"
           }
         ],
         "brackets": [
@@ -8482,7 +8417,6 @@
           "federal_tax_cost": 0.0,
           "state_tax_cost": 0.0,
           "tax_paid_from_savings": 0.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.0,
           "taxable_income": 87800.0,
           "marginal_bracket": "12%",
@@ -8505,7 +8439,6 @@
           "federal_tax_cost": 168.0,
           "state_tax_cost": 28.0,
           "tax_paid_from_savings": 196.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.14,
           "taxable_income": 29200.0,
           "marginal_bracket": "12%",
@@ -8528,7 +8461,6 @@
           "federal_tax_cost": 0.0,
           "state_tax_cost": 0.0,
           "tax_paid_from_savings": 0.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.0,
           "taxable_income": 88974.0,
           "marginal_bracket": "12%",
@@ -8551,7 +8483,6 @@
           "federal_tax_cost": 1692.56,
           "state_tax_cost": 410.0,
           "tax_paid_from_savings": 2102.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1282,
           "taxable_income": 27427.82,
           "marginal_bracket": "12%",
@@ -8574,7 +8505,6 @@
           "federal_tax_cost": 1404.56,
           "state_tax_cost": 350.0,
           "tax_paid_from_savings": 1754.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1253,
           "taxable_income": 25027.82,
           "marginal_bracket": "12%",
@@ -8597,7 +8527,6 @@
           "federal_tax_cost": 1962.56,
           "state_tax_cost": 480.0,
           "tax_paid_from_savings": 2442.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1272,
           "taxable_income": 26927.82,
           "marginal_bracket": "12%",
@@ -8620,7 +8549,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8643,7 +8571,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8666,7 +8593,6 @@
           "federal_tax_cost": 2046.56,
           "state_tax_cost": 497.5,
           "tax_paid_from_savings": 2544.06,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1278,
           "taxable_income": 27627.82,
           "marginal_bracket": "12%",
@@ -8689,7 +8615,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8712,7 +8637,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8735,7 +8659,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8758,7 +8681,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8781,7 +8703,6 @@
           "federal_tax_cost": 2130.56,
           "state_tax_cost": 515.0,
           "tax_paid_from_savings": 2645.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1284,
           "taxable_income": 28327.82,
           "marginal_bracket": "12%",
@@ -8804,7 +8725,6 @@
           "federal_tax_cost": 2046.56,
           "state_tax_cost": 497.5,
           "tax_paid_from_savings": 2544.06,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1278,
           "taxable_income": 27627.82,
           "marginal_bracket": "12%",
@@ -8827,7 +8747,6 @@
           "federal_tax_cost": 1842.56,
           "state_tax_cost": 455.0,
           "tax_paid_from_savings": 2297.56,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1262,
           "taxable_income": 25927.82,
           "marginal_bracket": "12%",
@@ -8850,7 +8769,6 @@
           "federal_tax_cost": 1758.56,
           "state_tax_cost": 437.5,
           "tax_paid_from_savings": 2196.06,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1255,
           "taxable_income": 25227.82,
           "marginal_bracket": "12%",
@@ -8873,7 +8791,6 @@
           "federal_tax_cost": 1758.56,
           "state_tax_cost": 437.5,
           "tax_paid_from_savings": 2196.06,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.1255,
           "taxable_income": 25227.82,
           "marginal_bracket": "12%",
@@ -8896,7 +8813,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -8919,7 +8835,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -8942,7 +8857,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -8965,7 +8879,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -8988,7 +8901,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -9011,7 +8923,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -9034,7 +8945,6 @@
           "federal_tax_cost": 1640.0,
           "state_tax_cost": 410.0,
           "tax_paid_from_savings": 2050.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24127.82,
           "marginal_bracket": "10%",
@@ -9057,7 +8967,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -9080,7 +8989,6 @@
           "federal_tax_cost": 1680.0,
           "state_tax_cost": 420.0,
           "tax_paid_from_savings": 2100.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24527.82,
           "marginal_bracket": "10%",
@@ -9103,7 +9011,6 @@
           "federal_tax_cost": 1540.0,
           "state_tax_cost": 385.0,
           "tax_paid_from_savings": 1925.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 23127.82,
           "marginal_bracket": "10%",
@@ -9126,7 +9033,6 @@
           "federal_tax_cost": 1540.0,
           "state_tax_cost": 385.0,
           "tax_paid_from_savings": 1925.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 23127.82,
           "marginal_bracket": "10%",
@@ -9149,7 +9055,6 @@
           "federal_tax_cost": 1540.0,
           "state_tax_cost": 385.0,
           "tax_paid_from_savings": 1925.0,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 23127.82,
           "marginal_bracket": "10%",
@@ -9172,7 +9077,6 @@
           "federal_tax_cost": 2330.0,
           "state_tax_cost": 582.5,
           "tax_paid_from_savings": 2912.5,
-          "spending_from_savings": 0.0,
           "effective_rate": 0.125,
           "taxable_income": 24346.44,
           "marginal_bracket": "10%",
@@ -11069,8 +10973,7 @@
               "conversion_in_that_years_dollars": 1435,
               "tax_on_conversion": 196,
               "taxable_income": 29200,
-              "marginal_bracket": "12%",
-              "conversion_tax_paid_from_savings": 196
+              "marginal_bracket": "12%"
             },
             {
               "year": 2028,
@@ -11088,8 +10991,7 @@
               "tax_on_conversion": 2103,
               "taxable_income": 27428,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2103
+              "spending_from_traditional": 43228
             },
             {
               "year": 2030,
@@ -11099,8 +11001,7 @@
               "tax_on_conversion": 1755,
               "taxable_income": 25028,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 1755
+              "spending_from_traditional": 43228
             },
             {
               "year": 2031,
@@ -11110,8 +11011,7 @@
               "tax_on_conversion": 2443,
               "taxable_income": 26928,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2443
+              "spending_from_traditional": 43228
             },
             {
               "year": 2032,
@@ -11121,8 +11021,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2033,
@@ -11132,8 +11031,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2034,
@@ -11143,8 +11041,7 @@
               "tax_on_conversion": 2544,
               "taxable_income": 27628,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2544
+              "spending_from_traditional": 43228
             },
             {
               "year": 2035,
@@ -11154,8 +11051,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2036,
@@ -11165,8 +11061,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2037,
@@ -11176,8 +11071,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2038,
@@ -11187,8 +11081,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2039,
@@ -11198,8 +11091,7 @@
               "tax_on_conversion": 2646,
               "taxable_income": 28328,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2646
+              "spending_from_traditional": 43228
             },
             {
               "year": 2040,
@@ -11209,8 +11101,7 @@
               "tax_on_conversion": 2544,
               "taxable_income": 27628,
               "marginal_bracket": "12%",
-              "spending_from_traditional": 43228,
-              "conversion_tax_paid_from_savings": 2544
+              "spending_from_traditional": 43228
             },
             {
               "year": 2041,
@@ -11221,8 +11112,7 @@
               "taxable_income": 25928,
               "marginal_bracket": "12%",
               "rmd": 28843,
-              "spending_from_traditional": 14385,
-              "conversion_tax_paid_from_savings": 2298
+              "spending_from_traditional": 14385
             },
             {
               "year": 2042,
@@ -11233,8 +11123,7 @@
               "taxable_income": 25228,
               "marginal_bracket": "12%",
               "rmd": 28547,
-              "spending_from_traditional": 14681,
-              "conversion_tax_paid_from_savings": 2196
+              "spending_from_traditional": 14681
             },
             {
               "year": 2043,
@@ -11245,8 +11134,7 @@
               "taxable_income": 25228,
               "marginal_bracket": "12%",
               "rmd": 28073,
-              "spending_from_traditional": 15155,
-              "conversion_tax_paid_from_savings": 2196
+              "spending_from_traditional": 15155
             },
             {
               "year": 2044,
@@ -11257,8 +11145,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 27623,
-              "spending_from_traditional": 15605,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 15605
             },
             {
               "year": 2045,
@@ -11269,8 +11156,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 27095,
-              "spending_from_traditional": 16132,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 16132
             },
             {
               "year": 2046,
@@ -11281,8 +11167,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 26443,
-              "spending_from_traditional": 16785,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 16785
             },
             {
               "year": 2047,
@@ -11293,8 +11178,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 25512,
-              "spending_from_traditional": 17716,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 17716
             },
             {
               "year": 2048,
@@ -11305,8 +11189,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 24541,
-              "spending_from_traditional": 18687,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 18687
             },
             {
               "year": 2049,
@@ -11317,8 +11200,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 23236,
-              "spending_from_traditional": 19992,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 19992
             },
             {
               "year": 2050,
@@ -11329,8 +11211,7 @@
               "taxable_income": 24128,
               "marginal_bracket": "10%",
               "rmd": 21825,
-              "spending_from_traditional": 21403,
-              "conversion_tax_paid_from_savings": 2050
+              "spending_from_traditional": 21403
             },
             {
               "year": 2051,
@@ -11341,8 +11222,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 20032,
-              "spending_from_traditional": 23196,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 23196
             },
             {
               "year": 2052,
@@ -11353,8 +11233,7 @@
               "taxable_income": 24528,
               "marginal_bracket": "10%",
               "rmd": 17890,
-              "spending_from_traditional": 25338,
-              "conversion_tax_paid_from_savings": 2100
+              "spending_from_traditional": 25338
             },
             {
               "year": 2053,
@@ -11365,8 +11244,7 @@
               "taxable_income": 23128,
               "marginal_bracket": "10%",
               "rmd": 15361,
-              "spending_from_traditional": 27867,
-              "conversion_tax_paid_from_savings": 1925
+              "spending_from_traditional": 27867
             },
             {
               "year": 2054,
@@ -11377,8 +11255,7 @@
               "taxable_income": 23128,
               "marginal_bracket": "10%",
               "rmd": 12387,
-              "spending_from_traditional": 30840,
-              "conversion_tax_paid_from_savings": 1925
+              "spending_from_traditional": 30840
             },
             {
               "year": 2055,
@@ -11389,8 +11266,7 @@
               "taxable_income": 23128,
               "marginal_bracket": "10%",
               "rmd": 8989,
-              "spending_from_traditional": 34239,
-              "conversion_tax_paid_from_savings": 1925
+              "spending_from_traditional": 34239
             },
             {
               "year": 2056,
@@ -11402,8 +11278,7 @@
               "marginal_bracket": "10%",
               "rmd": 4905,
               "spending_from_traditional": 31641,
-              "spending_from_roth": 5846,
-              "conversion_tax_paid_from_savings": 2912
+              "spending_from_roth": 5846
             }
           ],
           "balances_at_retirement": {
@@ -11488,11 +11363,6 @@
             "retirement_spending": "4% rule",
             "spending_is": "after tax: withdrawals cover it and each year's whole tax bill",
             "conversion_tax_paid_from": "savings outside the retirement accounts (income, cash or other savings)",
-            "savings_the_plan_uses": {
-              "conversion_tax": 64330,
-              "spending_before_withdrawals_begin": 0,
-              "total": 64330
-            },
             "savings_outside_the_accounts": "not an input: the plan does not check that the household has them. They are taken to earn the investment return less 0.4% a year for tax on their returns",
             "later_amounts_valued_today_at": "the investment return after inflation",
             "state": "CA",
@@ -11512,8 +11382,7 @@
                 "conversion": 0,
                 "extra_deduction": 0,
                 "tax": 0,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2027,
@@ -11525,8 +11394,7 @@
                 "conversion": 1400,
                 "extra_deduction": 0,
                 "tax": 196,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2028,
@@ -11538,8 +11406,7 @@
                 "conversion": 0,
                 "extra_deduction": 0,
                 "tax": 0,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2029,
@@ -11551,8 +11418,7 @@
                 "conversion": 16400,
                 "extra_deduction": 0,
                 "tax": 2103,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2030,
@@ -11564,8 +11430,7 @@
                 "conversion": 14000,
                 "extra_deduction": 0,
                 "tax": 1755,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2031,
@@ -11577,8 +11442,7 @@
                 "conversion": 19200,
                 "extra_deduction": 3300,
                 "tax": 2443,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2032,
@@ -11590,8 +11454,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2033,
@@ -11603,8 +11466,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2034,
@@ -11616,8 +11478,7 @@
                 "conversion": 19900,
                 "extra_deduction": 3300,
                 "tax": 2544,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2035,
@@ -11629,8 +11490,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2036,
@@ -11642,8 +11502,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2037,
@@ -11655,8 +11514,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2038,
@@ -11668,8 +11526,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2039,
@@ -11681,8 +11538,7 @@
                 "conversion": 20600,
                 "extra_deduction": 3300,
                 "tax": 2646,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2040,
@@ -11694,8 +11550,7 @@
                 "conversion": 19900,
                 "extra_deduction": 3300,
                 "tax": 2544,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2041,
@@ -11707,8 +11562,7 @@
                 "conversion": 18200,
                 "extra_deduction": 3300,
                 "tax": 2298,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2042,
@@ -11720,8 +11574,7 @@
                 "conversion": 17500,
                 "extra_deduction": 3300,
                 "tax": 2196,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2043,
@@ -11733,8 +11586,7 @@
                 "conversion": 17500,
                 "extra_deduction": 3300,
                 "tax": 2196,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2044,
@@ -11746,8 +11598,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2045,
@@ -11759,8 +11610,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2046,
@@ -11772,8 +11622,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2047,
@@ -11785,8 +11634,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2048,
@@ -11798,8 +11646,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2049,
@@ -11811,8 +11658,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2050,
@@ -11824,8 +11670,7 @@
                 "conversion": 16400,
                 "extra_deduction": 3300,
                 "tax": 2050,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2051,
@@ -11837,8 +11682,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2052,
@@ -11850,8 +11694,7 @@
                 "conversion": 16800,
                 "extra_deduction": 3300,
                 "tax": 2100,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2053,
@@ -11863,8 +11706,7 @@
                 "conversion": 15400,
                 "extra_deduction": 3300,
                 "tax": 1925,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2054,
@@ -11876,8 +11718,7 @@
                 "conversion": 15400,
                 "extra_deduction": 3300,
                 "tax": 1925,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2055,
@@ -11889,8 +11730,7 @@
                 "conversion": 15400,
                 "extra_deduction": 3300,
                 "tax": 1925,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               },
               {
                 "year": 2056,
@@ -11902,8 +11742,7 @@
                 "conversion": 23300,
                 "extra_deduction": 3300,
                 "tax": 2913,
-                "tax_from": "savings",
-                "spending_from_savings": 0
+                "tax_from": "savings"
               }
             ],
             "brackets": [

@@ -44,7 +44,6 @@ def test_year_detail_shows_where_spending_comes_from():
     assert first["total_tax"] - first["tax_paid_from_savings"] == pytest.approx(tax, abs=0.01)
     assert first["tax_paid_from_savings"] == pytest.approx(first["tax_cost"], abs=0.01)
     assert first["spending_from_roth"] == 0
-    assert first["spending_from_savings"] == 0
 
 
 @pytest.mark.parametrize("source", list(ConversionTaxSource))
@@ -68,18 +67,18 @@ def test_conversion_is_taxed_on_top_of_the_withdrawal(source):
     assert withdrawal - (first["total_tax"] - from_savings) == pytest.approx(60_000, abs=0.01)
 
 
-def test_spending_before_withdrawals_begin_comes_from_savings():
-    """Before withdrawals begin the accounts fund no spending: what income does not
-    cover is recorded as coming from savings, when a spending figure is given."""
+def test_the_accounts_fund_no_spending_before_withdrawals_begin():
+    """Before the age withdrawals begin the accounts fund no spending, even with a
+    spending figure and no income: the household lives on money outside them."""
     result = optimize(_gap_years().model_copy(update={"drawdown_start_age": 63}))
     for t, detail in enumerate(result.yearly_detail[:6]):
         if t < 3:
             assert detail["spending"] is None
             assert detail["spending_from_traditional"] == 0
-            assert detail["spending_from_savings"] == 60_000
+            assert detail["spending_from_roth"] == 0
         else:
             assert detail["spending"] == 60_000
-            assert detail["spending_from_savings"] == 0
+            assert detail["spending_from_traditional"] > 0
 
 
 def test_aca_income_includes_the_withdrawal():
