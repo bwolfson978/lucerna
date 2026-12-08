@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { IconTile } from "@lucerna/ui";
 import { SignInButton, useAuth, useUser } from "@/lib/auth";
 import { Header } from "@/components/common/Header";
 import { GlowButton } from "@/components/common/GlowButton";
@@ -9,38 +10,13 @@ import { SignInRequired } from "@/components/common/SignInRequired";
 import { PageFooter } from "@/components/common/PageFooter";
 import { SavedScenariosTable } from "@/components/scenarios/SavedScenariosTable";
 import { UndoToast } from "@/components/scenarios/UndoToast";
+import { NoSavedScenarios } from "@/components/scenarios/NoSavedScenarios";
 import { createScenariosApi } from "@/lib/api/scenarios";
 import type { SavedScenario } from "@/lib/types";
 
 const UNDO_MS = 8000;
 // Clerk session tokens last a minute, so re-read the token well inside that.
 const TOKEN_REFRESH_MS = 30_000;
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-white px-6 py-16 text-center shadow-[0_24px_60px_-34px_rgba(27,67,50,0.22)]">
-      <div
-        aria-hidden="true"
-        className="flex h-14 w-14 items-end justify-center gap-1 rounded-md bg-paper-warm pb-3.5"
-      >
-        <span className="h-3 w-[7px] rounded-[2px] bg-pine-mid" />
-        <span className="h-[18px] w-[7px] rounded-[2px] bg-sage" />
-        <span className="h-6 w-[7px] rounded-[2px] bg-pine-haze" />
-        <span className="h-7 w-[7px] rounded-[2px] border-[1.5px] border-dashed border-sage" />
-      </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-[16px] font-semibold text-text-primary">No saved scenarios yet</p>
-        <p className="max-w-[400px] text-body-sm text-text-secondary">
-          Run the optimizer while you are signed in, or save one from Claude or ChatGPT, and it
-          shows up here.
-        </p>
-      </div>
-      <Link href="/calculator?new=1" className="btn-dark">
-        Run your scenario
-      </Link>
-    </div>
-  );
-}
 
 /** A delete whose token arrived after the page-leave flush had already sent it. */
 class HandedOff extends Error {}
@@ -222,6 +198,7 @@ export default function MyScenariosPage() {
 
           {!isSignedIn && (
             <SignInRequired
+              icon={<IconTile glyph="scenario" seal="lock" />}
               title="Sign in to see your saved scenarios"
               description="Scenarios you save here or from a chat app are kept in your free account."
               signInButton={
@@ -263,7 +240,7 @@ export default function MyScenariosPage() {
             </div>
           )}
 
-          {ready && visible.length === 0 && <EmptyState />}
+          {ready && visible.length === 0 && <NoSavedScenarios />}
 
           {ready && visible.length > 0 && (
             <SavedScenariosTable scenarios={visible} onDelete={handleDelete} />

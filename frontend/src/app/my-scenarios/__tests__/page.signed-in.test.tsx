@@ -78,5 +78,12 @@ describe("MyScenariosPage signed in", () => {
     render(<MyScenariosPage />);
     await deleteBaseline(user);
     expect(screen.getByText("No saved scenarios yet")).toBeInTheDocument();
+    // The way a scenario gets here, in three steps.
+    const steps = screen.getByRole("list", { name: "How a scenario gets here" });
+    expect(
+      within(steps)
+        .getAllByRole("listitem")
+        .map((step) => step.textContent)
+    ).toEqual(["Describe", "Optimize", "Keep"]);
   });
 });

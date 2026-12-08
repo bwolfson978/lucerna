@@ -158,6 +158,9 @@ White background, hairline border, 10px radius, 44px min height. Focus: pine bor
 ### Tooltips
 Pine-deep background, cream text, 12px radius, max 280px.
 
+### Icons
+`IconTile` (`ui/src/IconTile.tsx`): a white tile with a hairline border holding a glyph for what something is, and a round seal on its bottom right corner for the state it is in. Glyphs are drawn from the results' own marks: conversion bars in pine-mid, income bars in stone, the logo's rising bars with a dashed bar for the year still to come. Seals reuse marks the product already has: the slider's diamond (most savings), the dashed outline (not yet), a check (done), a lock (sign in). Ember stays for costs. Decorative unless it carries meaning the words beside it don't. Controls (chevrons, arrows, a spinner) stay plain strokes in `currentColor`.
+
 ### Pills and chips
 Rounded-full, white background, hairline border, 14–15px Inter 500. Floating diagram chips get a soft shadow and a colored dot.
 
