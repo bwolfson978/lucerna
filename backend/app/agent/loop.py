@@ -127,6 +127,7 @@ def build_user_turn(
 # Keys that hold defaults even on an empty draft; their presence alone means nothing was entered.
 _DEFAULT_ONLY_KEYS = {
     "income_growth_rate_pct",
+    "conversion_tax_source",
     "planning_horizon_age",
     "investment_return_pct",
     "inflation_pct",
