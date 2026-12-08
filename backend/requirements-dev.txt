@@ -3,6 +3,8 @@ pytest
 pytest-asyncio
 pytest-cov
 pytest-mock
+syrupy  # exact snapshots of what models read (tests/**/__snapshots__/)
+time-machine  # a fixed date for those snapshots
 httpx
 ruff
 pyyaml==6.0.3  # LLM judge definitions (evals/judges/*.yaml)

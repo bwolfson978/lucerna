@@ -1,0 +1,2475 @@
+{
+  "tools_the_model_is_given": [
+    {
+      "name": "prepare_scenario",
+      "description": "Check and normalize a scenario as the user describes it (birth month and year, filing status, income, balances, retirement age, state, assumptions, per-year income changes). Include only values the user stated; never guess. Returns the normalized `scenario` to pass to later calls, the projected income timeline, and which required values are still missing.",
+      "input_schema": {
+        "$defs": {
+          "ConversionTaxSource": {
+            "description": "What pays the tax on a conversion.",
+            "enum": [
+              "savings",
+              "accounts"
+            ],
+            "type": "string"
+          },
+          "FilingStatus": {
+            "enum": [
+              "single",
+              "married_filing_jointly"
+            ],
+            "type": "string"
+          },
+          "IncomeChange": {
+            "additionalProperties": false,
+            "description": "Set one year's income in the projected timeline.",
+            "properties": {
+              "year": {
+                "description": "Calendar year within the timeline",
+                "type": "integer"
+              },
+              "gross_income": {
+                "description": "Total gross income that year, in today's dollars",
+                "minimum": 0,
+                "type": "number"
+              },
+              "note": {
+                "description": "Short reason shown in the timeline, e.g. 'Career break' or 'Social Security starts'",
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code if they live somewhere else that year"
+              }
+            },
+            "required": [
+              "year",
+              "gross_income",
+              "note"
+            ],
+            "type": "object"
+          },
+          "IncomeSourceInput": {
+            "additionalProperties": false,
+            "description": "Income that runs across a range of ages: Social Security, a pension, rental income.",
+            "properties": {
+              "kind": {
+                "description": "social_security, pension, or other (rental, annuity, part-time work)",
+                "enum": [
+                  "social_security",
+                  "pension",
+                  "other"
+                ],
+                "type": "string"
+              },
+              "owner": {
+                "default": "you",
+                "description": "Whose income it is. Ages are always the user's age.",
+                "enum": [
+                  "you",
+                  "spouse"
+                ],
+                "type": "string"
+              },
+              "label": {
+                "anyOf": [
+                  {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Short name for 'other' income, e.g. 'Rental'"
+              },
+              "amount": {
+                "description": "Yearly amount in dollars (monthly x 12) as on their statement: Social Security statements show today's dollars, pensions the amount paid",
+                "minimum": 0,
+                "type": "number"
+              },
+              "start_age": {
+                "description": "The user's age in the year it starts",
+                "maximum": 120,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "end_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The user's age in its last year. Omit if it lasts for life."
+              }
+            },
+            "required": [
+              "kind",
+              "amount",
+              "start_age"
+            ],
+            "type": "object"
+          },
+          "ScenarioUpdate": {
+            "additionalProperties": false,
+            "description": "A Roth conversion scenario. Every field is optional; include only what the user stated\n(or what a previous tool result returned as `scenario`).",
+            "properties": {
+              "birth_year": {
+                "anyOf": [
+                  {
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Year born"
+              },
+              "birth_month": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Month born, 1 (January) to 12 (December)"
+              },
+              "filing_status": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/FilingStatus"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "spouse_birth_year": {
+                "anyOf": [
+                  {
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Spouse's year born, when filing jointly"
+              },
+              "spouse_birth_month": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Spouse's month born, 1 to 12, when filing jointly"
+              },
+              "current_income": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Household earned income this year (wages and self-employment), in dollars. 0 when no one is working. Social Security, pensions and other lasting income belong in income_sources, and retirement account withdrawals come from retirement_spending, so neither is included here."
+              },
+              "current_income_end_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Their age in the last year current_income is earned, if it stops before retirement_age (for example when Social Security replaces it). Default: the year before retirement_age, or for life if already retired."
+              },
+              "traditional_balance": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Traditional IRA plus rolled-over or old pre-tax 401(k) balances, in dollars"
+              },
+              "roth_balance": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Existing Roth IRA/401(k) balance, in dollars"
+              },
+              "retirement_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Age when withdrawals from retirement accounts begin (when they stop working). If already retired and living on other savings, the age they will start drawing on these accounts. Before it the plan takes nothing from the accounts for spending: income and savings outside them cover it."
+              },
+              "conversion_tax_source": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ConversionTaxSource"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "What pays the tax on conversions. 'savings': income, cash or other money outside the retirement accounts, so the whole amount converted stays invested. 'accounts': a larger withdrawal from the retirement accounts in the year of the conversion, with the early withdrawal penalty before 59½. Default 'savings'."
+              },
+              "income_growth_rate_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 20,
+                    "minimum": -10,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly raises until retirement, percent. Default 3."
+              },
+              "retirement_spending": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Total yearly household spending once they start drawing on the accounts, in today's dollars, not counting income tax. Income that year (Social Security, pensions) covers part of it and the accounts cover the rest, plus the year's tax. Omit to use the 4% rule on the accounts."
+              },
+              "income_sources": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/IncomeSourceInput"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Income that runs across years: Social Security (one per person), pensions, rental income, annuities. Pass the complete list; it replaces the previous one. Prefer this over income_changes for anything lasting more than a year."
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code for where they live now, 'custom' for a flat rate, or 'none' for federal only"
+              },
+              "retirement_state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code for where they will live in retirement, if different"
+              },
+              "custom_state_rate_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 20,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Flat state rate in percent when state is 'custom'"
+              },
+              "planning_horizon_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 50,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Age the plan runs to. Default 90."
+              },
+              "investment_return_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 30,
+                    "minimum": -10,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly investment return, percent, as usually quoted. Default 7."
+              },
+              "inflation_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 10,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly inflation, percent. Default 2.5."
+              },
+              "include_aca": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "True if they buy health insurance on the ACA marketplace before 65. Years whose income alone is over 400% of the poverty level (usually working years) get no subsidy and are left out."
+              },
+              "household_size": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "monthly_slcsp_premium": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Monthly benchmark silver plan premium, dollars. Default 620."
+              },
+              "employer_coverage_year": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Calendar year employer health coverage resumes, if any"
+              },
+              "income_changes": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/IncomeChange"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "One-off income for a single year that differs from the projection: a career break, a bonus, a year of part-time work. Years must fall inside the timeline (this year until planning_horizon_age). Use income_sources for income that lasts."
+              }
+            },
+            "type": "object"
+          }
+        },
+        "properties": {
+          "scenario": {
+            "$ref": "#/$defs/ScenarioUpdate",
+            "description": "The scenario: the user's values, or the `scenario` from the last result",
+            "type": "object"
+          }
+        },
+        "required": [
+          "scenario"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "analyze_roth_conversions",
+      "description": "Run the optimizer: find the Roth conversion schedule with the highest estimated lifetime tax savings for a complete scenario. Only call after the user confirmed the scenario's values or asked to run the numbers. Returns savings and yearly amounts in today's dollars, the conversion and tax for each year, alternatives (no conversion, full conversion), the engine's reasoning, and a result_id.",
+      "input_schema": {
+        "$defs": {
+          "ConversionTaxSource": {
+            "description": "What pays the tax on a conversion.",
+            "enum": [
+              "savings",
+              "accounts"
+            ],
+            "type": "string"
+          },
+          "FilingStatus": {
+            "enum": [
+              "single",
+              "married_filing_jointly"
+            ],
+            "type": "string"
+          },
+          "IncomeChange": {
+            "additionalProperties": false,
+            "description": "Set one year's income in the projected timeline.",
+            "properties": {
+              "year": {
+                "description": "Calendar year within the timeline",
+                "type": "integer"
+              },
+              "gross_income": {
+                "description": "Total gross income that year, in today's dollars",
+                "minimum": 0,
+                "type": "number"
+              },
+              "note": {
+                "description": "Short reason shown in the timeline, e.g. 'Career break' or 'Social Security starts'",
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code if they live somewhere else that year"
+              }
+            },
+            "required": [
+              "year",
+              "gross_income",
+              "note"
+            ],
+            "type": "object"
+          },
+          "IncomeSourceInput": {
+            "additionalProperties": false,
+            "description": "Income that runs across a range of ages: Social Security, a pension, rental income.",
+            "properties": {
+              "kind": {
+                "description": "social_security, pension, or other (rental, annuity, part-time work)",
+                "enum": [
+                  "social_security",
+                  "pension",
+                  "other"
+                ],
+                "type": "string"
+              },
+              "owner": {
+                "default": "you",
+                "description": "Whose income it is. Ages are always the user's age.",
+                "enum": [
+                  "you",
+                  "spouse"
+                ],
+                "type": "string"
+              },
+              "label": {
+                "anyOf": [
+                  {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Short name for 'other' income, e.g. 'Rental'"
+              },
+              "amount": {
+                "description": "Yearly amount in dollars (monthly x 12) as on their statement: Social Security statements show today's dollars, pensions the amount paid",
+                "minimum": 0,
+                "type": "number"
+              },
+              "start_age": {
+                "description": "The user's age in the year it starts",
+                "maximum": 120,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "end_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The user's age in its last year. Omit if it lasts for life."
+              }
+            },
+            "required": [
+              "kind",
+              "amount",
+              "start_age"
+            ],
+            "type": "object"
+          },
+          "ScenarioUpdate": {
+            "additionalProperties": false,
+            "description": "A Roth conversion scenario. Every field is optional; include only what the user stated\n(or what a previous tool result returned as `scenario`).",
+            "properties": {
+              "birth_year": {
+                "anyOf": [
+                  {
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Year born"
+              },
+              "birth_month": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Month born, 1 (January) to 12 (December)"
+              },
+              "filing_status": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/FilingStatus"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "spouse_birth_year": {
+                "anyOf": [
+                  {
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Spouse's year born, when filing jointly"
+              },
+              "spouse_birth_month": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Spouse's month born, 1 to 12, when filing jointly"
+              },
+              "current_income": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Household earned income this year (wages and self-employment), in dollars. 0 when no one is working. Social Security, pensions and other lasting income belong in income_sources, and retirement account withdrawals come from retirement_spending, so neither is included here."
+              },
+              "current_income_end_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Their age in the last year current_income is earned, if it stops before retirement_age (for example when Social Security replaces it). Default: the year before retirement_age, or for life if already retired."
+              },
+              "traditional_balance": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Traditional IRA plus rolled-over or old pre-tax 401(k) balances, in dollars"
+              },
+              "roth_balance": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Existing Roth IRA/401(k) balance, in dollars"
+              },
+              "retirement_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Age when withdrawals from retirement accounts begin (when they stop working). If already retired and living on other savings, the age they will start drawing on these accounts. Before it the plan takes nothing from the accounts for spending: income and savings outside them cover it."
+              },
+              "conversion_tax_source": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ConversionTaxSource"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "What pays the tax on conversions. 'savings': income, cash or other money outside the retirement accounts, so the whole amount converted stays invested. 'accounts': a larger withdrawal from the retirement accounts in the year of the conversion, with the early withdrawal penalty before 59½. Default 'savings'."
+              },
+              "income_growth_rate_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 20,
+                    "minimum": -10,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly raises until retirement, percent. Default 3."
+              },
+              "retirement_spending": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Total yearly household spending once they start drawing on the accounts, in today's dollars, not counting income tax. Income that year (Social Security, pensions) covers part of it and the accounts cover the rest, plus the year's tax. Omit to use the 4% rule on the accounts."
+              },
+              "income_sources": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/IncomeSourceInput"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Income that runs across years: Social Security (one per person), pensions, rental income, annuities. Pass the complete list; it replaces the previous one. Prefer this over income_changes for anything lasting more than a year."
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code for where they live now, 'custom' for a flat rate, or 'none' for federal only"
+              },
+              "retirement_state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code for where they will live in retirement, if different"
+              },
+              "custom_state_rate_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 20,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Flat state rate in percent when state is 'custom'"
+              },
+              "planning_horizon_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 50,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Age the plan runs to. Default 90."
+              },
+              "investment_return_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 30,
+                    "minimum": -10,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly investment return, percent, as usually quoted. Default 7."
+              },
+              "inflation_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 10,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly inflation, percent. Default 2.5."
+              },
+              "include_aca": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "True if they buy health insurance on the ACA marketplace before 65. Years whose income alone is over 400% of the poverty level (usually working years) get no subsidy and are left out."
+              },
+              "household_size": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "monthly_slcsp_premium": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Monthly benchmark silver plan premium, dollars. Default 620."
+              },
+              "employer_coverage_year": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Calendar year employer health coverage resumes, if any"
+              },
+              "income_changes": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/IncomeChange"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "One-off income for a single year that differs from the projection: a career break, a bonus, a year of part-time work. Years must fall inside the timeline (this year until planning_horizon_age). Use income_sources for income that lasts."
+              }
+            },
+            "type": "object"
+          }
+        },
+        "properties": {
+          "scenario": {
+            "$ref": "#/$defs/ScenarioUpdate",
+            "description": "The scenario: the user's values, or the `scenario` from the last result",
+            "type": "object"
+          },
+          "user_confirmed": {
+            "description": "True only when the user confirmed the scenario or asked to run it",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scenario",
+          "user_confirmed"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "compare_roth_scenarios",
+      "description": "Answer a what-if: run the scenario and a changed copy (a different retirement age, income, spending or return) and return how the conversion schedule and estimated lifetime tax savings change. Does not change the scenario; `what_if_scenario` holds the changed version if the user wants to adopt it.",
+      "input_schema": {
+        "$defs": {
+          "ConversionTaxSource": {
+            "description": "What pays the tax on a conversion.",
+            "enum": [
+              "savings",
+              "accounts"
+            ],
+            "type": "string"
+          },
+          "FilingStatus": {
+            "enum": [
+              "single",
+              "married_filing_jointly"
+            ],
+            "type": "string"
+          },
+          "IncomeChange": {
+            "additionalProperties": false,
+            "description": "Set one year's income in the projected timeline.",
+            "properties": {
+              "year": {
+                "description": "Calendar year within the timeline",
+                "type": "integer"
+              },
+              "gross_income": {
+                "description": "Total gross income that year, in today's dollars",
+                "minimum": 0,
+                "type": "number"
+              },
+              "note": {
+                "description": "Short reason shown in the timeline, e.g. 'Career break' or 'Social Security starts'",
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code if they live somewhere else that year"
+              }
+            },
+            "required": [
+              "year",
+              "gross_income",
+              "note"
+            ],
+            "type": "object"
+          },
+          "IncomeSourceInput": {
+            "additionalProperties": false,
+            "description": "Income that runs across a range of ages: Social Security, a pension, rental income.",
+            "properties": {
+              "kind": {
+                "description": "social_security, pension, or other (rental, annuity, part-time work)",
+                "enum": [
+                  "social_security",
+                  "pension",
+                  "other"
+                ],
+                "type": "string"
+              },
+              "owner": {
+                "default": "you",
+                "description": "Whose income it is. Ages are always the user's age.",
+                "enum": [
+                  "you",
+                  "spouse"
+                ],
+                "type": "string"
+              },
+              "label": {
+                "anyOf": [
+                  {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Short name for 'other' income, e.g. 'Rental'"
+              },
+              "amount": {
+                "description": "Yearly amount in dollars (monthly x 12) as on their statement: Social Security statements show today's dollars, pensions the amount paid",
+                "minimum": 0,
+                "type": "number"
+              },
+              "start_age": {
+                "description": "The user's age in the year it starts",
+                "maximum": 120,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "end_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The user's age in its last year. Omit if it lasts for life."
+              }
+            },
+            "required": [
+              "kind",
+              "amount",
+              "start_age"
+            ],
+            "type": "object"
+          },
+          "ScenarioUpdate": {
+            "additionalProperties": false,
+            "description": "A Roth conversion scenario. Every field is optional; include only what the user stated\n(or what a previous tool result returned as `scenario`).",
+            "properties": {
+              "birth_year": {
+                "anyOf": [
+                  {
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Year born"
+              },
+              "birth_month": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Month born, 1 (January) to 12 (December)"
+              },
+              "filing_status": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/FilingStatus"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "spouse_birth_year": {
+                "anyOf": [
+                  {
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Spouse's year born, when filing jointly"
+              },
+              "spouse_birth_month": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Spouse's month born, 1 to 12, when filing jointly"
+              },
+              "current_income": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Household earned income this year (wages and self-employment), in dollars. 0 when no one is working. Social Security, pensions and other lasting income belong in income_sources, and retirement account withdrawals come from retirement_spending, so neither is included here."
+              },
+              "current_income_end_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Their age in the last year current_income is earned, if it stops before retirement_age (for example when Social Security replaces it). Default: the year before retirement_age, or for life if already retired."
+              },
+              "traditional_balance": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Traditional IRA plus rolled-over or old pre-tax 401(k) balances, in dollars"
+              },
+              "roth_balance": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Existing Roth IRA/401(k) balance, in dollars"
+              },
+              "retirement_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Age when withdrawals from retirement accounts begin (when they stop working). If already retired and living on other savings, the age they will start drawing on these accounts. Before it the plan takes nothing from the accounts for spending: income and savings outside them cover it."
+              },
+              "conversion_tax_source": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ConversionTaxSource"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "What pays the tax on conversions. 'savings': income, cash or other money outside the retirement accounts, so the whole amount converted stays invested. 'accounts': a larger withdrawal from the retirement accounts in the year of the conversion, with the early withdrawal penalty before 59½. Default 'savings'."
+              },
+              "income_growth_rate_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 20,
+                    "minimum": -10,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly raises until retirement, percent. Default 3."
+              },
+              "retirement_spending": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Total yearly household spending once they start drawing on the accounts, in today's dollars, not counting income tax. Income that year (Social Security, pensions) covers part of it and the accounts cover the rest, plus the year's tax. Omit to use the 4% rule on the accounts."
+              },
+              "income_sources": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/IncomeSourceInput"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Income that runs across years: Social Security (one per person), pensions, rental income, annuities. Pass the complete list; it replaces the previous one. Prefer this over income_changes for anything lasting more than a year."
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code for where they live now, 'custom' for a flat rate, or 'none' for federal only"
+              },
+              "retirement_state": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Two-letter state code for where they will live in retirement, if different"
+              },
+              "custom_state_rate_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 20,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Flat state rate in percent when state is 'custom'"
+              },
+              "planning_horizon_age": {
+                "anyOf": [
+                  {
+                    "maximum": 120,
+                    "minimum": 50,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Age the plan runs to. Default 90."
+              },
+              "investment_return_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 30,
+                    "minimum": -10,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly investment return, percent, as usually quoted. Default 7."
+              },
+              "inflation_pct": {
+                "anyOf": [
+                  {
+                    "maximum": 10,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Expected yearly inflation, percent. Default 2.5."
+              },
+              "include_aca": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "True if they buy health insurance on the ACA marketplace before 65. Years whose income alone is over 400% of the poverty level (usually working years) get no subsidy and are left out."
+              },
+              "household_size": {
+                "anyOf": [
+                  {
+                    "maximum": 12,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "monthly_slcsp_premium": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Monthly benchmark silver plan premium, dollars. Default 620."
+              },
+              "employer_coverage_year": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Calendar year employer health coverage resumes, if any"
+              },
+              "income_changes": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/IncomeChange"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "One-off income for a single year that differs from the projection: a career break, a bonus, a year of part-time work. Years must fall inside the timeline (this year until planning_horizon_age). Use income_sources for income that lasts."
+              }
+            },
+            "type": "object"
+          }
+        },
+        "properties": {
+          "scenario": {
+            "$ref": "#/$defs/ScenarioUpdate",
+            "description": "The scenario: the user's values, or the `scenario` from the last result",
+            "type": "object"
+          },
+          "changes": {
+            "$ref": "#/$defs/ScenarioUpdate",
+            "description": "Only the values that differ in the what-if",
+            "type": "object"
+          },
+          "label": {
+            "default": "What-if",
+            "description": "Short name, e.g. 'Retire at 60'",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario",
+          "changes"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_tax_brackets",
+      "description": "2026 federal (and optionally state) income tax brackets and standard deductions.",
+      "input_schema": {
+        "$defs": {
+          "FilingStatus": {
+            "enum": [
+              "single",
+              "married_filing_jointly"
+            ],
+            "type": "string"
+          }
+        },
+        "properties": {
+          "filing_status": {
+            "$ref": "#/$defs/FilingStatus",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional two-letter state code"
+          }
+        },
+        "required": [
+          "filing_status"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "explain_methodology",
+      "description": "How the optimizer works and the concepts behind it: the savings number, bracket filling, the conversion trade-off, multi-year allocation, assumptions and limits, Roth conversions, RMDs, ACA subsidies, IRMAA, state taxes and using the tool. Returns reference text on the chosen topic. The text is not displayed to the user.",
+      "input_schema": {
+        "$defs": {
+          "MethodologyTopic": {
+            "enum": [
+              "savings-number",
+              "bracket-filling",
+              "conversion-tradeoff",
+              "multi-year-allocation",
+              "assumptions-limitations",
+              "what-is-a-roth-conversion",
+              "how-the-optimizer-works",
+              "rmds",
+              "early-withdrawals",
+              "aca-subsidies",
+              "irmaa",
+              "state-taxes",
+              "using-this-tool"
+            ],
+            "type": "string"
+          }
+        },
+        "properties": {
+          "topic": {
+            "$ref": "#/$defs/MethodologyTopic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "send_feedback",
+      "description": "Send the user's feedback, ideas or questions about Roth Conversions Optimizer to its developer. Only call when the user asks to send it. First show the user the exact text you'll send and get their OK. Don't add their financial details or anything they didn't ask to include.",
+      "input_schema": {
+        "properties": {
+          "message": {
+            "description": "The feedback, in the user's words",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The user's email, only if they want a reply and gave it to you"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "report_problem",
+      "description": "Report something broken or wrong in Roth Conversions Optimizer (an error, a result that looks wrong, a card that didn't show) to its developer. Only call when the user asks to send it. First show the user the exact text you'll send and get their OK. Don't add their financial details or anything they didn't ask to include. Include the tool that misbehaved and what it returned when that helps.",
+      "input_schema": {
+        "properties": {
+          "what_happened": {
+            "description": "What went wrong",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the user expected instead"
+          },
+          "results_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "full_results_url of the analysis involved, if the user agrees"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The user's email, only if they want a reply and gave it to you"
+          }
+        },
+        "required": [
+          "what_happened"
+        ],
+        "type": "object"
+      }
+    }
+  ],
+  "first_turn_events": [
+    {
+      "type": "tool_start",
+      "name": "prepare_scenario",
+      "status": "Updating your scenario"
+    },
+    {
+      "type": "status",
+      "text": "Updating your scenario"
+    },
+    {
+      "type": "draft",
+      "draft": {
+        "birth_year": 1964,
+        "birth_month": 9,
+        "spouse_birth_year": null,
+        "spouse_birth_month": null,
+        "age": 62,
+        "filing_status": "single",
+        "state": "CO",
+        "retirement_state": "CO",
+        "custom_state_rate_pct": null,
+        "current_income": 70000.0,
+        "current_income_end_age": null,
+        "income_growth_rate_pct": 3.0,
+        "traditional_balance": 800000.0,
+        "roth_balance": 40000.0,
+        "retirement_age": 65,
+        "retirement_spending": null,
+        "conversion_tax_source": "savings",
+        "planning_horizon_age": 75,
+        "investment_return_pct": 7.0,
+        "inflation_pct": 2.5,
+        "include_aca": false,
+        "household_size": 1,
+        "monthly_slcsp_premium": 620.0,
+        "employer_coverage_year": null,
+        "income_sources": [],
+        "timeline": [
+          {
+            "year": 2026,
+            "gross_income": 70000.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2027,
+            "gross_income": 70341.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2028,
+            "gross_income": 70685.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2029,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2030,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2031,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2032,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2033,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2034,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2035,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2036,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2037,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2038,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2039,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          }
+        ]
+      },
+      "missing": []
+    },
+    {
+      "type": "part",
+      "part": {
+        "kind": "scenario_summary",
+        "draft": {
+          "birth_year": 1964,
+          "birth_month": 9,
+          "spouse_birth_year": null,
+          "spouse_birth_month": null,
+          "age": 62,
+          "filing_status": "single",
+          "state": "CO",
+          "retirement_state": "CO",
+          "custom_state_rate_pct": null,
+          "current_income": 70000.0,
+          "current_income_end_age": null,
+          "income_growth_rate_pct": 3.0,
+          "traditional_balance": 800000.0,
+          "roth_balance": 40000.0,
+          "retirement_age": 65,
+          "retirement_spending": null,
+          "conversion_tax_source": "savings",
+          "planning_horizon_age": 75,
+          "investment_return_pct": 7.0,
+          "inflation_pct": 2.5,
+          "include_aca": false,
+          "household_size": 1,
+          "monthly_slcsp_premium": 620.0,
+          "employer_coverage_year": null,
+          "income_sources": [],
+          "timeline": [
+            {
+              "year": 2026,
+              "gross_income": 70000.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2027,
+              "gross_income": 70341.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2028,
+              "gross_income": 70685.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2029,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2030,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2031,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2032,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2033,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2034,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2035,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2036,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2037,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2038,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            },
+            {
+              "year": 2039,
+              "gross_income": 0.0,
+              "drawdown": null,
+              "notes": "",
+              "state": null,
+              "social_security": null
+            }
+          ]
+        },
+        "draft_hash": "4700cebfc67e"
+      }
+    },
+    {
+      "type": "status",
+      "text": "Writing a reply"
+    },
+    {
+      "type": "text_delta",
+      "text": "Here is your scenario. Check it and run the numbers."
+    },
+    {
+      "type": "done",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'm 62, single, in Colorado."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "prepare_scenario",
+              "input": {
+                "scenario": {
+                  "birth_year": 1964,
+                  "birth_month": 9,
+                  "filing_status": "single",
+                  "current_income": 70000,
+                  "traditional_balance": 800000,
+                  "roth_balance": 40000,
+                  "retirement_age": 65,
+                  "state": "CO",
+                  "planning_horizon_age": 75
+                }
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "{\"scenario\":{\"birth_year\":1964,\"birth_month\":9,\"filing_status\":\"single\",\"state\":\"CO\",\"retirement_state\":\"CO\",\"current_income\":70000.0,\"income_growth_rate_pct\":3.0,\"traditional_balance\":800000.0,\"roth_balance\":40000.0,\"retirement_age\":65,\"conversion_tax_source\":\"savings\",\"planning_horizon_age\":75,\"investment_return_pct\":7.0,\"inflation_pct\":2.5,\"include_aca\":false,\"household_size\":1,\"monthly_slcsp_premium\":620.0},\"timeline\":[{\"year\":2026,\"gross_income\":70000.0},{\"year\":2027,\"gross_income\":70341.0},{\"year\":2028,\"gross_income\":70685.0},{\"year\":2029,\"gross_income\":0.0},{\"year\":2030,\"gross_income\":0.0},{\"year\":2031,\"gross_income\":0.0},{\"year\":2032,\"gross_income\":0.0},{\"year\":2033,\"gross_income\":0.0},{\"year\":2034,\"gross_income\":0.0},{\"year\":2035,\"gross_income\":0.0},{\"year\":2036,\"gross_income\":0.0},{\"year\":2037,\"gross_income\":0.0},{\"year\":2038,\"gross_income\":0.0},{\"year\":2039,\"gross_income\":0.0}],\"missing_required\":[],\"problems\":[],\"ready_to_run\":true,\"draft_hash\":\"4700cebfc67e\"}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is your scenario. Check it and run the numbers."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "second_turn_events": [
+    {
+      "type": "tool_start",
+      "name": "analyze_roth_conversions",
+      "status": "Running the optimizer"
+    },
+    {
+      "type": "status",
+      "text": "Running the optimizer for 2026 to 2039"
+    },
+    {
+      "type": "result",
+      "result_id": "r_d0a3165f94",
+      "label": "Your scenario",
+      "result": {
+        "keys": [
+          "yearly_conversions",
+          "total_conversion",
+          "total_tax_on_conversions",
+          "overall_effective_rate",
+          "estimated_lifetime_tax_savings",
+          "npv_at_optimal",
+          "npv_at_zero",
+          "conversion_cost_today",
+          "yearly_detail",
+          "yearly_bracket_fill",
+          "scenarios",
+          "reasoning_trace",
+          "traditional_at_retirement",
+          "roth_at_retirement",
+          "timeline_chart",
+          "unconstrained_npv",
+          "unconstrained_conversions",
+          "aca_subsidy_impact",
+          "total_subsidy_lost",
+          "subsidy_cliff_income",
+          "npv_without_aca",
+          "rmd_projection",
+          "rmd_projection_no_conversion",
+          "irmaa_projection",
+          "irmaa_projection_no_conversion",
+          "input",
+          "conversion_curve",
+          "display"
+        ]
+      }
+    },
+    {
+      "type": "part",
+      "part": {
+        "kind": "mcp_app",
+        "resource_uri": "ui://roth-conversions/result-card.html",
+        "tool_name": "analyze_roth_conversions",
+        "tool_input": {
+          "scenario": {
+            "birth_year": 1964,
+            "birth_month": 9,
+            "filing_status": "single",
+            "current_income": 70000,
+            "traditional_balance": 800000,
+            "roth_balance": 40000,
+            "retirement_age": 65,
+            "state": "CO",
+            "planning_horizon_age": 75
+          },
+          "user_confirmed": true
+        },
+        "tool_result": {
+          "_meta": {
+            "keys": [
+              "lucerna/view"
+            ]
+          },
+          "content": {
+            "items": 1
+          },
+          "structuredContent": {
+            "keys": [
+              "result_id",
+              "estimated_lifetime_tax_savings_todays_dollars",
+              "total_conversion",
+              "total_tax_on_conversions",
+              "average_tax_rate_on_conversions",
+              "years_with_conversions",
+              "schedule_by_year",
+              "balances_at_retirement",
+              "alternatives",
+              "reasoning",
+              "assumptions",
+              "scenario",
+              "full_results_url"
+            ]
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "type": "status",
+      "text": "Writing a reply"
+    },
+    {
+      "type": "tool_start",
+      "name": "compare_roth_scenarios",
+      "status": "Comparing scenarios"
+    },
+    {
+      "type": "status",
+      "text": "Comparing with “Stop at 63”"
+    },
+    {
+      "type": "result",
+      "result_id": "r_d0a3165f94",
+      "label": "Your scenario",
+      "result": {
+        "keys": [
+          "yearly_conversions",
+          "total_conversion",
+          "total_tax_on_conversions",
+          "overall_effective_rate",
+          "estimated_lifetime_tax_savings",
+          "npv_at_optimal",
+          "npv_at_zero",
+          "conversion_cost_today",
+          "yearly_detail",
+          "yearly_bracket_fill",
+          "scenarios",
+          "reasoning_trace",
+          "traditional_at_retirement",
+          "roth_at_retirement",
+          "timeline_chart",
+          "unconstrained_npv",
+          "unconstrained_conversions",
+          "aca_subsidy_impact",
+          "total_subsidy_lost",
+          "subsidy_cliff_income",
+          "npv_without_aca",
+          "rmd_projection",
+          "rmd_projection_no_conversion",
+          "irmaa_projection",
+          "irmaa_projection_no_conversion",
+          "input",
+          "conversion_curve",
+          "display"
+        ]
+      }
+    },
+    {
+      "type": "result",
+      "result_id": "r_ab671b1fb4",
+      "label": "Stop at 63",
+      "result": {
+        "keys": [
+          "yearly_conversions",
+          "total_conversion",
+          "total_tax_on_conversions",
+          "overall_effective_rate",
+          "estimated_lifetime_tax_savings",
+          "npv_at_optimal",
+          "npv_at_zero",
+          "conversion_cost_today",
+          "yearly_detail",
+          "yearly_bracket_fill",
+          "scenarios",
+          "reasoning_trace",
+          "traditional_at_retirement",
+          "roth_at_retirement",
+          "timeline_chart",
+          "unconstrained_npv",
+          "unconstrained_conversions",
+          "aca_subsidy_impact",
+          "total_subsidy_lost",
+          "subsidy_cliff_income",
+          "npv_without_aca",
+          "rmd_projection",
+          "rmd_projection_no_conversion",
+          "irmaa_projection",
+          "irmaa_projection_no_conversion",
+          "input",
+          "conversion_curve",
+          "display"
+        ]
+      },
+      "draft": {
+        "birth_year": 1964,
+        "birth_month": 9,
+        "spouse_birth_year": null,
+        "spouse_birth_month": null,
+        "age": 62,
+        "filing_status": "single",
+        "state": "CO",
+        "retirement_state": "CO",
+        "custom_state_rate_pct": null,
+        "current_income": 70000.0,
+        "current_income_end_age": null,
+        "income_growth_rate_pct": 3.0,
+        "traditional_balance": 800000.0,
+        "roth_balance": 40000.0,
+        "retirement_age": 63,
+        "retirement_spending": null,
+        "conversion_tax_source": "savings",
+        "planning_horizon_age": 75,
+        "investment_return_pct": 7.0,
+        "inflation_pct": 2.5,
+        "include_aca": false,
+        "household_size": 1,
+        "monthly_slcsp_premium": 620.0,
+        "employer_coverage_year": null,
+        "income_sources": [],
+        "timeline": [
+          {
+            "year": 2026,
+            "gross_income": 70000.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2027,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2028,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2029,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2030,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2031,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2032,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2033,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2034,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2035,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2036,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2037,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2038,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          },
+          {
+            "year": 2039,
+            "gross_income": 0.0,
+            "drawdown": null,
+            "notes": "",
+            "state": null,
+            "social_security": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "part",
+      "part": {
+        "kind": "mcp_app",
+        "resource_uri": "ui://roth-conversions/scenario-compare.html",
+        "tool_name": "compare_roth_scenarios",
+        "tool_input": {
+          "scenario": {
+            "birth_year": 1964,
+            "birth_month": 9,
+            "filing_status": "single",
+            "current_income": 70000,
+            "traditional_balance": 800000,
+            "roth_balance": 40000,
+            "retirement_age": 65,
+            "state": "CO",
+            "planning_horizon_age": 75
+          },
+          "changes": {
+            "retirement_age": 63
+          },
+          "label": "Stop at 63"
+        },
+        "tool_result": {
+          "content": {
+            "items": 1
+          },
+          "structuredContent": {
+            "keys": [
+              "label",
+              "base_result_id",
+              "variant_result_id",
+              "estimated_lifetime_tax_savings",
+              "tax_breakdown",
+              "total_conversion",
+              "total_tax_on_conversions",
+              "conversions_by_year",
+              "what_if_reasoning",
+              "what_if_scenario",
+              "what_if_full_results_url"
+            ]
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "type": "status",
+      "text": "Writing a reply"
+    },
+    {
+      "type": "text_delta",
+      "text": "The analysis shows converting in the years before Social Security starts."
+    },
+    {
+      "type": "part",
+      "part": {
+        "kind": "suggestions",
+        "suggestions": [
+          "What if my investments return 5%?"
+        ]
+      }
+    },
+    {
+      "type": "done",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Looks right. Run the numbers, and compare stopping work at 63."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "analyze_roth_conversions",
+              "input": {
+                "scenario": {
+                  "birth_year": 1964,
+                  "birth_month": 9,
+                  "filing_status": "single",
+                  "current_income": 70000,
+                  "traditional_balance": 800000,
+                  "roth_balance": 40000,
+                  "retirement_age": 65,
+                  "state": "CO",
+                  "planning_horizon_age": 75
+                },
+                "user_confirmed": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": "{\"result_id\":\"r_d0a3165f94\",\"estimated_lifetime_tax_savings_todays_dollars\":931,\"total_conversion\":312100,\"total_tax_on_conversions\":51184,\"average_tax_rate_on_conversions\":0.164,\"years_with_conversions\":11,\"schedule_by_year\":[{\"year\":2026,\"income\":70000,\"conversion\":0,\"tax_on_conversion\":0,\"taxable_income\":53900,\"marginal_bracket\":\"22%\"},{\"year\":2027,\"income\":70341,\"conversion\":0,\"tax_on_conversion\":0,\"taxable_income\":54241,\"marginal_bracket\":\"22%\"},{\"year\":2028,\"income\":70685,\"conversion\":0,\"tax_on_conversion\":0,\"taxable_income\":54585,\"marginal_bracket\":\"22%\"},{\"year\":2029,\"income\":0,\"conversion\":30200,\"conversion_in_that_years_dollars\":32522,\"tax_on_conversion\":4953,\"taxable_income\":50272,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2030,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":32894,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2031,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":33716,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2032,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":34559,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2033,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":35423,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2034,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":36308,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2035,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":37216,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2036,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":38147,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2037,\"income\":0,\"conversion\":29800,\"conversion_in_that_years_dollars\":39100,\"tax_on_conversion\":4887,\"taxable_income\":49872,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2038,\"income\":0,\"conversion\":28500,\"conversion_in_that_years_dollars\":38329,\"tax_on_conversion\":4674,\"taxable_income\":48572,\"marginal_bracket\":\"12%\",\"spending_from_traditional\":38222},{\"year\":2039,\"income\":0,\"conversion\":15000,\"conversion_in_that_years_dollars\":20678,\"tax_on_conversion\":2460,\"taxable_income\":35072,\"marginal_bracket\":\"12%\",\"rmd\":21591,\"spending_from_traditional\":16632}],\"balances_at_retirement\":{\"traditional\":910059,\"roth\":45503},\"alternatives\":[{\"label\":\"No conversion\",\"total_conversion\":0,\"estimated_lifetime_tax_savings\":0},{\"label\":\"Highest estimated savings\",\"total_conversion\":312100,\"estimated_lifetime_tax_savings\":931},{\"label\":\"Full conversion (year 1)\",\"total_conversion\":800000,\"estimated_lifetime_tax_savings\":-183981}],\"reasoning\":{\"binding_constraint\":\"Partway into 22% bracket in 10 years: converting more costs more than it saves\",\"cost_of_converting_more\":{\"year\":2029,\"extra_conversion\":1000,\"additional_tax\":251,\"federal_tax_by_bracket\":[{\"bracket\":\"12%\",\"amount_taxed\":128,\"tax\":15},{\"bracket\":\"22%\",\"amount_taxed\":872,\"tax\":192}],\"state_tax\":44,\"schedule_stops_in_bracket\":\"12%\",\"room_left_in_that_bracket\":128,\"next_bracket\":\"22%\",\"explanation\":\"Converting $1,000 more in 2029 would cost $251 in additional tax: $128 in the 12% bracket and $872 in the 22% bracket, plus $44 of state tax.\"},\"cost_and_benefit_of_conversions\":{\"average_tax_rate\":0.164,\"tax_paid\":37016.57,\"future_tax_avoided\":37947.79,\"dollars\":\"today's dollars (the schedule adds up each year's tax as paid)\"},\"summary_points\":{\"what_to_convert\":\"Convert $30,200 in 2029, $29,800 in 2030, $29,800 in 2031, $29,800 in 2032, $29,800 in 2033, $29,800 in 2034, $29,800 in 2035, $29,800 in 2036, $29,800 in 2037, $28,500 in 2038, $15,000 in 2039\",\"why_this_amount\":\"Fills lower tax brackets during low-income years without pushing into expensive higher brackets\",\"how_much_you_save\":\"Estimated $931 in lifetime tax savings (in today's dollars)\",\"key_tradeoff\":\"Pay tax now at lower rates to avoid higher rates on forced withdrawals in retirement. Converting more enters higher brackets where the cost exceeds the benefit.\"},\"sensitivity_notes\":[\"Moderate growth assumption (7%) \\u2014 result changes modestly with \\u00b12% variation\",\"Large income variation across years creates significant conversion opportunities in low-income years\",\"Tax on the conversions in 2029 to 2039 is paid from savings outside the retirement accounts, so the whole amount converted stays invested\",\"RMDs begin at age 75 (13 years from now) \\u2014 converting before then reduces forced taxable withdrawals in retirement\",\"Colorado income tax adds about 4.4% to conversions (2029 to 2039); combined federal and state rates are used in optimization. Colorado exempts up to $20,000 a year of IRA and 401(k) income at ages 55 to 64, and $24,000 from 65\"],\"rmd_summary\":{\"rmd_start_age\":75,\"rmd_start_year\":2039,\"total_rmd_taxes_no_conversion\":2416.44,\"peak_rmd_no_conversion\":37020.76,\"peak_rmd_year_no_conversion\":2039,\"total_rmd_taxes_with_conversion\":2416.44,\"peak_rmd_with_conversion\":21590.82,\"rmd_tax_savings\":0.0,\"peak_rmd_reduction\":15429.94,\"explanation\":\"RMDs will begin at age 75. The recommended conversion schedule already accounts for future RMD obligations in the tax optimization.\"}},\"assumptions\":{\"amounts_in\":\"today's dollars\",\"investment_return\":0.07,\"inflation\":0.025,\"planning_horizon_age\":75,\"retirement_spending\":\"4% rule\",\"spending_is\":\"after tax: withdrawals cover it and each year's whole tax bill\",\"conversion_tax_paid_from\":\"savings outside the retirement accounts (income, cash or other savings)\",\"savings_outside_the_accounts\":\"not an input: the plan does not check that the household has them. They are taken to earn the investment return less 0.4% a year for tax on their returns\",\"later_amounts_valued_today_at\":\"the investment return after inflation\",\"state\":\"CO\",\"retirement_state\":\"CO\"},\"scenario\":{\"birth_year\":1964,\"birth_month\":9,\"filing_status\":\"single\",\"state\":\"CO\",\"retirement_state\":\"CO\",\"current_income\":70000.0,\"income_growth_rate_pct\":3.0,\"traditional_balance\":800000.0,\"roth_balance\":40000.0,\"retirement_age\":65,\"conversion_tax_source\":\"savings\",\"planning_horizon_age\":75,\"investment_return_pct\":7.0,\"inflation_pct\":2.5,\"include_aca\":false,\"household_size\":1,\"monthly_slcsp_premium\":620.0},\"full_results_url\":\"https://www.rothconversionsoptimizer.com/calculator?view=results&result=r_d0a3165f94&scenario=eyJiaXJ0aF9tb250aCI6OSwiYmlydGhfeWVhciI6MTk2NCwiY29udmVyc2lvbl90YXhfc291cmNlIjoic2F2aW5ncyIsImN1cnJlbnRfaW5jb21lIjo3MDAwMC4wLCJmaWxpbmdfc3RhdHVzIjoic2luZ2xlIiwiaG91c2Vob2xkX3NpemUiOjEsImluY2x1ZGVfYWNhIjpmYWxzZSwiaW5jb21lX2dyb3d0aF9yYXRlX3BjdCI6My4wLCJpbmZsYXRpb25fcGN0IjoyLjUsImludmVzdG1lbnRfcmV0dXJuX3BjdCI6Ny4wLCJtb250aGx5X3NsY3NwX3ByZW1pdW0iOjYyMC4wLCJwbGFubmluZ19ob3Jpem9uX2FnZSI6NzUsInJldGlyZW1lbnRfYWdlIjo2NSwicmV0aXJlbWVudF9zdGF0ZSI6IkNPIiwicm90aF9iYWxhbmNlIjo0MDAwMC4wLCJzdGF0ZSI6IkNPIiwidHJhZGl0aW9uYWxfYmFsYW5jZSI6ODAwMDAwLjB9\"}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t3",
+              "name": "compare_roth_scenarios",
+              "input": {
+                "scenario": {
+                  "birth_year": 1964,
+                  "birth_month": 9,
+                  "filing_status": "single",
+                  "current_income": 70000,
+                  "traditional_balance": 800000,
+                  "roth_balance": 40000,
+                  "retirement_age": 65,
+                  "state": "CO",
+                  "planning_horizon_age": 75
+                },
+                "changes": {
+                  "retirement_age": 63
+                },
+                "label": "Stop at 63"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "content": "{\"label\":\"Stop at 63\",\"base_result_id\":\"r_d0a3165f94\",\"variant_result_id\":\"r_ab671b1fb4\",\"estimated_lifetime_tax_savings\":{\"current\":931,\"what_if\":1690,\"difference\":759},\"tax_breakdown\":{\"current\":{\"paid_now\":37017,\"avoided_later\":37948},\"what_if\":{\"paid_now\":51618,\"avoided_later\":53308}},\"total_conversion\":{\"current\":312100,\"what_if\":421300},\"total_tax_on_conversions\":{\"current\":51184,\"what_if\":68840},\"conversions_by_year\":[{\"year\":2026,\"current\":0,\"what_if\":0},{\"year\":2027,\"current\":0,\"what_if\":31300},{\"year\":2028,\"current\":0,\"what_if\":31300},{\"year\":2029,\"current\":30200,\"what_if\":33000},{\"year\":2030,\"current\":29800,\"what_if\":33000},{\"year\":2031,\"current\":29800,\"what_if\":33000},{\"year\":2032,\"current\":29800,\"what_if\":33000},{\"year\":2033,\"current\":29800,\"what_if\":33000},{\"year\":2034,\"current\":29800,\"what_if\":33000},{\"year\":2035,\"current\":29800,\"what_if\":33000},{\"year\":2036,\"current\":29800,\"what_if\":33200},{\"year\":2037,\"current\":29800,\"what_if\":33200},{\"year\":2038,\"current\":28500,\"what_if\":31900},{\"year\":2039,\"current\":15000,\"what_if\":29400}],\"what_if_reasoning\":{\"what_to_convert\":\"Convert $31,300 in 2027, $31,300 in 2028, $33,000 in 2029, $33,000 in 2030, $33,000 in 2031, $33,000 in 2032, $33,000 in 2033, $33,000 in 2034, $33,000 in 2035, $33,200 in 2036, $33,200 in 2037, $31,900 in 2038, $29,400 in 2039\",\"why_this_amount\":\"Fills lower tax brackets during low-income years without pushing into expensive higher brackets\",\"how_much_you_save\":\"Estimated $1,690 in lifetime tax savings (in today's dollars)\",\"key_tradeoff\":\"Pay tax now at lower rates to avoid higher rates on forced withdrawals in retirement. Converting more enters higher brackets where the cost exceeds the benefit.\"},\"what_if_scenario\":{\"birth_year\":1964,\"birth_month\":9,\"filing_status\":\"single\",\"state\":\"CO\",\"retirement_state\":\"CO\",\"current_income\":70000.0,\"income_growth_rate_pct\":3.0,\"traditional_balance\":800000.0,\"roth_balance\":40000.0,\"retirement_age\":63,\"conversion_tax_source\":\"savings\",\"planning_horizon_age\":75,\"investment_return_pct\":7.0,\"inflation_pct\":2.5,\"include_aca\":false,\"household_size\":1,\"monthly_slcsp_premium\":620.0},\"what_if_full_results_url\":\"https://www.rothconversionsoptimizer.com/calculator?view=results&result=r_ab671b1fb4&scenario=eyJiaXJ0aF9tb250aCI6OSwiYmlydGhfeWVhciI6MTk2NCwiY29udmVyc2lvbl90YXhfc291cmNlIjoic2F2aW5ncyIsImN1cnJlbnRfaW5jb21lIjo3MDAwMC4wLCJmaWxpbmdfc3RhdHVzIjoic2luZ2xlIiwiaG91c2Vob2xkX3NpemUiOjEsImluY2x1ZGVfYWNhIjpmYWxzZSwiaW5jb21lX2dyb3d0aF9yYXRlX3BjdCI6My4wLCJpbmZsYXRpb25fcGN0IjoyLjUsImludmVzdG1lbnRfcmV0dXJuX3BjdCI6Ny4wLCJtb250aGx5X3NsY3NwX3ByZW1pdW0iOjYyMC4wLCJwbGFubmluZ19ob3Jpem9uX2FnZSI6NzUsInJldGlyZW1lbnRfYWdlIjo2MywicmV0aXJlbWVudF9zdGF0ZSI6IkNPIiwicm90aF9iYWxhbmNlIjo0MDAwMC4wLCJzdGF0ZSI6IkNPIiwidHJhZGl0aW9uYWxfYmFsYW5jZSI6ODAwMDAwLjB9&label=Stop+at+63\"}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The analysis shows converting in the years before Social Security starts."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

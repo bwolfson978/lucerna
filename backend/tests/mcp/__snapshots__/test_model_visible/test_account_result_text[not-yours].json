@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": {
+    "error": "No saved scenario with that saved_id. Call list_saved_scenarios."
+  }
+}

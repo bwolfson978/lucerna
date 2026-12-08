@@ -1,0 +1,38 @@
+{
+  "is_error": false,
+  "text": {
+    "saved_id": "00000000-0000-0000-0000-000000000000",
+    "name": "Moving to Arizona",
+    "saved_on": "2026-10-13",
+    "estimated_lifetime_tax_savings_when_saved": 7114,
+    "scenario": {
+      "birth_year": 1966,
+      "birth_month": 6,
+      "spouse_birth_year": 1966,
+      "spouse_birth_month": 6,
+      "filing_status": "married_filing_jointly",
+      "state": "CA",
+      "retirement_state": "AZ",
+      "current_income": 120000.0,
+      "income_growth_rate_pct": 3.0,
+      "traditional_balance": 900000.0,
+      "roth_balance": 50000.0,
+      "retirement_age": 63,
+      "conversion_tax_source": "savings",
+      "planning_horizon_age": 90,
+      "investment_return_pct": 7.0,
+      "inflation_pct": 2.5,
+      "include_aca": false,
+      "household_size": 1,
+      "monthly_slcsp_premium": 620.0,
+      "income_changes": [
+        {
+          "year": 2027,
+          "gross_income": 60000.0,
+          "note": "Part-time year"
+        }
+      ]
+    },
+    "open_url": "https://www.rothconversionsoptimizer.com/calculator?saved=00000000-0000-0000-0000-000000000000"
+  }
+}

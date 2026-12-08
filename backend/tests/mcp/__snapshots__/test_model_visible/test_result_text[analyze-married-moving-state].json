@@ -1,0 +1,451 @@
+{
+  "is_error": false,
+  "text": {
+    "result_id": "r_7639a0826b",
+    "estimated_lifetime_tax_savings_todays_dollars": 7114,
+    "total_conversion": 508500,
+    "total_tax_on_conversions": 64330,
+    "average_tax_rate_on_conversions": 0.1265,
+    "years_with_conversions": 29,
+    "schedule_by_year": [
+      {
+        "year": 2026,
+        "income": 120000,
+        "conversion": 0,
+        "tax_on_conversion": 0,
+        "taxable_income": 87800,
+        "marginal_bracket": "12%"
+      },
+      {
+        "year": 2027,
+        "income": 60000,
+        "conversion": 1400,
+        "conversion_in_that_years_dollars": 1435,
+        "tax_on_conversion": 196,
+        "taxable_income": 29200,
+        "marginal_bracket": "12%"
+      },
+      {
+        "year": 2028,
+        "income": 121174,
+        "conversion": 0,
+        "tax_on_conversion": 0,
+        "taxable_income": 88974,
+        "marginal_bracket": "12%"
+      },
+      {
+        "year": 2029,
+        "income": 0,
+        "conversion": 16400,
+        "conversion_in_that_years_dollars": 17661,
+        "tax_on_conversion": 2103,
+        "taxable_income": 27428,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2030,
+        "income": 0,
+        "conversion": 14000,
+        "conversion_in_that_years_dollars": 15453,
+        "tax_on_conversion": 1755,
+        "taxable_income": 25028,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2031,
+        "income": 0,
+        "conversion": 19200,
+        "conversion_in_that_years_dollars": 21723,
+        "tax_on_conversion": 2443,
+        "taxable_income": 26928,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2032,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 23890,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2033,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 24487,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2034,
+        "income": 0,
+        "conversion": 19900,
+        "conversion_in_that_years_dollars": 24246,
+        "tax_on_conversion": 2544,
+        "taxable_income": 27628,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2035,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 25727,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2036,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 26370,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2037,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 27029,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2038,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 27705,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2039,
+        "income": 0,
+        "conversion": 20600,
+        "conversion_in_that_years_dollars": 28397,
+        "tax_on_conversion": 2646,
+        "taxable_income": 28328,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2040,
+        "income": 0,
+        "conversion": 19900,
+        "conversion_in_that_years_dollars": 28118,
+        "tax_on_conversion": 2544,
+        "taxable_income": 27628,
+        "marginal_bracket": "12%",
+        "spending_from_traditional": 43228
+      },
+      {
+        "year": 2041,
+        "income": 0,
+        "conversion": 18200,
+        "conversion_in_that_years_dollars": 26359,
+        "tax_on_conversion": 2298,
+        "taxable_income": 25928,
+        "marginal_bracket": "12%",
+        "rmd": 28843,
+        "spending_from_traditional": 14385
+      },
+      {
+        "year": 2042,
+        "income": 0,
+        "conversion": 17500,
+        "conversion_in_that_years_dollars": 25979,
+        "tax_on_conversion": 2196,
+        "taxable_income": 25228,
+        "marginal_bracket": "12%",
+        "rmd": 28547,
+        "spending_from_traditional": 14681
+      },
+      {
+        "year": 2043,
+        "income": 0,
+        "conversion": 17500,
+        "conversion_in_that_years_dollars": 26628,
+        "tax_on_conversion": 2196,
+        "taxable_income": 25228,
+        "marginal_bracket": "12%",
+        "rmd": 28073,
+        "spending_from_traditional": 15155
+      },
+      {
+        "year": 2044,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 26202,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 27623,
+        "spending_from_traditional": 15605
+      },
+      {
+        "year": 2045,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 26857,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 27095,
+        "spending_from_traditional": 16132
+      },
+      {
+        "year": 2046,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 27529,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 26443,
+        "spending_from_traditional": 16785
+      },
+      {
+        "year": 2047,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 28217,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 25512,
+        "spending_from_traditional": 17716
+      },
+      {
+        "year": 2048,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 28922,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 24541,
+        "spending_from_traditional": 18687
+      },
+      {
+        "year": 2049,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 29645,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 23236,
+        "spending_from_traditional": 19992
+      },
+      {
+        "year": 2050,
+        "income": 0,
+        "conversion": 16400,
+        "conversion_in_that_years_dollars": 29663,
+        "tax_on_conversion": 2050,
+        "taxable_income": 24128,
+        "marginal_bracket": "10%",
+        "rmd": 21825,
+        "spending_from_traditional": 21403
+      },
+      {
+        "year": 2051,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 31146,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 20032,
+        "spending_from_traditional": 23196
+      },
+      {
+        "year": 2052,
+        "income": 0,
+        "conversion": 16800,
+        "conversion_in_that_years_dollars": 31925,
+        "tax_on_conversion": 2100,
+        "taxable_income": 24528,
+        "marginal_bracket": "10%",
+        "rmd": 17890,
+        "spending_from_traditional": 25338
+      },
+      {
+        "year": 2053,
+        "income": 0,
+        "conversion": 15400,
+        "conversion_in_that_years_dollars": 29996,
+        "tax_on_conversion": 1925,
+        "taxable_income": 23128,
+        "marginal_bracket": "10%",
+        "rmd": 15361,
+        "spending_from_traditional": 27867
+      },
+      {
+        "year": 2054,
+        "income": 0,
+        "conversion": 15400,
+        "conversion_in_that_years_dollars": 30746,
+        "tax_on_conversion": 1925,
+        "taxable_income": 23128,
+        "marginal_bracket": "10%",
+        "rmd": 12387,
+        "spending_from_traditional": 30840
+      },
+      {
+        "year": 2055,
+        "income": 0,
+        "conversion": 15400,
+        "conversion_in_that_years_dollars": 31515,
+        "tax_on_conversion": 1925,
+        "taxable_income": 23128,
+        "marginal_bracket": "10%",
+        "rmd": 8989,
+        "spending_from_traditional": 34239
+      },
+      {
+        "year": 2056,
+        "income": 0,
+        "conversion": 23300,
+        "conversion_in_that_years_dollars": 48873,
+        "tax_on_conversion": 2912,
+        "taxable_income": 24346,
+        "marginal_bracket": "10%",
+        "rmd": 4905,
+        "spending_from_traditional": 31641,
+        "spending_from_roth": 5846
+      }
+    ],
+    "balances_at_retirement": {
+      "traditional": 1022291,
+      "roth": 58404
+    },
+    "alternatives": [
+      {
+        "label": "No conversion",
+        "total_conversion": 0,
+        "estimated_lifetime_tax_savings": 0
+      },
+      {
+        "label": "Highest estimated savings",
+        "total_conversion": 508500,
+        "estimated_lifetime_tax_savings": 7114
+      },
+      {
+        "label": "Full conversion (year 1)",
+        "total_conversion": 900000,
+        "estimated_lifetime_tax_savings": -271131
+      }
+    ],
+    "reasoning": {
+      "binding_constraint": "Partway into 12% bracket in 29 years: converting more costs more than it saves",
+      "cost_of_converting_more": {
+        "year": 2027,
+        "extra_conversion": 1000,
+        "additional_tax": 146,
+        "federal_tax_by_bracket": [
+          {
+            "bracket": "12%",
+            "amount_taxed": 1000,
+            "tax": 120
+          }
+        ],
+        "state_tax": 26,
+        "schedule_stops_in_bracket": "12%",
+        "room_left_in_that_bracket": 71600,
+        "next_bracket": "22%",
+        "explanation": "Converting $1,000 more in 2027 would cost $146 in additional tax: $1,000 in the 12% bracket, plus $26 of state tax."
+      },
+      "cost_and_benefit_of_conversions": {
+        "average_tax_rate": 0.1265,
+        "tax_paid": 34223.25,
+        "future_tax_avoided": 41337.19,
+        "dollars": "today's dollars (the schedule adds up each year's tax as paid)"
+      },
+      "summary_points": {
+        "what_to_convert": "Convert $1,400 in 2027, $16,400 in 2029, $14,000 in 2030, $19,200 in 2031, $20,600 in 2032, $20,600 in 2033, $19,900 in 2034, $20,600 in 2035, $20,600 in 2036, $20,600 in 2037, $20,600 in 2038, $20,600 in 2039, $19,900 in 2040, $18,200 in 2041, $17,500 in 2042, $17,500 in 2043, $16,800 in 2044, $16,800 in 2045, $16,800 in 2046, $16,800 in 2047, $16,800 in 2048, $16,800 in 2049, $16,400 in 2050, $16,800 in 2051, $16,800 in 2052, $15,400 in 2053, $15,400 in 2054, $15,400 in 2055, $23,300 in 2056",
+        "why_this_amount": "Fills lower tax brackets during low-income years without pushing into expensive higher brackets",
+        "how_much_you_save": "Estimated $7,114 in lifetime tax savings (in today's dollars)",
+        "key_tradeoff": "Pay tax now at lower rates to avoid higher rates on forced withdrawals in retirement. Converting more enters higher brackets where the cost exceeds the benefit."
+      },
+      "sensitivity_notes": [
+        "Moderate growth assumption (7%) — result changes modestly with ±2% variation",
+        "Large income variation across years creates significant conversion opportunities in low-income years",
+        "A long plan gives the traditional balance more years to grow, which raises later required withdrawals and the tax on them",
+        "Tax on the conversions in 2027 to 2056 is paid from savings outside the retirement accounts, so the whole amount converted stays invested",
+        "RMDs begin at age 75 (15 years from now) — converting before then reduces forced taxable withdrawals in retirement",
+        "California income tax adds about 2.0% to conversions (2027); combined federal and state rates are used in optimization",
+        "Arizona income tax adds about 2.5% to conversions (2029 to 2056); combined federal and state rates are used in optimization"
+      ],
+      "rmd_summary": {
+        "rmd_start_age": 75,
+        "rmd_start_year": 2041,
+        "total_rmd_taxes_no_conversion": 40748.27,
+        "peak_rmd_no_conversion": 67060.15,
+        "peak_rmd_year_no_conversion": 2056,
+        "total_rmd_taxes_with_conversion": 16820.47,
+        "peak_rmd_with_conversion": 28842.82,
+        "rmd_tax_savings": 23927.8,
+        "peak_rmd_reduction": 38217.33,
+        "explanation": "Converting now reduces your future Required Minimum Distributions. Without conversion, RMDs starting at age 75 would peak at $67,060/year. With the recommended conversions, peak RMDs drop to $28,843/year, saving an estimated $23,928 in total RMD taxes over retirement."
+      }
+    },
+    "assumptions": {
+      "amounts_in": "today's dollars",
+      "investment_return": 0.07,
+      "inflation": 0.025,
+      "planning_horizon_age": 90,
+      "retirement_spending": "4% rule",
+      "spending_is": "after tax: withdrawals cover it and each year's whole tax bill",
+      "conversion_tax_paid_from": "savings outside the retirement accounts (income, cash or other savings)",
+      "savings_outside_the_accounts": "not an input: the plan does not check that the household has them. They are taken to earn the investment return less 0.4% a year for tax on their returns",
+      "later_amounts_valued_today_at": "the investment return after inflation",
+      "state": "CA",
+      "retirement_state": "AZ"
+    },
+    "scenario": {
+      "birth_year": 1966,
+      "birth_month": 6,
+      "spouse_birth_year": 1966,
+      "spouse_birth_month": 6,
+      "filing_status": "married_filing_jointly",
+      "state": "CA",
+      "retirement_state": "AZ",
+      "current_income": 120000.0,
+      "income_growth_rate_pct": 3.0,
+      "traditional_balance": 900000.0,
+      "roth_balance": 50000.0,
+      "retirement_age": 63,
+      "conversion_tax_source": "savings",
+      "planning_horizon_age": 90,
+      "investment_return_pct": 7.0,
+      "inflation_pct": 2.5,
+      "include_aca": false,
+      "household_size": 1,
+      "monthly_slcsp_premium": 620.0,
+      "income_changes": [
+        {
+          "year": 2027,
+          "gross_income": 60000.0,
+          "note": "Part-time year"
+        }
+      ]
+    },
+    "full_results_url": "https://www.rothconversionsoptimizer.com/calculator?view=results&result=r_7639a0826b&scenario=eyJiaXJ0aF9tb250aCI6NiwiYmlydGhfeWVhciI6MTk2NiwiY29udmVyc2lvbl90YXhfc291cmNlIjoic2F2aW5ncyIsImN1cnJlbnRfaW5jb21lIjoxMjAwMDAuMCwiZmlsaW5nX3N0YXR1cyI6Im1hcnJpZWRfZmlsaW5nX2pvaW50bHkiLCJob3VzZWhvbGRfc2l6ZSI6MSwiaW5jbHVkZV9hY2EiOmZhbHNlLCJpbmNvbWVfY2hhbmdlcyI6W3siZ3Jvc3NfaW5jb21lIjo2MDAwMC4wLCJub3RlIjoiUGFydC10aW1lIHllYXIiLCJ5ZWFyIjoyMDI3fV0sImluY29tZV9ncm93dGhfcmF0ZV9wY3QiOjMuMCwiaW5mbGF0aW9uX3BjdCI6Mi41LCJpbnZlc3RtZW50X3JldHVybl9wY3QiOjcuMCwibW9udGhseV9zbGNzcF9wcmVtaXVtIjo2MjAuMCwicGxhbm5pbmdfaG9yaXpvbl9hZ2UiOjkwLCJyZXRpcmVtZW50X2FnZSI6NjMsInJldGlyZW1lbnRfc3RhdGUiOiJBWiIsInJvdGhfYmFsYW5jZSI6NTAwMDAuMCwic3BvdXNlX2JpcnRoX21vbnRoIjo2LCJzcG91c2VfYmlydGhfeWVhciI6MTk2Niwic3RhdGUiOiJDQSIsInRyYWRpdGlvbmFsX2JhbGFuY2UiOjkwMDAwMC4wfQ"
+  }
+}
