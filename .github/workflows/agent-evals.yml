@@ -8,8 +8,13 @@
 #
 # On merge to master, the judged cases are copied to the Langfuse "agent-evals" dataset.
 #
-# Secrets: ANTHROPIC_API_KEY_EVALS, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY. PRs from
-# forks get no secrets, so the eval job skips there.
+# Anthropic: no stored key. The job trades its GitHub identity token for an Anthropic
+# token that lasts ten minutes (workload identity federation). The federation rule
+# "lucerna-agent-evals" in the Claude Console accepts only this workflow file in this
+# repository; its authentication events show why an exchange was refused.
+#
+# Secrets: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY. PRs from forks get no identity
+# token and no secrets, so the eval job skips there.
 name: Agent evals
 
 on:
@@ -43,44 +48,71 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for its identity token
     defaults:
       run:
         working-directory: backend
     env:
-      LUCERNA_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
       # Names the Langfuse run: the PR and its head commit (not the merge commit).
       RUN_LABEL: ${{ github.event.pull_request.number && format('PR {0}', github.event.pull_request.number) || github.ref_name }} ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check for secrets
-        id: secrets
+      - name: Check for an identity token
+        id: identity
         run: |
-          if [ -z "$LUCERNA_ANTHROPIC_API_KEY" ]; then
-            echo "No ANTHROPIC_API_KEY_EVALS secret (fork PR?); skipping the live evals." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "GitHub gave this run no identity token (fork PR?); skipping the live evals." >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/setup-python@v5
-        if: steps.secrets.outputs.ok == 'true'
+        if: steps.identity.outputs.ok == 'true'
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: backend/requirements*.txt
 
-      - if: steps.secrets.outputs.ok == 'true'
+      - if: steps.identity.outputs.ok == 'true'
         run: pip install -r requirements-dev.txt && pip install -e .
 
+      # Last before the run, so the ten minutes aren't spent installing. The ids name the
+      # federation rule and the organization; they are not secrets.
+      - name: Get a short-lived Anthropic token
+        if: steps.identity.outputs.ok == 'true'
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01PvPEFYf2R3PW3qaLGg4Lfg
+          ANTHROPIC_ORGANIZATION_ID: 1921d0b2-fb63-45bf-8d7f-966f38dd5ca0
+        run: |
+          set -euo pipefail
+          identity="$(curl -sS --fail-with-body -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er .value)"
+          if ! reply="$(jq -n --arg assertion "$identity" \
+            --arg rule "$ANTHROPIC_FEDERATION_RULE_ID" --arg org "$ANTHROPIC_ORGANIZATION_ID" \
+            '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $assertion,
+              federation_rule_id: $rule, organization_id: $org}' \
+            | curl -sS --fail-with-body https://api.anthropic.com/v1/oauth/token \
+              -H "content-type: application/json" -d @-)"; then
+            echo "::error::Anthropic refused the token exchange: $reply"
+            exit 1
+          fi
+          token="$(jq -er .access_token <<<"$reply")"
+          echo "::add-mask::$token"
+          echo "ANTHROPIC_AUTH_TOKEN=$token" >> "$GITHUB_ENV"
+          echo "Anthropic token good for $(jq -r .expires_in <<<"$reply") seconds."
+
       - name: Run the judged cases
-        if: steps.secrets.outputs.ok == 'true'
+        if: steps.identity.outputs.ok == 'true'
         run: |
           set -o pipefail
           python -m evals.run_agent_evals --judged --max-cost 4 --label "$RUN_LABEL" | tee "$RUNNER_TEMP/evals.txt"
 
       - name: Summary
-        if: always() && steps.secrets.outputs.ok == 'true'
+        if: always() && steps.identity.outputs.ok == 'true'
         run: |
           {
             echo '### Agent evals'
