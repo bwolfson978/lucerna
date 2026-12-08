@@ -14,7 +14,7 @@
 #   3. backend/.venv: Python 3.11 virtualenv with requirements-dev.txt and the app itself.
 #   4. npm ci in the root (husky hooks), frontend/, e2e/ and mcp-views/.
 #   5. crapper, dryer and mutator, the tools the ub-mode skill names, as uv tools in
-#      ~/.local/bin, each from its GitHub repo at the commit pinned below.
+#      ~/.local/bin (ub-tools.sh, which CI runs too, holds the pinned commits).
 #
 # Everything lands in your home folder or the checkout: no sudo, no Homebrew, no shell
 # profile edits. Afterwards, `source .agents/skills/setup-lucerna/scripts/env.sh` puts
@@ -23,14 +23,6 @@ set -euo pipefail
 
 NODE_MAJOR=20
 PYTHON_VERSION=3.11
-# The ub-mode tools (github.com/unclebob/<name>). They are installed from GitHub, not
-# PyPI: crapper is not published there, and PyPI's dryer and mutator are other projects.
-CRAPPER_COMMIT=fdd0c01387e4211c74b23c2cdd11c06d90883838 # 2026-11-26
-DRYER_COMMIT=ad371d460854b937039410d2c3889a4da94a753a   # 2026-11-25
-MUTATOR_COMMIT=264dc965fa79b60942018143e7e323b517635a69 # 2026-11-26
-# All three ask for tree-sitter-language-pack>=0.7 but call `download` and `get_parser`,
-# which 2.0.0 (2026-12-06) removed. Drop this once upstream follows 2.x.
-TREE_SITTER_PACK='tree-sitter-language-pack<2'
 CHECK=""
 SKIP_INSTALL=""
 while [[ $# -gt 0 ]]; do
@@ -154,18 +146,13 @@ done
 
 # --- 5. ub-mode tools ----------------------------------------------------------------------
 step "ub-mode tools (crapper, dryer, mutator)"
-ub_spec() { echo "$1 @ git+https://github.com/unclebob/$1@$2"; }
-ub_install() { uv tool install --quiet --python "$PYTHON_VERSION" --with "$TREE_SITTER_PACK" "$@"; }
 if [[ -n "$CHECK" ]]; then
   for tool in crapper dryer mutator; do
     command -v "$tool" >/dev/null || missing+=("$tool")
   done
   echo "$(command -v crapper dryer mutator | wc -l | tr -d ' ') of 3 installed"
 elif command -v uv >/dev/null; then
-  ub_install "$(ub_spec crapper "$CRAPPER_COMMIT")"
-  ub_install "$(ub_spec dryer "$DRYER_COMMIT")"
-  # mutator imports crapper, so crapper goes into its environment too
-  ub_install --with "$(ub_spec crapper "$CRAPPER_COMMIT")" "$(ub_spec mutator "$MUTATOR_COMMIT")"
+  "$SCRIPT_DIR/ub-tools.sh"
   echo "ok"
 else
   missing+=("crapper, dryer, mutator (need uv)")
