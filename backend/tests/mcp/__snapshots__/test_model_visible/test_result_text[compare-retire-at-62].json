@@ -1,0 +1,223 @@
+{
+  "is_error": false,
+  "text": {
+    "label": "Retire at 62",
+    "base_result_id": "r_7639a0826b",
+    "variant_result_id": "r_61988550e7",
+    "estimated_lifetime_tax_savings": {
+      "current": 7114,
+      "what_if": 7374,
+      "difference": 260
+    },
+    "tax_breakdown": {
+      "current": {
+        "paid_now": 34223,
+        "avoided_later": 41337
+      },
+      "what_if": {
+        "paid_now": 32249,
+        "avoided_later": 39623
+      }
+    },
+    "total_conversion": {
+      "current": 508500,
+      "what_if": 447700
+    },
+    "total_tax_on_conversions": {
+      "current": 64330,
+      "what_if": 56000
+    },
+    "conversions_by_year": [
+      {
+        "year": 2026,
+        "current": 0,
+        "what_if": 0
+      },
+      {
+        "year": 2027,
+        "current": 1400,
+        "what_if": 0
+      },
+      {
+        "year": 2028,
+        "current": 0,
+        "what_if": 15500
+      },
+      {
+        "year": 2029,
+        "current": 16400,
+        "what_if": 15500
+      },
+      {
+        "year": 2030,
+        "current": 14000,
+        "what_if": 15500
+      },
+      {
+        "year": 2031,
+        "current": 19200,
+        "what_if": 19000
+      },
+      {
+        "year": 2032,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2033,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2034,
+        "current": 19900,
+        "what_if": 19000
+      },
+      {
+        "year": 2035,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2036,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2037,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2038,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2039,
+        "current": 20600,
+        "what_if": 19000
+      },
+      {
+        "year": 2040,
+        "current": 19900,
+        "what_if": 19000
+      },
+      {
+        "year": 2041,
+        "current": 18200,
+        "what_if": 19000
+      },
+      {
+        "year": 2042,
+        "current": 17500,
+        "what_if": 19000
+      },
+      {
+        "year": 2043,
+        "current": 17500,
+        "what_if": 19000
+      },
+      {
+        "year": 2044,
+        "current": 16800,
+        "what_if": 19000
+      },
+      {
+        "year": 2045,
+        "current": 16800,
+        "what_if": 19000
+      },
+      {
+        "year": 2046,
+        "current": 16800,
+        "what_if": 19000
+      },
+      {
+        "year": 2047,
+        "current": 16800,
+        "what_if": 19000
+      },
+      {
+        "year": 2048,
+        "current": 16800,
+        "what_if": 18300
+      },
+      {
+        "year": 2049,
+        "current": 16800,
+        "what_if": 14800
+      },
+      {
+        "year": 2050,
+        "current": 16400,
+        "what_if": 14800
+      },
+      {
+        "year": 2051,
+        "current": 16800,
+        "what_if": 14800
+      },
+      {
+        "year": 2052,
+        "current": 16800,
+        "what_if": 15500
+      },
+      {
+        "year": 2053,
+        "current": 15400,
+        "what_if": 0
+      },
+      {
+        "year": 2054,
+        "current": 15400,
+        "what_if": 0
+      },
+      {
+        "year": 2055,
+        "current": 15400,
+        "what_if": 0
+      },
+      {
+        "year": 2056,
+        "current": 23300,
+        "what_if": 0
+      }
+    ],
+    "what_if_reasoning": {
+      "what_to_convert": "Convert $15,500 in 2028, $15,500 in 2029, $15,500 in 2030, $19,000 in 2031, $19,000 in 2032, $19,000 in 2033, $19,000 in 2034, $19,000 in 2035, $19,000 in 2036, $19,000 in 2037, $19,000 in 2038, $19,000 in 2039, $19,000 in 2040, $19,000 in 2041, $19,000 in 2042, $19,000 in 2043, $19,000 in 2044, $19,000 in 2045, $19,000 in 2046, $19,000 in 2047, $18,300 in 2048, $14,800 in 2049, $14,800 in 2050, $14,800 in 2051, $15,500 in 2052",
+      "why_this_amount": "Fills lower tax brackets during low-income years without pushing into expensive higher brackets",
+      "how_much_you_save": "Estimated $7,374 in lifetime tax savings (in today's dollars)",
+      "key_tradeoff": "Pay tax now at lower rates to avoid higher rates on forced withdrawals in retirement. Converting more enters higher brackets where the cost exceeds the benefit."
+    },
+    "what_if_scenario": {
+      "birth_year": 1966,
+      "birth_month": 6,
+      "spouse_birth_year": 1966,
+      "spouse_birth_month": 6,
+      "filing_status": "married_filing_jointly",
+      "state": "CA",
+      "retirement_state": "AZ",
+      "current_income": 120000.0,
+      "income_growth_rate_pct": 3.0,
+      "traditional_balance": 900000.0,
+      "roth_balance": 50000.0,
+      "retirement_age": 62,
+      "conversion_tax_source": "savings",
+      "planning_horizon_age": 90,
+      "investment_return_pct": 7.0,
+      "inflation_pct": 2.5,
+      "include_aca": false,
+      "household_size": 1,
+      "monthly_slcsp_premium": 620.0,
+      "income_changes": [
+        {
+          "year": 2027,
+          "gross_income": 60000.0,
+          "note": "Part-time year"
+        }
+      ]
+    },
+    "what_if_full_results_url": "https://www.rothconversionsoptimizer.com/calculator?view=results&result=r_61988550e7&scenario=eyJiaXJ0aF9tb250aCI6NiwiYmlydGhfeWVhciI6MTk2NiwiY29udmVyc2lvbl90YXhfc291cmNlIjoic2F2aW5ncyIsImN1cnJlbnRfaW5jb21lIjoxMjAwMDAuMCwiZmlsaW5nX3N0YXR1cyI6Im1hcnJpZWRfZmlsaW5nX2pvaW50bHkiLCJob3VzZWhvbGRfc2l6ZSI6MSwiaW5jbHVkZV9hY2EiOmZhbHNlLCJpbmNvbWVfY2hhbmdlcyI6W3siZ3Jvc3NfaW5jb21lIjo2MDAwMC4wLCJub3RlIjoiUGFydC10aW1lIHllYXIiLCJ5ZWFyIjoyMDI3fV0sImluY29tZV9ncm93dGhfcmF0ZV9wY3QiOjMuMCwiaW5mbGF0aW9uX3BjdCI6Mi41LCJpbnZlc3RtZW50X3JldHVybl9wY3QiOjcuMCwibW9udGhseV9zbGNzcF9wcmVtaXVtIjo2MjAuMCwicGxhbm5pbmdfaG9yaXpvbl9hZ2UiOjkwLCJyZXRpcmVtZW50X2FnZSI6NjIsInJldGlyZW1lbnRfc3RhdGUiOiJBWiIsInJvdGhfYmFsYW5jZSI6NTAwMDAuMCwic3BvdXNlX2JpcnRoX21vbnRoIjo2LCJzcG91c2VfYmlydGhfeWVhciI6MTk2Niwic3RhdGUiOiJDQSIsInRyYWRpdGlvbmFsX2JhbGFuY2UiOjkwMDAwMC4wfQ&label=Retire+at+62"
+  }
+}
