@@ -25,7 +25,8 @@ Touches a file in formal/paths.yml? Write "updated: <model, what changed>" or
 
 <!--
 Code change? Include what crapper, dryer and (backend) mutator report for the functions
-you added or edited. See "Engineering discipline (ub-mode)" in AGENTS.md.
+you added or edited. CI checks the first two against ub-baseline.json; mutator is yours
+to run. See "Engineering discipline (ub-mode)" in AGENTS.md.
 -->
 
 - [ ]

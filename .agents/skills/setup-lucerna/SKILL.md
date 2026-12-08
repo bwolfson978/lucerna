@@ -23,7 +23,7 @@ source .agents/skills/setup-lucerna/scripts/env.sh       # put the tools on PATH
 | uv | the one on PATH, else `~/.local/bin` | From Astral's GitHub release, SHA-256 checked. Supplies Python 3.11 |
 | Backend virtualenv | `backend/.venv` | Python 3.11, `requirements-dev.txt` (includes Pillow for pr-evidence), app installed editable |
 | npm packages | root, `frontend/`, `e2e/`, `mcp-views/` | `npm ci` from the lockfiles. The root install sets up the husky pre-commit hook |
-| crapper, dryer, mutator | `~/.local/bin` (uv tools) | The tools the `ub-mode` skill names, from `github.com/unclebob/<name>` at the commits pinned in `setup.sh`. How to run them is in `AGENTS.md` under "Engineering discipline (ub-mode)" |
+| crapper, dryer, mutator | `~/.local/bin` (uv tools) | The tools the `ub-mode` skill names, from `github.com/unclebob/<name>` at the commits pinned in `scripts/ub-tools.sh`. How to run them is in `AGENTS.md` under "Engineering discipline (ub-mode)" |
 
 It never edits shell profiles. `env.sh` prepends `backend/.venv/bin`, `~/.local/node/bin` and
 `~/.local/bin` to PATH when they exist, and sets `PW_CHROMIUM_PATH` to the cloud image's
@@ -39,7 +39,7 @@ terminal can add the `source` line to their shell profile; ask before doing that
   Python dependencies from PyPI), and fetch a tree-sitter grammar the first time they read a
   language. Tell the person before running a setup that will download, and say what it will
   fetch (`--check` shows it).
-- To move a tool to a newer commit, change its pin in `setup.sh` and re-run it. Nothing
+- To move a tool to a newer commit, change its pin in `scripts/ub-tools.sh` and re-run setup. Nothing
   updates those pins on its own.
 - Never run `playwright install`. Screenshots use the browser `env.sh` finds; if none is
   found, say so rather than downloading one.

@@ -31,7 +31,14 @@ jobs:
         run: ruff check .
       - name: Ruff format check
         run: ruff format --check .
-      - run: python -m pytest tests/ -v --cov=app
+      - run: python -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=lcov:coverage/lcov.info
+      # The ub-mode gate (see "Engineering discipline (ub-mode)" in AGENTS.md): crapper
+      # and dryer over the backend, read against ub-baseline.json. It scores with the
+      # coverage the test run above just wrote.
+      - name: ub-mode tools
+        run: pipx install uv && ../.agents/skills/setup-lucerna/scripts/ub-tools.sh
+      - name: ub-mode gate
+        run: python scripts/ub_gate.py backend
 
   mcp-views:
     # MCP App Views are built into backend/app/mcp/views/ and committed (the backend
@@ -83,6 +90,12 @@ jobs:
       - name: Prettier check
         run: npm run format:check
       - run: npm run test:run
+      # The ub-mode gate for the TypeScript packages. crapper runs Vitest again with
+      # coverage for frontend/; ui/ and mcp-views/ are scored on complexity alone.
+      - name: ub-mode tools
+        run: pipx install uv && ../.agents/skills/setup-lucerna/scripts/ub-tools.sh
+      - name: ub-mode gate
+        run: python3 ../backend/scripts/ub_gate.py frontend ui mcp-views typescript
 
   ui-drift:
     # MCP App Views end to end, against the offline stand-in model: shared cards (ui/)

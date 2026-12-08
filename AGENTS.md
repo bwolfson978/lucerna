@@ -117,7 +117,8 @@ Where the skill and this file differ, this file wins:
 - **Main line.** "Push to the main line" means push your branch and open a PR. Master changes only by a merge the user asked for.
 - **The log.** The log of actions and reasons goes in the PR description (what and why under "What changed", how it was proved under "Test plan"), not in the chat.
 - **Failing test first.** A change to how the website assistant behaves is measured the way "Backend guidelines" says, and gets an eval case only when the failure is severe. Every other change in behavior gets its failing test first.
-- **The gates cover what you touch.** You run crapper, dryer and mutator on the functions your change adds or edits, and put their results in the PR's "Test plan". CI does not run them. A new function, and one that was under CRAP 10 before your edit, ends under 10. An old function that was already over it ends no worse than it started unless bringing it under 10 is the task, and the PR gives its score before and after. Don't refactor code your change doesn't touch to improve a score.
+- **The gates cover what you touch.** You run crapper, dryer and mutator on the functions your change adds or edits, and put their results in the PR's "Test plan". A new function, and one that was under CRAP 10 before your edit, ends under 10. An old function that was already over it ends no worse than it started unless bringing it under 10 is the task, and the PR gives its score before and after. Don't refactor code your change doesn't touch to improve a score.
+- **CI holds the scores.** The `backend` and `frontend` jobs run `backend/scripts/ub_gate.py`: crapper and dryer over the whole repo, compared with `ub-baseline.json`, the list of every function at CRAP 10 or more and every pair of files with duplicates at 0.8 or more from the day the gate arrived. The gate fails on any difference in either direction and says what to change. New code never gets a line. A line's number only goes down: lower it when the function improves, and remove the line when the function drops under 10 or goes away. Adding a line or raising a number to get green is a bypassed check under "No exceptions". mutator is not in CI and stays yours to run.
 - **Glossary.** Domain terms are the field names in `app/engine/types.py` and the plain-English names under "Frontend guidelines". Don't start a separate glossary as part of another change.
 
 `setup-lucerna` installs the three tools. Run them like this, after `source .agents/skills/setup-lucerna/scripts/env.sh`:
@@ -135,6 +136,10 @@ crapper src/lib/utils/timeline.ts
 # Duplicates, from the repo root. 0.8 is ub-mode's bar; dryer's own default is 0.82.
 dryer --threshold 0.8 backend/app
 dryer --threshold 0.8 frontend/src ui/src mcp-views/src
+
+# The gate CI runs, from the repo root (about 40 seconds). The backend area scores with
+# coverage from the whole suite, so it is usually left to CI.
+python backend/scripts/ub_gate.py frontend ui mcp-views typescript
 ```
 
 - **mutator is backend only for now.** On the frontend it stops with "Worker build failed" before any mutation: its workers reach files through symlinks, which Vite won't serve. A survivor on the backend means a missing assertion (add the test) or a mutant that changes nothing a user could see (say which in the PR).
@@ -199,6 +204,7 @@ lucerna/
 ├── shared/fixtures/       # Cross-language fixtures (scenario draft, View data)
 ├── shared/schema/         # JSON Schema exported from the Pydantic models; ui/src/schema.gen.ts and fields.gen.ts are generated from it
 ├── formal/                # TLA+ and Lean models; paths.yml maps each to the code it covers
+├── ub-baseline.json       # Functions and duplicates over ub-mode's bar when its CI gate arrived; numbers only go down
 ├── listing/               # Claude and ChatGPT directory listing kit: copy, test cases, screenshots, plugin ZIP build
 ├── e2e/                   # Playwright E2E tests (spans both services)
 │   ├── playwright.config.ts
