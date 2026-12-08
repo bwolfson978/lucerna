@@ -23,4 +23,9 @@ Touches a file in formal/paths.yml? Write "updated: <model, what changed>" or
 
 ## Test plan
 
+<!--
+Code change? Include what crapper, dryer and (backend) mutator report for the functions
+you added or edited. See "Engineering discipline (ub-mode)" in AGENTS.md.
+-->
+
 - [ ]

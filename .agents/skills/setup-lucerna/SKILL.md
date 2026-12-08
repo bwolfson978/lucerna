@@ -1,6 +1,6 @@
 ---
 name: setup-lucerna
-description: Set up a fresh Lucerna checkout or machine (Node 20, Python 3.11 via uv, backend virtualenv, npm packages, git hooks) with one script, and put those tools on PATH. Use on a new clone, a new laptop, or whenever node, npm, python, uvicorn, ruff or a node_modules folder is missing, before running checks, run-lucerna or pr-evidence.
+description: Set up a fresh Lucerna checkout or machine (Node 20, Python 3.11 via uv, backend virtualenv, npm packages, git hooks, the ub-mode tools) with one script, and put those tools on PATH. Use on a new clone, a new laptop, or whenever node, npm, python, uvicorn, ruff, crapper, dryer, mutator or a node_modules folder is missing, before running checks, run-lucerna or pr-evidence.
 ---
 
 # Set up Lucerna
@@ -23,6 +23,7 @@ source .agents/skills/setup-lucerna/scripts/env.sh       # put the tools on PATH
 | uv | the one on PATH, else `~/.local/bin` | From Astral's GitHub release, SHA-256 checked. Supplies Python 3.11 |
 | Backend virtualenv | `backend/.venv` | Python 3.11, `requirements-dev.txt` (includes Pillow for pr-evidence), app installed editable |
 | npm packages | root, `frontend/`, `e2e/`, `mcp-views/` | `npm ci` from the lockfiles. The root install sets up the husky pre-commit hook |
+| crapper, dryer, mutator | `~/.local/bin` (uv tools) | The tools the `ub-mode` skill names, from `github.com/unclebob/<name>` at the commits pinned in `setup.sh`. How to run them is in `AGENTS.md` under "Engineering discipline (ub-mode)" |
 
 It never edits shell profiles. `env.sh` prepends `backend/.venv/bin`, `~/.local/node/bin` and
 `~/.local/bin` to PATH when they exist, and sets `PW_CHROMIUM_PATH` to the cloud image's
@@ -33,9 +34,13 @@ terminal can add the `source` line to their shell profile; ask before doing that
 
 ## Rules
 
-- Downloads come only from nodejs.org and Astral's GitHub releases, and only when the tool is
-  missing. Tell the person before running a setup that will download, and say what it will
+- Node and uv come only from nodejs.org and Astral's GitHub releases, and only when the tool
+  is missing. crapper, dryer and mutator come from their GitHub repos at pinned commits (their
+  Python dependencies from PyPI), and fetch a tree-sitter grammar the first time they read a
+  language. Tell the person before running a setup that will download, and say what it will
   fetch (`--check` shows it).
+- To move a tool to a newer commit, change its pin in `setup.sh` and re-run it. Nothing
+  updates those pins on its own.
 - Never run `playwright install`. Screenshots use the browser `env.sh` finds; if none is
   found, say so rather than downloading one.
 - If a step fails, read its output: the usual causes are no network (re-run later) or a

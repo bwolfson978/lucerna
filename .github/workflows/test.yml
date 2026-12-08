@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [master, main]
   # On a PR opened by a workflow with GITHUB_TOKEN, the pull_request run above waits
-  # for a person to approve it, so update-langfuse-skill.yml starts this run on its
+  # for a person to approve it, so update-skills.yml starts this run on its
   # PR's branch itself.
   workflow_dispatch:
 
