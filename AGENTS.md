@@ -90,7 +90,7 @@ The AI conversation layer must use educational framing (legal requirement):
 Website assistant turns can be traced to Langfuse (US cloud, project `lucerna-agent-evals`) with their full content: messages, replies, tool calls, tokens and cost. Code: `app/agent/tracing.py` (client, masking) and `TurnTrace` in `app/agent/observability.py`. It is off unless `LANGFUSE_TRACING` is true and both keys are set.
 
 - **Environments:** `LANGFUSE_TRACING_ENVIRONMENT` is `production` on Railway, `ci` in GitHub Actions and `dev` everywhere else. Filter on it in every Langfuse query.
-- **Tooling:** the `langfuse` skill (`.agents/skills/langfuse`, vendored from upstream, see its `UPSTREAM.md`; a weekly Action, `update-langfuse-skill.yml`, opens a PR when upstream changes and merges it once Tests pass, unless it changes more than markdown or the skill's `allowed-tools`, so don't edit it by hand) covers the CLI, docs and eval workflows. The cloud environment installs the CLI (`langfuse`); elsewhere use `npx @langfuse/cli`. Keys come from Doppler: `doppler run -- langfuse api <resource> <action>`.
+- **Tooling:** the `langfuse` skill (`.agents/skills/langfuse`, vendored from upstream, see its `UPSTREAM.md`; a weekly Action, `update-skills.yml`, opens a PR when upstream changes and merges it once Tests pass, unless it changes more than markdown or the skill's `allowed-tools`, so don't edit it by hand) covers the CLI, docs and eval workflows. The cloud environment installs the CLI (`langfuse`); elsewhere use `npx @langfuse/cli`. Keys come from Doppler: `doppler run -- langfuse api <resource> <action>`.
 - **Environments note:** experiment runs (below) show up under Langfuse's own `sdk-experiment` environment, labelled by run name.
 - **LLM judges:** cases in `backend/evals/agent_cases.json` with a `judge` list are scored by the judges in `backend/evals/judges/*.yaml`. The repo is the source of truth for both: change cases and judges here, never in the Langfuse UI. `python -m evals.run_agent_evals --judged --max-cost 5` runs them (a Langfuse experiment on the `agent-evals` dataset when tracing is on); `python -m evals.sync_langfuse` copies the judged cases to that dataset, which `agent-evals.yml` does on merge. The same workflow runs the judged set on PRs that change the assistant. Judge verdicts don't fail CI until the judges are calibrated.
 - **Rated replies:** people rate website replies with a thumbs up or down (`app/agent/feedback.py`), stored on the trace as the scores `user_rating` (the note is its comment) and `user_issue`. `python -m evals.rated_replies` lists recent thumbs downs and `--trace <id>` prints the rated turn. Read each one and sort it into one bin: the engine or its data is wrong (an engine bug, fix and test it there); the assistant failed (find the kind of failure in the table under "Backend guidelines"); the product lacks something (an issue); the reply was fine and the person wanted something else (count it, no change); or can't tell (leave it, and look again if the same reply pattern is rated down twice). An assistant failure that is severe becomes a scrubbed case in `backend/evals/agent_cases.json`: made-up numbers that keep what triggered it, shown failing before the fix and passing after.
@@ -104,6 +104,40 @@ Website assistant turns can be traced to Langfuse (US cloud, project `lucerna-ag
 - **Model first.** A new feature with state, retries, sign-in, concurrency or tax rules gets its model and invariants in the proposal, before any code. Plain UI, copy and layout changes skip this.
 - **Red, then green.** A property the model shows broken gets a test against the real code that fails, committed before the fix in the same PR.
 - **No exceptions.** Every invariant holds and every test passes. Nothing merges with an expected-to-fail invariant, an `xfail` or `it.fails` marker, a skipped test or a bypassed check. Either fix the bug now, or, if the behavior is actually fine, rewrite the invariant or test to say exactly what we accept.
+
+## Engineering discipline (ub-mode)
+
+Every change to code follows the `ub-mode` skill (`.agents/skills/ub-mode`, vendored unchanged from [unclebob/ub-mode](https://github.com/unclebob/ub-mode), see its `UPSTREAM.md`; `update-skills.yml` refreshes it weekly, so don't edit it by hand): first make it work, then make it right, then follow practice. Its own description says to use it when asked. Here it applies to every code change without being asked. Changes with no code in them (docs, copy, methodology text) skip it.
+
+Where the skill and this file differ, this file wins:
+
+- **Main line.** "Push to the main line" means push your branch and open a PR. Master changes only by a merge the user asked for.
+- **The log.** The log of actions and reasons goes in the PR description (what and why under "What changed", how it was proved under "Test plan"), not in the chat.
+- **Failing test first.** A change to how the website assistant behaves is measured the way "Backend guidelines" says, and gets an eval case only when the failure is severe. Every other change in behavior gets its failing test first.
+- **The gates cover what you touch.** You run crapper, dryer and mutator on the functions your change adds or edits, and put their results in the PR's "Test plan". CI does not run them. A new function, and one that was under CRAP 10 before your edit, ends under 10. An old function that was already over it ends no worse than it started unless bringing it under 10 is the task, and the PR gives its score before and after. Don't refactor code your change doesn't touch to improve a score.
+- **Glossary.** Domain terms are the field names in `app/engine/types.py` and the plain-English names under "Frontend guidelines". Don't start a separate glossary as part of another change.
+
+`setup-lucerna` installs the three tools. Run them like this, after `source .agents/skills/setup-lucerna/scripts/env.sh`:
+
+```bash
+# Backend, from backend/. The full suite takes about five minutes, so give the tools
+# coverage from the tests that cover your change.
+python -m pytest tests/engine/test_rmd.py --cov=app --cov-report=lcov:coverage/lcov.info --cov-fail-under=0
+crapper --use-existing-coverage app/engine/rmd.py
+mutator --use-existing-coverage --test-command "python -m pytest -q -x tests/engine/test_rmd.py" app/engine/rmd.py
+
+# Frontend, from frontend/. crapper runs the Vitest suite with coverage itself (about 30 seconds).
+crapper src/lib/utils/timeline.ts
+
+# Duplicates, from the repo root. 0.8 is ub-mode's bar; dryer's own default is 0.82.
+dryer --threshold 0.8 backend/app
+dryer --threshold 0.8 frontend/src ui/src mcp-views/src
+```
+
+- **mutator is backend only for now.** On the frontend it stops with "Worker build failed" before any mutation: its workers reach files through symlinks, which Vite won't serve. A survivor on the backend means a missing assertion (add the test) or a mutant that changes nothing a user could see (say which in the PR).
+- **`ui/` and `mcp-views/` are scored on complexity alone** (`crapper --no-coverage ui/src/Stat.tsx`, from the repo root): the frontend's tests cover them, and crapper can't credit a package with another package's tests.
+- **`--changed` sees uncommitted files only.** After a commit, name the files.
+- The tools write `.metrics/`, `coverage/` and `target/` where they run. All three are ignored by git.
 
 ## Linting and formatting
 
@@ -167,7 +201,7 @@ lucerna/
 │   ├── capture/           # Before/after capture flows (pr-evidence skill)
 │   ├── fixtures/          # test.ts: the `test` every spec imports (fails on uncaught page errors)
 │   └── tests/
-├── .agents/skills/         # Repo skills (Agent Skills format): setup-lucerna, run-lucerna, pr-evidence, design-system-sync, formal-models, langfuse
+├── .agents/skills/         # Repo skills (Agent Skills format): setup-lucerna, run-lucerna, pr-evidence, design-system-sync, formal-models, langfuse, ub-mode
 ├── .claude/skills          # Symlink to .agents/skills, for Claude Code
 ├── docs/
 │   ├── agent-and-mcp.md       # Website assistant, MCP server, MCP Apps, limits, analytics
