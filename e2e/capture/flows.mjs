@@ -817,41 +817,6 @@ export const flows = {
     },
   },
 
-  'schedule-shape': {
-    title: 'Conversion schedule where many schedules are worth the same',
-    paths: ['backend/app/engine/optimizer.py'],
-    async run(page, shot) {
-      // A couple of 63, $1.4M traditional, $95,000 of spending from 73: from 2029 to
-      // 2035 every year looks the same to the tax code.
-      const scenario = {
-        birth_year: new Date().getFullYear() - 63,
-        birth_month: 6,
-        spouse_birth_year: new Date().getFullYear() - 63,
-        spouse_birth_month: 6,
-        filing_status: 'married_filing_jointly',
-        current_income: 20000,
-        traditional_balance: 1400000,
-        roth_balance: 52000,
-        retirement_age: 73,
-        retirement_spending: 95000,
-      }
-      const encoded = Buffer.from(JSON.stringify(scenario)).toString('base64url')
-      await page.goto(`/calculator?view=results&scenario=${encoded}`)
-      const card = page.getByTestId('results-hero')
-      await card.waitFor({ timeout: 90000 })
-      await page.waitForLoadState('networkidle')
-      await card.scrollIntoViewIfNeeded()
-      await page.waitForTimeout(500)
-      await shot('result', 'Result card for a couple retiring at 73', { element: card })
-      const more = card.getByRole('button', { name: /more years/ }).filter({ visible: true })
-      if (await more.count()) {
-        await more.first().click()
-        await page.waitForTimeout(800)
-        await shot('later-years', 'The later years of the same schedule', { element: card })
-      }
-    },
-  },
-
   conversation: {
     title: 'Conversation to a result',
     paths: [
