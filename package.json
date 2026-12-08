@@ -18,6 +18,7 @@
     "format:all": "npm run format:frontend && npm run format:backend",
     "format:check": "cd frontend && npm run format:check && cd ../backend && ruff format --check .",
     "build:views": "cd mcp-views && npm ci && npm run typecheck && npm run build",
+    "gen:types": "cd backend && python -m scripts.export_schema && cd ../mcp-views && npm run gen:types",
     "prepare": "husky"
   },
   "dependencies": {

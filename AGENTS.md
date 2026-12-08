@@ -79,6 +79,7 @@ The AI conversation layer must use educational framing (legal requirement):
   | Severe and not reliably preventable | A check outside the model |
 
   Try the cheapest fix that plausibly matches, and measure it on the failing case and on the full judged set, since text the model reads on one turn shapes later turns. A failure that keeps coming back across cases is the signal for a change in architecture. Whatever the layer, keep the fix general: don't patch one case in backend code, no rewriting or filtering the model's replies, and no wording that depends on which surface the user is on, since the same conversation is laid out differently on a computer, on a phone and in Claude or ChatGPT. Add an eval case in `backend/evals/` only when the failure is severe enough to be worth what the runs cost.
+- **Shapes are defined once, in Python.** The scenario, the draft and the result are the Pydantic models in `app/engine/types.py` and `app/tools/draft.py`. `python -m scripts.export_schema` writes them to `shared/schema/lucerna.schema.json`, and `npm run gen:types` in `mcp-views/` turns that into `ui/src/schema.gen.ts`, which the web app and the Views import (`npm run gen:types` at the repo root does both). Both files are committed and CI fails when either is stale, so change the model and regenerate; never write a TypeScript copy of a model, and never edit the generated file. A model the server writes whole inherits `WrittenWhole`, so its fields with defaults come out required in TypeScript. Parts the server still builds as plain dicts (yearly rows, reasoning summaries, card data) keep hand-written types in `frontend/src/lib/types/index.ts` and `ui/src/` until they get models.
 - The scenario draft (`app/tools/draft.py`) mirrors the calculator form; `frontend/src/lib/scenario/draft.ts` must stay in parity (shared fixtures in `shared/fixtures/`, regenerate with `python -m scripts.generate_draft_fixtures`)
 - Methodology copy lives in `backend/app/content/methodology.json` with an identical copy at `frontend/src/content/methodology.json`
 - The reasoning trace (`app/engine/trace.py`) is the contract between engine and AI — keep it structured and complete
@@ -195,6 +196,7 @@ lucerna/
 │   └── styles/tokens.css  # CSS variables + component classes
 ├── mcp-views/             # MCP App Views: entries around ui/ components, built into backend/app/mcp/views/
 ├── shared/fixtures/       # Cross-language fixtures (scenario draft, View data)
+├── shared/schema/         # JSON Schema exported from the Pydantic models; ui/src/schema.gen.ts is generated from it
 ├── formal/                # TLA+ and Lean models; paths.yml maps each to the code it covers
 ├── listing/               # Claude and ChatGPT directory listing kit: copy, test cases, screenshots, plugin ZIP build
 ├── e2e/                   # Playwright E2E tests (spans both services)
