@@ -681,3 +681,64 @@ class TestRmdStartAgeFollowsPlanYear:
         result = optimize(self._scenario(67, 2027))
         assert result.rmd_projection is not None
         assert result.rmd_projection.rmd_start_age == 75
+
+
+def _couple_retiring_at_73() -> ScenarioInput:
+    """A couple of 63 with $20K of work income through 72, a $1.4M traditional
+    balance and $95K of spending from 73. From 2029 to 2035 every year looks the
+    same to the tax code, and after 2028 a conversion at 12% gains almost nothing
+    over paying 12% on the withdrawal later, so many schedules are worth nearly the
+    same."""
+    incomes = [20000, 20098, 20196, 20294, 20393, 20493, 20593, 20693, 20794, 20895]
+    return ScenarioInput(
+        age=63,
+        spouse_age=63,
+        birth_month=6,
+        filing_status=FilingStatus.MFJ,
+        timeline=[
+            PlanYear(year=2026 + t, gross_income=incomes[t] if t < len(incomes) else 0)
+            for t in range(28)
+        ],
+        traditional_ira_balance=1_400_000,
+        roth_ira_balance=52_000,
+        drawdown_start_age=73,
+        default_drawdown=95_000,
+        inflation_rate=0.025,
+    )
+
+
+# What the search and the grid refinement gave this couple: uneven years in
+# 2029 to 2035 and lone conversions in 2037, 2046, 2051 and 2053
+_COUPLE_SEARCHED = [112700, 105000, 113800, 43800, 43800, 42700, 40500, 40500, 43800, 43800]
+_COUPLE_SEARCHED += [0, 8800] + [0] * 8 + [2200, 0, 0, 0, 0, 6600, 0, 26200]
+
+
+def _stretches(conversions: list[float]) -> int:
+    """How many unbroken runs of years with a conversion the schedule has."""
+    return sum(1 for t, c in enumerate(conversions) if c > 0 and (t == 0 or conversions[t - 1] == 0))
+
+
+@pytest.fixture(scope="module")
+def couple():
+    scenario = _couple_retiring_at_73()
+    return scenario, optimize(scenario)
+
+
+class TestScheduleShape:
+    """Where schedules are worth the same to within a few dollars, the one shown is
+    the simplest: no lone conversions after the main block, and years the tax code
+    treats alike convert alike."""
+
+    def test_converts_in_one_unbroken_stretch(self, couple):
+        _, result = couple
+        assert _stretches(result.yearly_conversions) == 1, result.yearly_conversions
+
+    def test_years_alike_convert_alike(self, couple):
+        _, result = couple
+        alike = result.yearly_conversions[3:10]  # 2029 to 2035
+        assert max(alike) - min(alike) <= 100, alike
+
+    def test_simpler_schedule_is_worth_as_much(self, couple):
+        scenario, result = couple
+        searched = calculate_npv(scenario, _COUPLE_SEARCHED)
+        assert calculate_npv(scenario, result.yearly_conversions) >= searched - 1
