@@ -1003,7 +1003,7 @@ export const flows = {
   },
 
   'tax-source': {
-    title: 'What pays the conversion tax, and the savings a plan uses',
+    title: 'What pays the conversion tax',
     paths: [
       'backend/app/engine/cashflow.py',
       'backend/app/engine/dp.py',
