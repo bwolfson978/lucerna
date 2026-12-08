@@ -5,6 +5,9 @@ on:
     branches: [master, main]
   pull_request:
     branches: [master, main]
+  # PRs opened by a workflow with GITHUB_TOKEN don't fire pull_request, so
+  # update-langfuse-skill.yml starts this run on its PR's branch itself.
+  workflow_dispatch:
 
 jobs:
   backend:

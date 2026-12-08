@@ -1,18 +1,25 @@
 # Keeps the vendored Langfuse agent skill (.agents/skills/langfuse) in step with
 # upstream langfuse/skills. Weekly, it copies upstream skills/langfuse over the folder;
-# when the files differ it bumps the commit pinned in UPSTREAM.md and opens a PR.
-# No auto-merge: a skill is instructions every agent in this repo follows, so a
-# person reads the diff first.
+# when the files differ it bumps the commit pinned in UPSTREAM.md, opens a PR, runs
+# Tests on it and merges it when they pass.
 #
-# PRs opened with GITHUB_TOKEN don't trigger other workflows; the skill is markdown
-# only, so nothing in test.yml covers it anyway.
+# One kind of update waits for a person instead, the way Dependabot's major versions
+# do: one that changes more than markdown, or changes `allowed-tools` in SKILL.md.
+# That list is the shell commands the skill lets an agent run without asking, so a
+# change to it is a change to what agents here may do, not only to what they read.
+# Tests still run on those PRs; the PR is assigned and says why it was held.
+#
+# PRs opened with GITHUB_TOKEN don't fire `pull_request`, so Tests would never run on
+# them. This job starts Tests on the PR's branch itself (workflow_dispatch is the one
+# event GITHUB_TOKEN may trigger) and waits for the result. A merge made with
+# GITHUB_TOKEN doesn't fire `push` either, which is fine: the folder is not deployed.
 #
 # Needs the repo setting Settings > Actions > General > Workflow permissions >
 # "Allow GitHub Actions to create and approve pull requests". With it off the copy
-# and the branch push still work, and the last step fails with "GitHub Actions is
-# not permitted to create or approve pull requests" on every run that finds a change
-# (2026-11-09 to 2026-12-08, until the setting was turned on). The `permissions`
-# block below can't grant this; only the setting does.
+# and the branch push still work, and "Open pull request" fails with "GitHub Actions
+# is not permitted to create or approve pull requests" on every run that finds a
+# change (2026-11-09 to 2026-12-08, until the setting was turned on). The
+# `permissions` block below can't grant this; only the setting does.
 name: Update Langfuse skill
 
 on:
@@ -20,12 +27,21 @@ on:
     - cron: "0 14 * * 1" # Mondays 14:00 UTC
   workflow_dispatch:
 
+concurrency:
+  group: update-langfuse-skill
+
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
+      actions: write # starts Tests on the PR's branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: auto/update-langfuse-skill
 
     steps:
       - uses: actions/checkout@v4
@@ -47,24 +63,84 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+
+          # Why this update waits for a person, or empty when it can merge itself.
+          hold=""
+          other=$(git diff --cached --name-only -- "$dir" | grep -vE '\.md$|/LICENSE$' | tr '\n' ' ' || true)
+          if [ -n "$other" ]; then
+            hold="it changes files that are not markdown ($(echo $other | sed 's/ /, /g'))"
+          fi
+          # The allowed-tools list in a SKILL.md's front matter (the lines between the first two ---).
+          allowed_tools() {
+            awk '/^---$/ { n++; next }
+                 n == 1 && /^allowed-tools:/ { on = 1; print; next }
+                 n == 1 && on && /^[[:space:]]+-/ { print; next }
+                 { on = 0 }'
+          }
+          if [ "$(git show "HEAD:$dir/SKILL.md" | allowed_tools)" != "$(allowed_tools < "$dir/SKILL.md")" ]; then
+            hold="${hold:+$hold, and }it changes \`allowed-tools\` in SKILL.md, the commands the skill lets an agent run without asking"
+          fi
+
           sed -i -E "s/\`[0-9a-f]{40}\` \([0-9-]+\)/\`$latest\` ($date)/" "$dir/UPSTREAM.md"
           {
             echo "Upstream [langfuse/skills](https://github.com/langfuse/skills/compare/$pinned...$latest) changed \`skills/langfuse\` since the pinned commit:"
             echo
             git -C "$RUNNER_TEMP/upstream" log --format='- %s (%h)' "$pinned..$latest" -- skills/langfuse
             echo
-            echo "Read the diff before merging: every agent in this repo follows these instructions."
+            if [ -n "$hold" ]; then
+              echo "**Waiting for review, not merged automatically:** $hold. Read the diff, then merge."
+            else
+              echo "Markdown only and \`allowed-tools\` is unchanged, so this merges itself once Tests pass on it."
+            fi
           } > "$RUNNER_TEMP/changes.md"
-          { echo "changed=true"; echo "latest=$latest"; echo "date=$date"; } >> "$GITHUB_OUTPUT"
+          # Only yes or no leaves this step: the reason names upstream's files, and text from
+          # outside the repo doesn't belong in step outputs.
+          { echo "changed=true"; echo "latest=$latest"; echo "date=$date"; echo "hold=${hold:+yes}"; } >> "$GITHUB_OUTPUT"
 
       - name: Open pull request
+        id: pr
         if: steps.copy.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v6
         with:
           commit-message: "Update Langfuse skill to ${{ steps.copy.outputs.latest }}"
           title: "Update Langfuse skill (${{ steps.copy.outputs.date }})"
           body-path: ${{ runner.temp }}/changes.md
-          branch: auto/update-langfuse-skill
+          branch: ${{ env.BRANCH }}
           delete-branch: true
           labels: type:improvement
-          assignees: bwolfson978
+          assignees: ${{ steps.copy.outputs.hold == 'yes' && 'bwolfson978' || '' }}
+
+      - name: Run Tests on the pull request
+        if: steps.pr.outputs.pull-request-number
+        env:
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: |
+          # A minute of slack, in case this runner's clock is ahead of GitHub's.
+          since=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run test.yml --ref "$BRANCH"
+          run=""
+          for _ in $(seq 1 30); do
+            run=$(gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?event=workflow_dispatch&head_sha=$SHA" \
+              --jq "[.workflow_runs[] | select(.created_at >= \"$since\")][0].id // empty" || true)
+            [ -n "$run" ] && break
+            sleep 10
+          done
+          if [ -z "$run" ]; then
+            echo "::error::Tests did not start on $BRANCH at $SHA"
+            exit 1
+          fi
+          echo "Tests: https://github.com/$GH_REPO/actions/runs/$run"
+          while :; do
+            result=$(gh api "repos/$GH_REPO/actions/runs/$run" --jq 'if .status == "completed" then .conclusion else "" end' || true)
+            [ -n "$result" ] && break
+            sleep 30
+          done
+          echo "Tests finished: $result"
+          [ "$result" = success ]
+
+      - name: Merge
+        if: steps.pr.outputs.pull-request-number && steps.copy.outputs.hold != 'yes'
+        env:
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: gh pr merge "$PR" --squash --match-head-commit "$SHA"
