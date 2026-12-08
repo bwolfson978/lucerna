@@ -64,7 +64,7 @@
       "components.calculator.IncomeSourcesEditor.defaultStartAge": 10.4,
       "components.calculator.IncomeTimelineEditor.IncomeTimelineEditor": 28.8,
       "components.calculator.IncomeTimelineEditor.buildStateYearOptions": 11.4,
-      "components.calculator.InputForm.InputForm": 289.1,
+      "components.calculator.InputForm.InputForm": 220.6,
       "components.common.AccountMenu.AccountMenu": 11.0,
       "components.common.ConfirmDialog.ConfirmDialog": 24.6,
       "components.common.DeleteAccountCard.DeleteAccountDialog": 11.0,
@@ -117,9 +117,8 @@
       "lib.demo.tour.createDemoTour": 21.8,
       "lib.mcp-apps.host.routeOpenLink": 10.0,
       "lib.scenario.changes.changeSummary": 10.8,
-      "lib.scenario.draft.buildScenarioInput": 18.5,
+      "lib.scenario.draft.buildScenarioInput": 15.0,
       "lib.scenario.draft.normalizeDraft": 14.4,
-      "lib.scenario.draft.projectedTimeline": 10.8,
       "lib.tax.TaxConfigProvider.TaxConfigProvider": 10.9,
       "lib.utils.timeline.generateTimeline": 14.0
     }
@@ -131,7 +130,7 @@
       "BracketFillChart.isBracketFillData": 20.0,
       "ResultCard.ResultCard": 12.0,
       "ScenarioCompareCard.ScenarioCompareCard": 10.0,
-      "ScenarioSummary.ScenarioSummary": 22.0,
+      "ScenarioSummary.ScenarioSummary": 21.0,
       "ScenarioSummary.StateEditor": 16.0,
       "ScenarioSummary.SummaryRow": 36.0,
       "ScenarioSummary.buildRows": 24.0,
