@@ -14,6 +14,7 @@ from app.tools.draft import (
     generate_timeline,
     merge_timeline,
     missing_fields,
+    shown,
     source_label,
     sync_timeline,
     validation_errors,
@@ -131,6 +132,11 @@ def test_missing_fields_and_build_errors():
         build_scenario_input(ScenarioDraft())
 
 
+def test_a_traditional_balance_of_nothing_is_still_missing():
+    assert missing_fields(complete(traditional_balance=0)) == ["traditional_balance"]
+    assert missing_fields(complete(traditional_balance=1)) == []
+
+
 def test_joint_filers_need_the_spouse_birth_date():
     draft = complete(filing_status="married_filing_jointly")
     assert missing_fields(draft) == ["spouse_birth_year", "spouse_birth_month"]
@@ -181,6 +187,72 @@ def test_build_maps_form_semantics():
     assert scenario.roth_ira_balance == 0
     assert scenario.annual_growth_rate == pytest.approx(0.06)
     assert scenario.drawdown_start_age == 65
+
+
+def test_a_cleared_setting_falls_back_to_its_default():
+    """Emptying a setting in the form leaves null in the draft: the plan runs on the
+    default the model declares for it, the one a new draft starts with."""
+    draft = complete(
+        planning_horizon_age=None,
+        investment_return_pct=None,
+        inflation_pct=None,
+        include_aca=True,
+        household_size=None,
+        monthly_slcsp_premium=0,
+    )
+    scenario = build_scenario_input(draft)
+    assert scenario.planning_horizon_age == 90
+    assert len(scenario.timeline) == 90 - 45 + 1
+    assert scenario.annual_growth_rate == pytest.approx(0.07)
+    assert scenario.inflation_rate == pytest.approx(0.025)
+    assert scenario.healthcare.household_size == 1
+    assert scenario.healthcare.monthly_slcsp_premium == 620
+
+
+def test_a_setting_the_person_chose_is_kept():
+    draft = complete(
+        planning_horizon_age=95,
+        inflation_pct=0,
+        include_aca=True,
+        household_size=3,
+        monthly_slcsp_premium=480,
+    )
+    scenario = build_scenario_input(draft)
+    assert scenario.planning_horizon_age == 95
+    assert scenario.inflation_rate == 0
+    assert (scenario.healthcare.household_size, scenario.healthcare.monthly_slcsp_premium) == (
+        3,
+        480,
+    )
+
+
+def test_each_field_says_how_it_is_shown():
+    """The label, the wording in a sentence and whether the plan needs it are declared
+    on the field, once, for the form, the summary card and the list of what is missing."""
+    assert shown("retirement_age") == {
+        "label": "Withdrawals begin at age",
+        "phrase": "age withdrawals begin",
+        "needed": "always",
+    }
+    assert shown("spouse_birth_month")["needed"] == "jointly"
+    assert shown("roth_balance") == {"label": "Roth IRA/401(k) balance"}
+    assert shown("age") == {}  # worked out, never shown
+
+
+def test_a_needed_field_has_its_wording_for_a_sentence():
+    needed = [name for name in ScenarioDraft.model_fields if "needed" in shown(name)]
+    assert needed == [
+        "birth_year",
+        "birth_month",
+        "spouse_birth_year",
+        "spouse_birth_month",
+        "filing_status",
+        "current_income",
+        "traditional_balance",
+        "retirement_age",
+    ]
+    phrases = [shown(name).get("phrase") for name in needed]
+    assert all(phrases) and len(set(phrases)) == len(phrases)
 
 
 def test_draft_hash_changes_with_values():

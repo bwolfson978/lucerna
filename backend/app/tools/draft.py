@@ -31,19 +31,6 @@ from app.engine.types import (
 # Valid state codes come from the same data file the engine uses.
 VALID_STATES: frozenset[str] = frozenset(_TAX_DATA.get("states", {}).keys()) | {"custom"}
 
-# Required before the optimizer can run, in the order the conversation asks for them.
-REQUIRED_FIELDS: tuple[str, ...] = (
-    "birth_year",
-    "birth_month",
-    "filing_status",
-    "current_income",
-    "traditional_balance",
-    "retirement_age",
-)
-
-# Also required when filing jointly.
-SPOUSE_FIELDS: tuple[str, ...] = ("spouse_birth_year", "spouse_birth_month")
-
 # Shown with missing birth fields, so the user knows why we ask.
 BIRTH_REASON = "Some parts of the analysis depend on the month and year you were born."
 
@@ -60,7 +47,6 @@ _TIMELINE_BASE_FIELDS = (
 )
 
 DEFAULT_PLANNING_HORIZON_AGE = 90
-DEFAULT_INFLATION_PCT = 2.5
 
 
 def current_year() -> int:
@@ -83,41 +69,78 @@ class IncomeSource(WrittenWhole):
     )
 
 
-class ScenarioDraft(WrittenWhole):
-    """Scenario inputs as the user gives them. ``None`` means not provided yet."""
+def _shown(
+    label: str,
+    phrase: str | None = None,
+    needed: Literal["always", "jointly"] | None = None,
+    default=None,
+    **limits,
+):
+    """A scenario field with how it is shown, declared once.
 
-    birth_year: int | None = Field(default=None, ge=1900, le=2100)
-    birth_month: int | None = Field(default=None, ge=1, le=12)
-    spouse_birth_year: int | None = Field(default=None, ge=1900, le=2100)
-    spouse_birth_month: int | None = Field(default=None, ge=1, le=12)
+    ``label`` names it on the form and on the summary card. ``phrase`` is how it reads
+    in a sentence ("Still needed: year you were born"). ``needed`` marks a field the
+    optimizer cannot run without: always, or when filing jointly. These are exported
+    with the field's default and limits (``scripts/export_schema.py``), so the browser
+    reads this declaration instead of keeping its own.
+    """
+    given = {"label": label, "phrase": phrase, "needed": needed}
+    how = {key: value for key, value in given.items() if value is not None}
+    return Field(default=default, json_schema_extra=how, **limits)
+
+
+class ScenarioDraft(WrittenWhole):
+    """Scenario inputs as the user gives them. ``None`` means not provided yet.
+
+    The fields the plan needs are asked for in the order they stand here.
+    """
+
+    birth_year: int | None = _shown("Born", "year you were born", "always", ge=1900, le=2100)
+    birth_month: int | None = _shown("Born", "month you were born", "always", ge=1, le=12)
+    spouse_birth_year: int | None = _shown(
+        "Spouse born", "year your spouse was born", "jointly", ge=1900, le=2100
+    )
+    spouse_birth_month: int | None = _shown(
+        "Spouse born", "month your spouse was born", "jointly", ge=1, le=12
+    )
     # Age the user turns in the plan's first year, worked out from ``birth_year``
     age: int | None = Field(default=None, ge=0, le=120)
-    filing_status: FilingStatus | None = None
-    state: str | None = Field(
-        default=None, description="State code, 'custom', or null for federal only"
+    filing_status: FilingStatus | None = _shown("Filing status", "filing status", "always")
+    state: str | None = _shown(
+        "State", description="State code, 'custom', or null for federal only"
     )
-    retirement_state: str | None = Field(
-        default=None, description="State in retirement. Null means same as `state`."
+    retirement_state: str | None = _shown(
+        "Retirement state", description="State in retirement. Null means same as `state`."
     )
-    custom_state_rate_pct: float | None = Field(default=None, ge=0, le=20)
-    current_income: float | None = Field(default=None, ge=0)
-    current_income_end_age: int | None = Field(default=None, ge=0, le=120)
-    income_growth_rate_pct: float | None = 3
-    traditional_balance: float | None = Field(default=None, ge=0)
-    roth_balance: float | None = Field(default=None, ge=0)
-    retirement_age: int | None = Field(default=None, ge=1, le=120)
-    retirement_spending: float | None = Field(default=None, ge=0)
+    custom_state_rate_pct: float | None = _shown("State tax rate", ge=0, le=20)
+    current_income: float | None = _shown(
+        "Earned income this year", "earned income this year", "always", ge=0
+    )
+    current_income_end_age: int | None = _shown("Earned income ends at age", ge=0, le=120)
+    income_growth_rate_pct: float | None = _shown("Yearly income growth", default=3)
+    traditional_balance: float | None = _shown(
+        "Traditional IRA/401(k) balance", "traditional IRA/401(k) balance", "always", ge=0
+    )
+    roth_balance: float | None = _shown("Roth IRA/401(k) balance", ge=0)
+    retirement_age: int | None = _shown(
+        "Withdrawals begin at age", "age withdrawals begin", "always", ge=1, le=120
+    )
+    retirement_spending: float | None = _shown("Yearly spending in retirement", ge=0)
     # What pays the tax on conversions: savings outside the accounts, or the accounts
-    conversion_tax_source: ConversionTaxSource = ConversionTaxSource.SAVINGS
-    planning_horizon_age: int | None = Field(default=90, ge=50, le=120)
-    investment_return_pct: float | None = 7
-    inflation_pct: float | None = Field(default=DEFAULT_INFLATION_PCT, ge=0, le=10)
-    include_aca: bool = False
-    household_size: int | None = Field(default=1, ge=1)
-    monthly_slcsp_premium: float | None = Field(default=620, ge=0)
-    employer_coverage_year: int | None = None
-    income_sources: list[IncomeSource] = Field(default_factory=list)
-    timeline: list[PlanYear] = Field(default_factory=list)
+    conversion_tax_source: ConversionTaxSource = _shown(
+        "Conversion tax paid from", default=ConversionTaxSource.SAVINGS
+    )
+    planning_horizon_age: int | None = _shown(
+        "Plan through age", default=DEFAULT_PLANNING_HORIZON_AGE, ge=50, le=120
+    )
+    investment_return_pct: float | None = _shown("Investment return", default=7)
+    inflation_pct: float | None = _shown("Inflation", default=2.5, ge=0, le=10)
+    include_aca: bool = _shown("ACA marketplace", default=False)
+    household_size: int | None = _shown("Household size", default=1, ge=1)
+    monthly_slcsp_premium: float | None = _shown("Monthly benchmark premium", default=620, ge=0)
+    employer_coverage_year: int | None = _shown("Employer coverage resumes")
+    income_sources: list[IncomeSource] = []
+    timeline: list[PlanYear] = []
 
     @model_validator(mode="before")
     @classmethod
@@ -130,6 +153,17 @@ class ScenarioDraft(WrittenWhole):
             year = first.get("year") if isinstance(first, dict) else getattr(first, "year", None)
             data = {**data, "birth_year": (year or current_year()) - data["age"]}
         return data
+
+
+def shown(name: str) -> dict[str, str]:
+    """The label, phrase and need of the field called ``name``. Empty for one never shown."""
+    return ScenarioDraft.model_fields[name].json_schema_extra or {}
+
+
+def _set_or_default(draft: ScenarioDraft, name: str):
+    """A setting's value, or the default a new draft has once it has been cleared."""
+    value = getattr(draft, name)
+    return ScenarioDraft.model_fields[name].default if value is None else value
 
 
 def generate_timeline(
@@ -195,10 +229,10 @@ def projected_timeline(draft: ScenarioDraft, start_year: int) -> list[PlanYear]:
         draft.current_income,
         draft.income_growth_rate_pct or 0,
         start_year,
-        _or(draft.planning_horizon_age, DEFAULT_PLANNING_HORIZON_AGE),
+        _set_or_default(draft, "planning_horizon_age"),
         draft.income_sources,
         draft.current_income_end_age,
-        _or(draft.inflation_pct, DEFAULT_INFLATION_PCT),
+        _set_or_default(draft, "inflation_pct"),
     )
 
 
@@ -230,13 +264,14 @@ def sync_timeline(draft: ScenarioDraft, previous: ScenarioDraft | None, start_ye
 
 
 def missing_fields(draft: ScenarioDraft) -> list[str]:
+    """Fields the optimizer cannot run without, in the order the conversation asks for them."""
+    whom = {"always"} | ({"jointly"} if draft.filing_status == FilingStatus.MFJ else set())
     missing = []
-    required = REQUIRED_FIELDS
-    if draft.filing_status == FilingStatus.MFJ:
-        required = (*required[:2], *SPOUSE_FIELDS, *required[2:])
-    for name in required:
+    for name in ScenarioDraft.model_fields:
         value = getattr(draft, name)
-        if value is None or (name == "traditional_balance" and value <= 0):
+        if shown(name).get("needed") in whom and (
+            value is None or (name == "traditional_balance" and value <= 0)
+        ):
             missing.append(name)
     return missing
 
@@ -273,8 +308,10 @@ def build_scenario_input(draft: ScenarioDraft) -> ScenarioInput:
         )
     healthcare = (
         HealthcareInput(
-            household_size=_or(draft.household_size, 1),
-            monthly_slcsp_premium=draft.monthly_slcsp_premium or 620,
+            household_size=_set_or_default(draft, "household_size"),
+            # No premium, or one of 0, means the benchmark was never entered.
+            monthly_slcsp_premium=draft.monthly_slcsp_premium
+            or ScenarioDraft.model_fields["monthly_slcsp_premium"].default,
             has_employer_coverage_after=draft.employer_coverage_year,
         )
         if draft.include_aca
@@ -296,11 +333,11 @@ def build_scenario_input(draft: ScenarioDraft) -> ScenarioInput:
         traditional_ira_balance=draft.traditional_balance,
         roth_ira_balance=draft.roth_balance or 0,
         drawdown_start_age=draft.retirement_age,
-        planning_horizon_age=_or(draft.planning_horizon_age, DEFAULT_PLANNING_HORIZON_AGE),
+        planning_horizon_age=_set_or_default(draft, "planning_horizon_age"),
         default_drawdown=draft.retirement_spending or None,
         conversion_tax_source=draft.conversion_tax_source,
-        annual_growth_rate=_or(draft.investment_return_pct, 7) / 100,
-        inflation_rate=_or(draft.inflation_pct, DEFAULT_INFLATION_PCT) / 100,
+        annual_growth_rate=_set_or_default(draft, "investment_return_pct") / 100,
+        inflation_rate=_set_or_default(draft, "inflation_pct") / 100,
         healthcare=healthcare,
         state=draft.state,
         retirement_state=retirement_state,
@@ -315,11 +352,6 @@ def build_scenario_input(draft: ScenarioDraft) -> ScenarioInput:
 def draft_hash(draft: ScenarioDraft) -> str:
     payload = json.dumps(draft.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()[:12]
-
-
-def _or(value, default):
-    """JavaScript ``??``: fall back only when the value is missing."""
-    return default if value is None else value
 
 
 def _js_round(value: float) -> float:

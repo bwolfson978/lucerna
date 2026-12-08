@@ -44,6 +44,27 @@ describe("detailChanges", () => {
       allNew: false,
     });
   });
+
+  it("counts the values one row of the panel shows as one detail", () => {
+    const after = {
+      ...EMPTY_DRAFT,
+      birth_year: 1974,
+      birth_month: 5,
+      current_income: 90000,
+      current_income_end_age: 62,
+      include_aca: true,
+      household_size: 2,
+      monthly_slcsp_premium: 700,
+      state: "custom",
+      custom_state_rate_pct: 4,
+    };
+    expect(detailChanges(EMPTY_DRAFT, after)).toEqual({ count: 4, allNew: true });
+  });
+
+  it("leaves out what the panel has no row for", () => {
+    const after = { ...READY, age: 53, employer_coverage_year: 2030 };
+    expect(changedFields(READY, after)).toEqual([]);
+  });
 });
 
 describe("draftKey", () => {
@@ -62,6 +83,9 @@ describe("scenarioStatus", () => {
     expect(scenarioStatus({ ...READY, retirement_age: null }, null).text).toBe(
       "Still needed: age withdrawals begin"
     );
+    expect(
+      scenarioStatus({ ...READY, traditional_balance: null, spouse_birth_month: null }, null).text
+    ).toBe("Still needed: month your spouse was born, traditional IRA/401(k) balance");
     expect(scenarioStatus(READY, null)).toEqual({ tone: "ready", text: "Ready to run" });
     expect(scenarioStatus(READY, draftKey(READY))).toEqual({ tone: "done", text: "Up to date" });
     expect(scenarioStatus({ ...READY, birth_year: 1973 }, draftKey(READY)).tone).toBe("stale");

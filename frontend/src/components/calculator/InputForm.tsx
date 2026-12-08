@@ -16,10 +16,10 @@ import { CURRENT_YEAR } from "@/lib/utils/constants";
 import { FILING_STATUS_OPTIONS, STATE_OPTIONS } from "@/lib/utils/formOptions";
 import { IncomeSourcesEditor } from "@/components/calculator/IncomeSourcesEditor";
 import { IncomePreviewChart } from "@/components/calculator/IncomePreviewChart";
+import { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "@lucerna/ui";
 import {
   EMPTY_DRAFT,
   applyDraftPatch,
-  DEFAULT_INFLATION_PCT,
   buildScenarioInput,
   projectedTimeline,
   type DraftPatch,
@@ -56,6 +56,15 @@ const FIELD_ORDER = [
   "householdSize",
   "monthlySlcspPremium",
 ] as const;
+
+/** What a setting falls back to once it has been cleared: its value in a new draft. */
+const DEFAULTS = NEW_SCENARIO_DRAFT;
+
+/** The label and limits a field's model declares, as props for its input. */
+function described(name: keyof typeof SCENARIO_FIELDS) {
+  const { label, min, max }: FieldDescription = SCENARIO_FIELDS[name];
+  return { label, min, max };
+}
 
 /** What pays the tax on conversions: savings outside the accounts, or the accounts. */
 function ConversionTaxSwitch({
@@ -152,7 +161,7 @@ export function InputForm({
     income_sources: incomeSources,
     timeline,
   } = draft;
-  const horizon = planningHorizonAge ?? 90;
+  const horizon = planningHorizonAge ?? DEFAULTS.planning_horizon_age;
   const joint = filingStatus === "married_filing_jointly";
   const turns = (year: number | null) =>
     year != null && year <= CURRENT_YEAR && CURRENT_YEAR - year <= 120
@@ -165,7 +174,7 @@ export function InputForm({
   });
   const state = draft.state ?? "none";
   const retirementState = draft.retirement_state ?? "none";
-  const monthlySlcspPremium = draft.monthly_slcsp_premium ?? 620;
+  const monthlySlcspPremium = draft.monthly_slcsp_premium ?? DEFAULTS.monthly_slcsp_premium;
 
   const handleResetTimeline = useCallback(() => {
     const d = draftRef.current;
@@ -210,8 +219,9 @@ export function InputForm({
     e.preventDefault();
     const errs: Record<string, string> = {};
 
-    const planningHorizonVal = planningHorizonAge ?? 90;
-    const hhSize = householdSize ?? 1;
+    const hhSize = householdSize ?? DEFAULTS.household_size;
+    const ages = SCENARIO_FIELDS.retirement_age;
+    const firstHorizon = SCENARIO_FIELDS.planning_horizon_age.min;
 
     const birthError = (month: number | null, year: number | null, whose: string) => {
       if (month == null || year == null) return `Enter the month and year ${whose} born`;
@@ -230,12 +240,12 @@ export function InputForm({
     if (traditionalBalance == null || traditionalBalance <= 0)
       errs.traditionalBalance = "Enter your traditional IRA/401(k) balance";
     if (drawdownStartAge == null) errs.retirementAge = "Enter the age withdrawals begin";
-    else if (drawdownStartAge < 1 || drawdownStartAge > 120)
-      errs.retirementAge = "Enter an age between 1 and 120";
+    else if (drawdownStartAge < ages.min || drawdownStartAge > ages.max)
+      errs.retirementAge = `Enter an age between ${ages.min} and ${ages.max}`;
     if (rothBalance != null && rothBalance < 0)
       errs.rothBalance = "Roth balance cannot be negative";
-    if (planningHorizonVal < 50)
-      errs.yearsInRetirement = "Planning horizon must be age 50 or later";
+    if (horizon < firstHorizon)
+      errs.yearsInRetirement = `Planning horizon must be age ${firstHorizon} or later`;
     if (retirementSpending !== null && retirementSpending < 0)
       errs.retirementSpending = "Spending cannot be negative";
     if (Object.keys(sourceErrors).length > 0)
@@ -266,7 +276,7 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.birth = el;
           }}
-          label="Born"
+          label={SCENARIO_FIELDS.birth_year.label}
           month={birthMonth}
           year={birthYear}
           required
@@ -279,7 +289,7 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.filingStatus = el;
           }}
-          label="Filing status"
+          label={SCENARIO_FIELDS.filing_status.label}
           value={filingStatus ?? undefined}
           options={FILING_STATUS_OPTIONS}
           placeholder="Choose filing status"
@@ -293,7 +303,7 @@ export function InputForm({
               ref={(el) => {
                 fieldRefs.current.spouseBirth = el;
               }}
-              label="Spouse born"
+              label={SCENARIO_FIELDS.spouse_birth_year.label}
               month={spouseBirthMonth}
               year={spouseBirthYear}
               required
@@ -309,17 +319,16 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.currentIncome = el;
           }}
-          label="Earned income"
+          {...described("current_income")}
           value={currentIncome ?? ""}
           placeholder="e.g. 85,000"
-          min={0}
           required
           error={errors.currentIncome}
           helper="Wages or self-employment this year, before tax. Enter 0 if retired. Rent, pensions and Social Security go under Income in retirement."
           onChange={(v) => patch({ current_income: v })}
         />
         <NumericField
-          label="Yearly income growth"
+          {...described("income_growth_rate_pct")}
           value={incomeGrowthRate ?? ""}
           decimalScale={1}
           unit="%"
@@ -330,10 +339,9 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.traditionalBalance = el;
           }}
-          label="Traditional IRA/401(k) balance"
+          {...described("traditional_balance")}
           value={traditionalBalance ?? ""}
           placeholder="e.g. 500,000"
-          min={0}
           required
           error={errors.traditionalBalance}
           tooltip="Your total pre-tax retirement savings eligible for Roth conversion. Include traditional IRAs and old 401(k) rollovers. Exclude a current employer 401(k) unless eligible for in-service conversions."
@@ -343,10 +351,9 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.rothBalance = el;
           }}
-          label="Roth IRA/401(k) balance"
+          {...described("roth_balance")}
           value={rothBalance ?? ""}
           placeholder="Optional"
-          min={0}
           error={errors.rothBalance}
           onChange={(v) => patch({ roth_balance: v })}
         />
@@ -354,11 +361,9 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.retirementAge = el;
           }}
-          label="Withdrawals begin at age"
+          {...described("retirement_age")}
           value={drawdownStartAge ?? ""}
           placeholder="e.g. 65"
-          min={1}
-          max={120}
           required
           error={errors.retirementAge}
           helper="When your retirement accounts start paying for your spending. Until then, income and other savings cover it."
@@ -368,16 +373,15 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.retirementSpending = el;
           }}
-          label="Yearly spend in retirement"
+          {...described("retirement_spending")}
           value={retirementSpending || ""}
           placeholder="Optional (4% rule)"
-          min={0}
           error={errors.retirementSpending}
           helper="Total household spending, not counting income tax. Your accounts cover whatever income doesn't, plus the tax."
           onChange={(val) => patch({ retirement_spending: val || null })}
         />
         <FormSelect
-          label="State"
+          label={SCENARIO_FIELDS.state.label}
           value={state}
           options={STATE_OPTIONS}
           onChange={(e) => {
@@ -387,7 +391,7 @@ export function InputForm({
           }}
         />
         <FormSelect
-          label="Retirement state"
+          label={SCENARIO_FIELDS.retirement_state.label}
           value={retirementState}
           options={STATE_OPTIONS}
           onChange={(e) =>
@@ -399,11 +403,9 @@ export function InputForm({
             ref={(el) => {
               fieldRefs.current.customStateRate = el;
             }}
-            label="State tax rate"
+            {...described("custom_state_rate_pct")}
             value={customStateRate ?? ""}
             decimalScale={2}
-            min={0}
-            max={20}
             unit="%"
             error={errors.customStateRate}
             tooltip="Enter your state's approximate income tax rate. This is applied as a flat rate to your taxable income."
@@ -432,15 +434,13 @@ export function InputForm({
             ref={(el) => {
               fieldRefs.current.currentIncomeEndAge = el;
             }}
-            label="Earned income ends at age"
+            {...described("current_income_end_age")}
             value={currentIncomeEndAge ?? ""}
             placeholder={
               age != null && drawdownStartAge != null && drawdownStartAge > age
                 ? `${drawdownStartAge - 1} (year before retirement)`
                 : "Continues for life"
             }
-            min={0}
-            max={120}
             helper="Your age in the last year you earn it"
             onChange={(v) => patch({ current_income_end_age: v })}
           />
@@ -480,7 +480,7 @@ export function InputForm({
               age={age}
               retirementAge={drawdownStartAge}
               spending={retirementSpending}
-              inflationPct={inflationPct ?? DEFAULT_INFLATION_PCT}
+              inflationPct={inflationPct ?? DEFAULTS.inflation_pct}
             />
           </section>
         )}
@@ -518,14 +518,16 @@ export function InputForm({
               ref={(el) => {
                 fieldRefs.current.yearsInRetirement = el;
               }}
-              label="Plan through age"
-              value={planningHorizonAge ?? ""}
+              {...described("planning_horizon_age")}
+              // The model's first age would refuse the first digit of a later one as it is
+              // typed, so the field takes any age up to the last and submit checks the first.
               min={1}
+              value={planningHorizonAge ?? ""}
               error={errors.yearsInRetirement}
               onChange={(v) => patch({ planning_horizon_age: v })}
             />
             <NumericField
-              label="Inflation"
+              {...described("inflation_pct")}
               value={inflationPct ?? ""}
               decimalScale={1}
               unit="%"
@@ -533,7 +535,7 @@ export function InputForm({
               onChange={(v) => patch({ inflation_pct: v })}
             />
             <NumericField
-              label="Investment return"
+              {...described("investment_return_pct")}
               value={growthRate ?? ""}
               decimalScale={1}
               unit="%"
@@ -575,9 +577,8 @@ export function InputForm({
               ref={(el) => {
                 fieldRefs.current.householdSize = el;
               }}
-              label="Household size"
+              {...described("household_size")}
               value={householdSize ?? ""}
-              min={1}
               error={errors.householdSize}
               helper="People in your tax household"
               onChange={(v) => patch({ household_size: v })}
@@ -586,16 +587,17 @@ export function InputForm({
               ref={(el) => {
                 fieldRefs.current.monthlySlcspPremium = el;
               }}
-              label="Monthly benchmark premium"
+              {...described("monthly_slcsp_premium")}
               value={monthlySlcspPremium || ""}
-              placeholder="620"
-              min={0}
+              placeholder={String(DEFAULTS.monthly_slcsp_premium)}
               error={errors.monthlySlcspPremium}
               helper="2nd-lowest Silver plan on healthcare.gov"
-              onChange={(val) => patch({ monthly_slcsp_premium: val || 620 })}
+              onChange={(val) =>
+                patch({ monthly_slcsp_premium: val || DEFAULTS.monthly_slcsp_premium })
+              }
             />
             <NumericField
-              label="Employer coverage resumes"
+              label={SCENARIO_FIELDS.employer_coverage_year.label}
               value={employerCoverageYear ?? ""}
               placeholder="e.g. 2028"
               min={CURRENT_YEAR}

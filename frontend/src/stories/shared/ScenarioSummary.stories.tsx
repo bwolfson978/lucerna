@@ -84,8 +84,27 @@ export const TaxPaidFromAccounts: Story = {
   },
 };
 
+/** What the plan still needs, each worded as it reads in a sentence. */
 export const StillNeedsInputs: Story = {
-  args: { missing: ["age", "retirement_age"] },
+  args: { missing: ["birth_month", "traditional_balance", "retirement_age"] },
+};
+
+/** Settings that were cleared show the default the plan runs on. */
+export const ClearedSettings: Story = {
+  args: {
+    data: {
+      ...recordedScenario,
+      scenario: {
+        ...recordedScenario.scenario,
+        planning_horizon_age: null,
+        investment_return_pct: null,
+        inflation_pct: null,
+        include_aca: true,
+        household_size: null,
+        monthly_slcsp_premium: null,
+      },
+    },
+  },
 };
 
 /** Click a value to edit it inline. */
