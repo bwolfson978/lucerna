@@ -1,0 +1,63 @@
+# Daily check that the website assistant in production can still reach Claude.
+#
+# The assistant turns a rejected key, an unpaid account or an outage into a quiet
+# "assistant unavailable" so the rest of the site keeps working, which means nobody hears
+# about it. This asks the backend (GET /health/assistant, backend/app/api/health.py),
+# which sends one tiny request through the same client, key and model the assistant
+# uses, and fails this run when the answer is not 200. GitHub emails a failed scheduled
+# run to whoever last changed the schedule below.
+#
+# It needs no secrets: the path is public and says only "ok" or the kind of failure.
+# GitHub pauses schedules in a repository with no activity for 60 days; "Run workflow"
+# on the Actions page turns it back on.
+name: Assistant health
+
+on:
+  schedule:
+    - cron: "23 14 * * *" # 9:23 AM Eastern in winter, 10:23 AM in summer
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask production whether the assistant can reach Claude
+        env:
+          URL: https://mcp.rothconversionsoptimizer.com/health/assistant
+          # The backend keeps a failed answer for 60 seconds, so each try is a fresh one.
+          WAIT_S: "90"
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            rm -f reply.json
+            status="$(curl -sS -m 60 -o reply.json -w '%{http_code}' "$URL")" || status="none"
+            if [ "$status" = "200" ]; then
+              echo "Try $attempt: the assistant can reach Claude."
+              exit 0
+            fi
+            echo "Try $attempt: HTTP $status $(cat reply.json 2>/dev/null)"
+            if [ "$attempt" != 3 ]; then sleep "$WAIT_S"; fi
+          done
+
+          reason="$(jq -r '.reason // empty' reply.json 2>/dev/null)"
+          case "$reason" in
+            401*) fix="Anthropic rejected the key: it has expired, was deleted or is mistyped. Create a new key in the Claude Console and set it as ANTHROPIC_API_KEY in Doppler (prd) and in Railway." ;;
+            402*) fix="Anthropic reports a billing problem. Check the credit balance and payment method in the Claude Console." ;;
+            403*|404*) fix="The key is accepted but may not use the assistant's model. Check the key's workspace and the model named by AGENT_MODEL." ;;
+            "No Anthropic credentials configured") fix="ANTHROPIC_API_KEY is not set on the Railway service." ;;
+            "") reason="no answer from the backend (HTTP status: $status)"
+                fix="The backend may be down, or /health/assistant is not deployed." ;;
+            *) fix="This is usually an Anthropic outage, a rate limit or a network problem. If the next run fails too, check Anthropic's status page and the Railway logs." ;;
+          esac
+          echo "::error title=The website assistant cannot reach Claude::$reason. $fix"
+          {
+            echo "### The website assistant cannot reach Claude"
+            echo
+            echo "Reason: $reason"
+            echo
+            echo "$fix"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
