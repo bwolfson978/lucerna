@@ -73,6 +73,13 @@ def test_the_bar_is_under_ten_so_exactly_ten_fails(repo, capsys):
     assert "m.f scores 10" in out
 
 
+def test_scores_are_compared_to_one_decimal_place(repo, capsys):
+    report = CRAP_REPORT.replace(":crap 12.1}", ":crap 12.1493}")
+    baseline = {"crap": {"app.engine.tax.tangled": 12.1}, "duplicates": {}}
+    status, out = check(repo, report, NO_DUPLICATES, baseline, capsys)
+    assert status == 0, out
+
+
 def test_an_old_function_that_got_worse_fails(repo, capsys):
     baseline = {"crap": {"app.engine.tax.tangled": 11.0}, "duplicates": {}}
     status, out = check(repo, CRAP_REPORT, NO_DUPLICATES, baseline, capsys)

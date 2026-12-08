@@ -65,10 +65,11 @@ class CannotRun(Exception):
 
 
 def read_crap(report: str) -> dict[str, float]:
-    """Each function's score. Functions that share a name are held to the worst one."""
+    """Each function's score, to one decimal place. Functions that share a name are held
+    to the worst one."""
     scores: dict[str, float] = {}
     for name, namespace, complexity, crap in _CRAP_ENTRY.findall(report):
-        score = float(complexity if crap == "nil" else crap)
+        score = round(float(complexity if crap == "nil" else crap), 1)
         key = f"{namespace}.{name}"
         scores[key] = max(score, scores.get(key, 0.0))
     return scores
