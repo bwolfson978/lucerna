@@ -71,5 +71,24 @@ export {
   type ScenarioSummaryData,
   type ScenarioValues,
 } from "./ScenarioSummary";
+// Types generated from the backend's models (shared/schema/lucerna.schema.json).
+export type {
+  AcaSubsidyDetail,
+  BracketFillResult,
+  ConversionCurvePoint,
+  ConversionPreferences,
+  ConversionTaxSource,
+  HealthcareInput,
+  IrmaaProjection,
+  IrmaaYearDetail,
+  OptimizationResult,
+  PlanYear,
+  ReasoningTrace,
+  RmdProjection,
+  RmdYearDetail,
+  ScenarioComparison,
+  ScenarioDraft,
+  ScenarioInput,
+} from "./schema.gen";
 export { RUN_MESSAGE, applyWhatIfMessage } from "./messages";
 export { Steps, type Step } from "./Steps";

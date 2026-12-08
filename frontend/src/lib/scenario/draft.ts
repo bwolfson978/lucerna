@@ -9,13 +9,8 @@
  * shared/fixtures/scenario-draft-cases.json keep the two in lockstep.
  */
 
-import type {
-  ConversionTaxSource,
-  FilingStatus,
-  HealthcareInput,
-  PlanYear,
-  ScenarioInput,
-} from "@/lib/types";
+import type { ScenarioDraft as ServerScenarioDraft } from "@lucerna/ui";
+import type { ConversionTaxSource, HealthcareInput, PlanYear, ScenarioInput } from "@/lib/types";
 import {
   DEFAULT_PLANNING_HORIZON_AGE,
   generateTimeline,
@@ -26,43 +21,10 @@ import {
 
 export type { IncomeSource } from "@/lib/utils/timeline";
 
-export interface ScenarioDraft {
-  birth_year: number | null;
-  /** 1 (January) to 12. */
-  birth_month: number | null;
-  /** Required when filing jointly. */
-  spouse_birth_year: number | null;
-  spouse_birth_month: number | null;
-  /** Age the user turns in the plan's first year, worked out from `birth_year`. */
-  age: number | null;
-  filing_status: FilingStatus | null;
-  /** State code, "custom", or null for federal only. */
-  state: string | null;
-  /** State in retirement. Null means the same as `state`. */
-  retirement_state: string | null;
-  custom_state_rate_pct: number | null;
-  current_income: number | null;
-  /** Last age current income is earned. Null: the year before retirement, or for life. */
-  current_income_end_age: number | null;
-  income_growth_rate_pct: number | null;
-  traditional_balance: number | null;
-  roth_balance: number | null;
-  /** Age withdrawals from retirement accounts begin. */
-  retirement_age: number | null;
-  /** Household spending after tax once drawdowns start; accounts cover what income doesn't, and the tax. */
-  retirement_spending: number | null;
-  /** What pays the tax on conversions: savings outside the accounts, or the accounts. */
-  conversion_tax_source: ConversionTaxSource;
-  planning_horizon_age: number | null;
-  investment_return_pct: number | null;
-  /** Yearly inflation, percent. Every amount is in today's dollars. */
-  inflation_pct: number | null;
-  include_aca: boolean;
-  household_size: number | null;
-  monthly_slcsp_premium: number | null;
-  employer_coverage_year: number | null;
+/** The draft as the server defines it (backend app/tools/draft.py ScenarioDraft). Income
+ * sources the form adds may leave out the fields that are not set. */
+export interface ScenarioDraft extends Omit<ServerScenarioDraft, "income_sources"> {
   income_sources: IncomeSource[];
-  timeline: PlanYear[];
 }
 
 export type DraftPatch = Partial<ScenarioDraft>;

@@ -5,8 +5,9 @@ import { cn } from "./cn";
 import { formatCurrency } from "./format";
 import { incomeSourceAges, incomeSourceLabel, type IncomeSource } from "./income";
 import { FILING_STATUS_OPTIONS, STATE_OPTIONS, filingStatusLabel, stateName } from "./options";
+import type { FilingStatus } from "./schema.gen";
 
-export type FilingStatus = "single" | "married_filing_jointly";
+export type { FilingStatus };
 
 /** Scenario values as recorded: the `scenario` from `prepare_scenario` (backend
  * app/tools/core.py scenario_from_draft), or the web app's draft. */

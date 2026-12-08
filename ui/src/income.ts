@@ -1,18 +1,11 @@
-/** Income that runs across a range of the user's ages, as the scenario records it
- * (backend app/tools/draft.py IncomeSource). */
-export type IncomeKind = "social_security" | "pension" | "other";
+import type { IncomeSource as ServerIncomeSource } from "./schema.gen";
 
-export interface IncomeSource {
-  kind: IncomeKind;
-  owner: "you" | "spouse";
-  label?: string | null;
-  /** Yearly amount in dollars. */
-  amount: number;
-  /** The user's age in the first year. */
-  start_age: number;
-  /** The user's age in the last year. Null means through the end of the plan. */
-  end_age?: number | null;
-}
+/** Income that runs across a range of the user's ages (backend app/tools/draft.py
+ * IncomeSource). The server's draft writes every field; a tool's `scenario` and a source
+ * the form just added leave `label` and `end_age` out when they are not set. */
+export type IncomeSource = Omit<ServerIncomeSource, "label" | "end_age"> &
+  Partial<Pick<ServerIncomeSource, "label" | "end_age">>;
+export type IncomeKind = IncomeSource["kind"];
 
 const KIND_LABELS: Record<IncomeKind, string> = {
   social_security: "Social Security",

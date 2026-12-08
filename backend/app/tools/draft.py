@@ -16,7 +16,7 @@ import json
 import math
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, model_validator
 
 from app.engine.state_tax import _TAX_DATA
 from app.engine.types import (
@@ -25,6 +25,7 @@ from app.engine.types import (
     HealthcareInput,
     PlanYear,
     ScenarioInput,
+    WrittenWhole,
 )
 
 # Valid state codes come from the same data file the engine uses.
@@ -69,7 +70,7 @@ def current_year() -> int:
 IncomeKind = Literal["social_security", "pension", "other"]
 
 
-class IncomeSource(BaseModel):
+class IncomeSource(WrittenWhole):
     """A stream of income across a range of ages, such as Social Security or a pension."""
 
     kind: IncomeKind = "other"
@@ -82,7 +83,7 @@ class IncomeSource(BaseModel):
     )
 
 
-class ScenarioDraft(BaseModel):
+class ScenarioDraft(WrittenWhole):
     """Scenario inputs as the user gives them. ``None`` means not provided yet."""
 
     birth_year: int | None = Field(default=None, ge=1900, le=2100)

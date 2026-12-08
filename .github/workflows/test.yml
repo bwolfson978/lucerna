@@ -54,6 +54,11 @@ jobs:
       - run: npm run build
       - name: Built Views match their source
         run: git diff --exit-code -- ../backend/app/mcp/views
+      # ui/src/schema.gen.ts is generated from shared/schema/lucerna.schema.json, which a
+      # backend test holds equal to the Pydantic models. Fail if it was not regenerated.
+      - run: npm run gen:types
+      - name: Generated types match the schema
+        run: git diff --exit-code -- ../ui/src/schema.gen.ts
 
   frontend:
     runs-on: ubuntu-latest
@@ -72,6 +77,8 @@ jobs:
       - run: npm ci
       - name: ESLint
         run: npm run lint
+      - name: Type check
+        run: npm run typecheck
       - name: Prettier check
         run: npm run format:check
       - run: npm run test:run
