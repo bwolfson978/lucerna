@@ -145,6 +145,10 @@
           "text": "A fast bracket-fill heuristic estimates your retirement tax rate and fills every bracket slot below it. A numerical optimizer (sequential least-squares programming) then searches from several starting points for the schedule with the highest after-tax wealth in today's dollars, falling back to the heuristic if it does not converge."
         },
         {
+          "heading": "Keeping the schedule simple",
+          "text": "Often several schedules come out within a few dollars of each other, for example when you'd pay the same rate on a conversion now as on a withdrawal later. Then the tool shows the simplest one: years that look the same to the tax code get the same amount, and small stray conversions are folded into nearby years or left out. It never gives up more than $100, or 1% of the estimated savings if that is less."
+        },
+        {
           "heading": "Your preferences",
           "text": "Limits such as a maximum annual tax cost or a per-year cap are treated as hard constraints. The optimizer finds the best schedule that respects them."
         }

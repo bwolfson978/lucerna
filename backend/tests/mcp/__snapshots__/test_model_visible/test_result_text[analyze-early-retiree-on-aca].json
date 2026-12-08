@@ -2,11 +2,11 @@
   "is_error": false,
   "text": {
     "result_id": "r_2185028ba0",
-    "estimated_lifetime_tax_savings_todays_dollars": 10034,
-    "total_conversion": 38600,
-    "total_tax_on_conversions": 5506,
-    "average_tax_rate_on_conversions": 0.1426,
-    "years_with_conversions": 2,
+    "estimated_lifetime_tax_savings_todays_dollars": 10030,
+    "total_conversion": 16100,
+    "total_tax_on_conversions": 852,
+    "average_tax_rate_on_conversions": 0.0529,
+    "years_with_conversions": 1,
     "schedule_by_year": [
       {
         "year": 2026,
@@ -315,19 +315,18 @@
       {
         "year": 2058,
         "income": 0,
-        "conversion": 22500,
-        "conversion_in_that_years_dollars": 49585,
-        "tax_on_conversion": 4654,
+        "conversion": 0,
+        "tax_on_conversion": 0,
         "taxable_income": 34160,
         "marginal_bracket": "12%",
         "rmd": 4288,
-        "spending_from_traditional": 25522,
-        "spending_from_roth": 33408
+        "spending_from_traditional": 48022,
+        "spending_from_roth": 15562
       }
     ],
     "balances_at_retirement": {
       "traditional": 0,
-      "roth": 62025
+      "roth": 57167
     },
     "alternatives": [
       {
@@ -337,8 +336,8 @@
       },
       {
         "label": "Highest estimated savings",
-        "total_conversion": 38600,
-        "estimated_lifetime_tax_savings": 10034
+        "total_conversion": 16100,
+        "estimated_lifetime_tax_savings": 10030
       },
       {
         "label": "Full conversion (year 1)",
@@ -347,7 +346,7 @@
       }
     ],
     "reasoning": {
-      "binding_constraint": "Partway into 12% bracket: converting more costs more than it saves",
+      "binding_constraint": "Marginal cost exceeds marginal benefit of additional conversion",
       "cost_of_converting_more": {
         "year": 2026,
         "extra_conversion": 1000,
@@ -363,24 +362,24 @@
         "explanation": "Converting $1,000 more in 2026 would cost $188 in additional tax: $1,000 in the 10% bracket, plus $88 of state tax."
       },
       "cost_and_benefit_of_conversions": {
-        "average_tax_rate": 0.1426,
-        "tax_paid": 2028.49,
-        "future_tax_avoided": 12062.51,
+        "average_tax_rate": 0.0529,
+        "tax_paid": 851.69,
+        "future_tax_avoided": 10881.2,
         "dollars": "today's dollars (the schedule adds up each year's tax as paid)"
       },
       "summary_points": {
-        "what_to_convert": "Convert $16,100 in 2026, $22,500 in 2058",
+        "what_to_convert": "Convert $16,100 in 2026",
         "why_this_amount": "Fills lower tax brackets during low-income years without pushing into expensive higher brackets",
-        "how_much_you_save": "Estimated $10,034 in lifetime tax savings (in today's dollars)",
+        "how_much_you_save": "Estimated $10,030 in lifetime tax savings (in today's dollars)",
         "key_tradeoff": "Pay tax now at lower rates to avoid higher rates on forced withdrawals in retirement. Converting more enters higher brackets where the cost exceeds the benefit."
       },
       "sensitivity_notes": [
         "Moderate growth assumption (7%) — result changes modestly with ±2% variation",
         "A long plan gives the traditional balance more years to grow, which raises later required withdrawals and the tax on them",
-        "Tax on the conversions in 2026 to 2058 is paid from savings outside the retirement accounts, so the whole amount converted stays invested",
+        "Tax on the conversions in 2026 is paid from savings outside the retirement accounts, so the whole amount converted stays invested",
         "ACA subsidy impact is included — the true cost of each conversion dollar accounts for both federal tax and any reduction in your marketplace premium subsidy",
         "With a large traditional IRA balance, future RMDs (starting at age 75) could push into higher brackets — early conversion mitigates this",
-        "Oregon income tax adds about 8.8% to conversions (2026 to 2058); combined federal and state rates are used in optimization"
+        "Oregon income tax adds about 8.8% to conversions (2026); combined federal and state rates are used in optimization"
       ],
       "rmd_summary": {
         "rmd_start_age": 75,
@@ -388,11 +387,11 @@
         "total_rmd_taxes_no_conversion": 198976.17,
         "peak_rmd_no_conversion": 35736.87,
         "peak_rmd_year_no_conversion": 2043,
-        "total_rmd_taxes_with_conversion": 189757.38,
+        "total_rmd_taxes_with_conversion": 194411.32,
         "peak_rmd_with_conversion": 34378.21,
-        "rmd_tax_savings": 9218.79,
+        "rmd_tax_savings": 4564.85,
         "peak_rmd_reduction": 1358.66,
-        "explanation": "Converting now reduces your future Required Minimum Distributions. Without conversion, RMDs starting at age 75 would peak at $35,737/year. With the recommended conversions, peak RMDs drop to $34,378/year, saving an estimated $9,219 in total RMD taxes over retirement."
+        "explanation": "Converting now reduces your future Required Minimum Distributions. Without conversion, RMDs starting at age 75 would peak at $35,737/year. With the recommended conversions, peak RMDs drop to $34,378/year, saving an estimated $4,565 in total RMD taxes over retirement."
       },
       "aca_summary": {
         "total_subsidy_lost": 0.0,

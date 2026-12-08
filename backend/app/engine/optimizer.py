@@ -884,6 +884,138 @@ def _refine_within_grid(scenario: ScenarioInput, conversions: list[float]) -> li
     return best
 
 
+# A simpler schedule may give up at most this much of the value, in dollars and as a
+# share of the savings over not converting, whichever is smaller
+_SIMPLER_COSTS_AT_MOST = 100.0
+_SIMPLER_SHARE_OF_SAVINGS = 0.01
+
+
+def _runs(conversions: list[float]) -> list[list[int]]:
+    """The unbroken runs of years with a conversion, as lists of year indexes."""
+    runs: list[list[int]] = []
+    for t, amount in enumerate(conversions):
+        if amount <= 0:
+            continue
+        if runs and runs[-1][-1] == t - 1:
+            runs[-1].append(t)
+        else:
+            runs.append([t])
+    return runs
+
+
+def _alike_groups(conversions: list[float], step: float) -> list[list[list[int]]]:
+    """Each run split into groups of neighboring years whose amounts are within a
+    grid step or a tenth of each other."""
+    split = []
+    for run in _runs(conversions):
+        groups = [[run[0]]]
+        for t in run[1:]:
+            a, b = conversions[t - 1], conversions[t]
+            if abs(a - b) <= max(step, 0.1 * max(a, b)):
+                groups[-1].append(t)
+            else:
+                groups.append([t])
+        split.append(groups)
+    return split
+
+
+def _strays(conversions: list[float], step: float) -> list[tuple[list[int], list[int]]]:
+    """Each stray with the group it could join, last first. A stray is a run after
+    the first one, or a group under a grid step that trails a run."""
+    strays = []
+    runs = _alike_groups(conversions, step)
+    for i, groups in enumerate(runs):
+        if i > 0:
+            strays.append(([t for g in groups for t in g], runs[i - 1][-1]))
+        if len(groups) > 1 and max(conversions[t] for t in groups[-1]) < step:
+            strays.append((groups[-1], groups[-2]))
+    return sorted(strays, key=lambda pair: -pair[0][0])
+
+
+def _changed(conversions: list[float], years: list[int], change) -> list[float]:
+    """``conversions`` with ``change`` applied to the amount in each of ``years``."""
+    return [change(c) if t in years else c for t, c in enumerate(conversions)]
+
+
+class _Simplifier:
+    """Keeps the simplest schedule found so far that is worth at least ``floor``."""
+
+    def __init__(self, scenario: ScenarioInput, conversions: list[float]):
+        self.plan = plan_for(scenario)
+        self.step = scenario.traditional_ira_balance / _GRID_POINTS_TO_BALANCE
+        self.best = list(conversions)
+        self.value = self.plan.walk(self.best).value
+        savings = self.value - self.plan.walk([0.0] * self.plan.n_timeline).value
+        allowance = min(_SIMPLER_COSTS_AT_MOST, _SIMPLER_SHARE_OF_SAVINGS * max(savings, 0.0))
+        self.floor = self.value - allowance
+
+    def take(self, candidates: list[list[float]], at_least: float) -> bool:
+        """Keep the best of ``candidates`` if it is worth at least ``at_least``."""
+        value, candidate = max(
+            ((self.plan.walk(c).value, c) for c in candidates), key=lambda pair: pair[0]
+        )
+        if value < at_least:
+            return False
+        self.best, self.value = candidate, value
+        return True
+
+    def fold_strays(self) -> None:
+        """Fold each stray into the group before it, or leave it out."""
+        for _ in range(len(self.best)):
+            for stray, group in _strays(self.best, self.step):
+                moved = sum(self.best[t] for t in stray) / len(group)
+                dropped = _changed(self.best, stray, lambda c: 0.0)
+                folded = _changed(dropped, group, lambda c, moved=moved: c + moved)
+                if self.take([dropped, folded], self.floor):
+                    break
+            else:
+                return
+
+    def even_groups(self) -> None:
+        """Give each group of alike neighbors their average."""
+        for groups in _alike_groups(self.best, self.step):
+            for group in groups:
+                mean = sum(self.best[t] for t in group) / len(group)
+                self.take([_changed(self.best, group, lambda c, mean=mean: mean)], self.floor)
+
+    def tune_groups(self) -> None:
+        """Move each group up or down together while the value gains."""
+        groups = [g for run in _alike_groups(self.best, self.step) for g in run]
+        for size in (self.step, self.step / 2, self.step / 4, self.step / 8):
+            if size < ROUNDING_RESOLUTION:
+                return
+            for group, sign in ((g, s) for g in groups for s in (1, -1)):
+                shift = sign * size
+                while self.take(
+                    [_changed(self.best, group, lambda c, shift=shift: max(0.0, c + shift))],
+                    self.value + 1.0,
+                ):
+                    pass
+
+
+def _simplify_schedule(scenario: ScenarioInput, conversions: list[float]) -> list[float]:
+    """Prefer the simplest of the schedules worth about the same.
+
+    Where converting this year or that one is worth the same to within a few dollars
+    (years the tax code treats alike, or a rate now equal to the rate later), the
+    search has no reason to prefer one and lands anywhere within its grid steps. The
+    schedule then shows uneven amounts in alike years and lone conversions years after
+    the main block, which read as a bug.
+
+    This folds stray conversions into the group before them or leaves them out, gives
+    neighboring years with similar amounts their average, then moves each such group
+    up or down together while the exact value improves, twice over. A change is kept
+    only if the schedule stays within a small allowance of the value it started with.
+    Returns ``conversions`` itself when nothing simpler fits.
+    """
+    simplifier = _Simplifier(scenario, conversions)
+    for _ in range(2):
+        simplifier.fold_strays()
+        simplifier.even_groups()
+        simplifier.tune_groups()
+    return simplifier.best if simplifier.best != list(conversions) else conversions
+
+
 def optimize(scenario: ScenarioInput) -> OptimizationResult:
     """Find the optimal multi-year conversion schedule."""
     from app.engine.curve_strategy import generate_conversion_curve
@@ -942,7 +1074,7 @@ def optimize(scenario: ScenarioInput) -> OptimizationResult:
             )
             total_conversion = sum(final_conversions)
 
-        refined = _refine_within_grid(scenario, final_conversions)
+        refined = _simplify_schedule(scenario, _refine_within_grid(scenario, final_conversions))
         if refined is not final_conversions:
             final_conversions = _finalize_conversions(
                 refined, max_balance, scenario.real_growth_rate

@@ -5,14 +5,14 @@
     "base_result_id": "r_7639a0826b",
     "variant_result_id": "r_61988550e7",
     "estimated_lifetime_tax_savings": {
-      "current": 7114,
+      "current": 7115,
       "what_if": 7374,
-      "difference": 260
+      "difference": 259
     },
     "tax_breakdown": {
       "current": {
-        "paid_now": 34223,
-        "avoided_later": 41337
+        "paid_now": 33894,
+        "avoided_later": 41009
       },
       "what_if": {
         "paid_now": 32249,
@@ -20,11 +20,11 @@
       }
     },
     "total_conversion": {
-      "current": 508500,
+      "current": 509600,
       "what_if": 447700
     },
     "total_tax_on_conversions": {
-      "current": 64330,
+      "current": 64464,
       "what_if": 56000
     },
     "conversions_by_year": [
@@ -35,7 +35,7 @@
       },
       {
         "year": 2027,
-        "current": 1400,
+        "current": 2800,
         "what_if": 0
       },
       {
@@ -45,142 +45,142 @@
       },
       {
         "year": 2029,
-        "current": 16400,
+        "current": 18100,
         "what_if": 15500
       },
       {
         "year": 2030,
-        "current": 14000,
+        "current": 18100,
         "what_if": 15500
       },
       {
         "year": 2031,
-        "current": 19200,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2032,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2033,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2034,
-        "current": 19900,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2035,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2036,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2037,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2038,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2039,
-        "current": 20600,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2040,
-        "current": 19900,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2041,
-        "current": 18200,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2042,
-        "current": 17500,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2043,
-        "current": 17500,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2044,
-        "current": 16800,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2045,
-        "current": 16800,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2046,
-        "current": 16800,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2047,
-        "current": 16800,
+        "current": 18100,
         "what_if": 19000
       },
       {
         "year": 2048,
-        "current": 16800,
+        "current": 18100,
         "what_if": 18300
       },
       {
         "year": 2049,
-        "current": 16800,
+        "current": 18100,
         "what_if": 14800
       },
       {
         "year": 2050,
-        "current": 16400,
+        "current": 18100,
         "what_if": 14800
       },
       {
         "year": 2051,
-        "current": 16800,
+        "current": 18100,
         "what_if": 14800
       },
       {
         "year": 2052,
-        "current": 16800,
+        "current": 18100,
         "what_if": 15500
       },
       {
         "year": 2053,
-        "current": 15400,
+        "current": 18100,
         "what_if": 0
       },
       {
         "year": 2054,
-        "current": 15400,
+        "current": 18100,
         "what_if": 0
       },
       {
         "year": 2055,
-        "current": 15400,
+        "current": 18100,
         "what_if": 0
       },
       {
         "year": 2056,
-        "current": 23300,
+        "current": 18100,
         "what_if": 0
       }
     ],

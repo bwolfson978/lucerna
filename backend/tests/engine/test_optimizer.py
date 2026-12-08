@@ -4,8 +4,13 @@ import pytest
 
 from app.engine.heuristic import greedy_bracket_fill
 from app.engine.optimizer import (
+    _alike_groups,
     _build_rmd_projection,
     _build_year_detail,
+    _runs,
+    _Simplifier,
+    _simplify_schedule,
+    _strays,
     calculate_npv,
     optimize,
 )
@@ -715,7 +720,9 @@ _COUPLE_SEARCHED += [0, 8800] + [0] * 8 + [2200, 0, 0, 0, 0, 6600, 0, 26200]
 
 def _stretches(conversions: list[float]) -> int:
     """How many unbroken runs of years with a conversion the schedule has."""
-    return sum(1 for t, c in enumerate(conversions) if c > 0 and (t == 0 or conversions[t - 1] == 0))
+    return sum(
+        1 for t, c in enumerate(conversions) if c > 0 and (t == 0 or conversions[t - 1] == 0)
+    )
 
 
 @pytest.fixture(scope="module")
@@ -742,3 +749,84 @@ class TestScheduleShape:
         scenario, result = couple
         searched = calculate_npv(scenario, _COUPLE_SEARCHED)
         assert calculate_npv(scenario, result.yearly_conversions) >= searched - 1
+
+
+class TestSimplifySchedule:
+    def test_runs_are_unbroken_years_with_a_conversion(self):
+        assert _runs([0, 5, 6, 0, 0, 7, 0, 8, 9]) == [[1, 2], [5], [7, 8]]
+        assert _runs([0.0, 0.0]) == []
+        assert _runs([0.5]) == [[0]]
+
+    def test_alike_neighbors_share_a_group(self):
+        # Within a grid step (1,000 here) or a tenth of the larger amount
+        conversions = [10_000, 10_900, 12_000, 50_000, 54_000, 0, 3_000]
+        assert _alike_groups(conversions, 1_000) == [[[0, 1, 2], [3, 4]], [[6]]]
+        assert _alike_groups([5_000, 6_001], 1_000) == [[[0], [1]]]
+        assert _alike_groups([5_000, 6_000], 1_000) == [[[0, 1]]]
+        assert _alike_groups([100_000, 111_000], 1_000) == [[[0, 1]]]
+        assert _alike_groups([100_000, 111_200], 1_000) == [[[0], [1]]]
+
+    def test_strays_are_later_runs_and_small_trailing_groups(self):
+        conversions = [50_000, 50_000, 900, 0, 4_000, 4_000]
+        assert _strays(conversions, 1_000) == [([4, 5], [2]), ([2], [0, 1])]
+        # A trailing group a grid step or larger is not a stray
+        assert _strays([50_000, 1_000], 1_000) == []
+        assert _strays([50_000], 1_000) == []
+        # Only the last group of a run can trail it
+        assert _strays([50_000, 50_000, 20_000, 900], 1_000) == [([3], [2])]
+
+    def test_gives_up_at_most_the_allowance(self, couple):
+        scenario, _ = couple
+        simpler = _simplify_schedule(scenario, _COUPLE_SEARCHED)
+        searched = calculate_npv(scenario, _COUPLE_SEARCHED)
+        savings = searched - calculate_npv(scenario, [0.0] * len(_COUPLE_SEARCHED))
+        assert calculate_npv(scenario, simpler) >= searched - min(100, 0.01 * savings)
+        assert _runs(simpler) == [list(range(10))]
+        assert len({round(c) for c in simpler[3:10]}) == 1
+
+    def test_leaves_a_schedule_with_nothing_simpler_alone(self, couple):
+        scenario, _ = couple
+        nothing = [0.0] * len(_COUPLE_SEARCHED)
+        assert _simplify_schedule(scenario, nothing) is nothing
+
+    def test_allowance_is_the_smaller_of_100_dollars_and_a_hundredth_of_savings(self, couple):
+        scenario, _ = couple
+        assert _Simplifier(scenario, _COUPLE_SEARCHED).floor == pytest.approx(
+            calculate_npv(scenario, _COUPLE_SEARCHED) - 100
+        )
+        # Two years at $5,000 save about $157 here, so the allowance is $1.57
+        small = ScenarioInput(
+            age=60,
+            filing_status=FilingStatus.SINGLE,
+            birth_month=1,
+            timeline=[PlanYear(year=y, gross_income=30_000) for y in (2026, 2027)],
+            traditional_ira_balance=200_000,
+            drawdown_start_age=65,
+            planning_horizon_age=90,
+        )
+        five = [5_000.0, 5_000.0]
+        savings = calculate_npv(small, five) - calculate_npv(small, [0.0, 0.0])
+        assert 0 < savings < 10_000
+        assert _Simplifier(small, five).floor == pytest.approx(
+            calculate_npv(small, five) - 0.01 * savings
+        )
+
+    def test_takes_a_candidate_worth_exactly_enough(self, couple):
+        scenario, _ = couple
+        simplifier = _Simplifier(scenario, _COUPLE_SEARCHED)
+        assert simplifier.take([list(_COUPLE_SEARCHED)], simplifier.value) is True
+        assert simplifier.take([[0.0] * len(_COUPLE_SEARCHED)], simplifier.value) is False
+
+    def test_folds_strays_into_the_group_before_or_leaves_them_out(self, couple):
+        scenario, _ = couple
+        simplifier = _Simplifier(scenario, _COUPLE_SEARCHED)
+        simplifier.fold_strays()
+        # 2037, 2046 and 2051 join 2029 to 2035; the last year's $26,200 is left out
+        assert simplifier.best[10:] == [0.0] * 18
+        assert sum(simplifier.best) == pytest.approx(sum(_COUPLE_SEARCHED) - 26_200)
+        assert sum(simplifier.best[3:10]) == pytest.approx(sum(_COUPLE_SEARCHED[3:27]))
+
+    def test_moving_groups_together_gains(self, couple):
+        scenario, _ = couple
+        simpler = _simplify_schedule(scenario, _COUPLE_SEARCHED)
+        assert calculate_npv(scenario, simpler) >= calculate_npv(scenario, _COUPLE_SEARCHED) + 10
