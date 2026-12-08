@@ -20,7 +20,7 @@ test.describe('Calculator form', () => {
     await page.getByRole('option', { name: 'Single' }).click()
     await page.getByLabel('Earned income', { exact: true }).fill(String(alexScenario.income))
     await page.getByLabel('Traditional IRA/401(k) balance').fill(String(alexScenario.traditional_ira_balance))
-    await page.getByLabel('Retirement age', { exact: true }).fill(String(alexScenario.retirement_age))
+    await page.getByLabel('Withdrawals begin at age', { exact: true }).fill(String(alexScenario.retirement_age))
     await page.getByRole('main').getByRole('button', { name: 'Run the numbers' }).click()
 
     // The assistant runs it in the conversation; the result card opens the full results.

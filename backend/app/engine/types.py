@@ -10,6 +10,15 @@ class FilingStatus(StrEnum):
     MFJ = "married_filing_jointly"
 
 
+class ConversionTaxSource(StrEnum):
+    """What pays the tax on a conversion."""
+
+    # Money outside the retirement accounts: income, cash or other savings
+    SAVINGS = "savings"
+    # A larger withdrawal from the retirement accounts in the year of the conversion
+    ACCOUNTS = "accounts"
+
+
 class PlanYear(BaseModel):
     """A single year in the planning timeline. Amounts are in today's dollars."""
 
@@ -140,7 +149,19 @@ class ScenarioInput(BaseModel):
         default=65,
         ge=1,
         le=120,
-        description="Age from which the accounts fund spending and pay the year's tax",
+        description=(
+            "Age from which the accounts fund spending and the tax on it. Before it the "
+            "household lives on income and savings outside the accounts."
+        ),
+    )
+    conversion_tax_source: ConversionTaxSource = Field(
+        default=ConversionTaxSource.SAVINGS,
+        description=(
+            "What pays the tax on conversions: 'savings' (money outside the retirement "
+            "accounts, so the whole amount converted stays invested) or 'accounts' (a larger "
+            "withdrawal from the retirement accounts that year, with the early withdrawal "
+            "penalty before 59½)."
+        ),
     )
     default_drawdown: float | None = Field(
         default=None,
@@ -157,8 +178,9 @@ class ScenarioInput(BaseModel):
         description="Age at end of plan. Traditional money left is valued at that year's marginal rate.",
     )
 
-    # Investment return, as usually quoted: before inflation. Money outside the
-    # accounts is carried at it too, so it is also what brings amounts back to today.
+    # Investment return, as usually quoted: before inflation. It is also what brings
+    # amounts back to today. Money outside the accounts earns it less the yearly tax
+    # on its returns (``OUTSIDE_TAX_DRAG``).
     annual_growth_rate: float = Field(default=0.07, description="Yearly investment return")
     inflation_rate: float = Field(
         default=0.0,

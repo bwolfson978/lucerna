@@ -73,9 +73,15 @@ export function MethodologyPageClient() {
       },
       {
         assumption: "Conversion tax",
-        value: "Paid from real money",
+        value: "Paid from savings",
         rationale:
-          "From your income before you draw on your accounts, and from your withdrawals once they fund your spending",
+          "Savings outside your retirement accounts pay it, so everything you convert stays invested. You can have the accounts pay it instead",
+      },
+      {
+        assumption: "Savings outside your accounts",
+        value: "Return less 0.4 points",
+        rationale:
+          "About 2% a year paid out as interest and dividends, taxed at about 20%, which retirement accounts avoid. The balance is not an input, so the analysis does not check that savings can cover what a plan uses",
       },
       {
         assumption: "Tax brackets",

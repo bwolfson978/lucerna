@@ -55,8 +55,8 @@ def _bar(
 def bracket_fill_view(result: OptimizationResult) -> dict:
     """The tax bracket chart (ui/src/BracketChart.tsx) as the results page draws it at the
     optimal schedule: per year, what is taxed by where it comes from (see ``_bar``), the
-    conversion, all the tax it adds (federal and state, as the engine counts it) and what
-    pays that tax (``tax_from``), plus the brackets (taxable income, ``max`` None for the
+    conversion, all the tax it adds (federal and state, as the engine counts it), what
+    pays that tax (``tax_from``) and spending the year takes from savings, plus the brackets (taxable income, ``max`` None for the
     top one) and standard deduction for the filing status."""
     rmd_by_year = (
         {d.year: d.rmd_amount for d in result.rmd_projection.yearly_detail}
@@ -81,7 +81,7 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
                 "conversion": _round(conversion),
                 "extra_deduction": _round(bar["extra_deduction"]),
                 "tax": _round(_year_tax(detail, fill)),
-                **_tax_from(detail),
+                **_tax_from(detail, result.input.conversion_tax_source),
             }
         )
     filing_status = result.input.filing_status
@@ -100,10 +100,13 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
     }
 
 
-def _tax_from(detail: dict) -> dict:
-    """What pays a year's conversion tax: income while the household is working, the
-    accounts once they fund its spending. Left out for results saved before the engine
-    recorded a year's spending."""
+def _tax_from(detail: dict, source: str) -> dict:
+    """What pays a year's conversion tax: savings outside the accounts, or the accounts.
+    A result saved before the scenario said which has income pay it while the household
+    is working and the accounts after that; one saved before the engine recorded a
+    year's spending has nothing."""
+    if "tax_paid_from_savings" in detail:
+        return {"tax_from": str(source)}
     if "spending" not in detail:
         return {}
     return {"tax_from": "income" if detail["spending"] is None else "accounts"}

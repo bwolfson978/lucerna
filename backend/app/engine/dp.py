@@ -13,9 +13,9 @@ on a starting point.
 Each year follows the cash rule in ``app.engine.cashflow``, applied to every
 conversion option at once: the withdrawal that leaves the household its budget
 after tax is looked up in the year's withdrawal table (``Plan.table``), and tax
-paid from income, premium credits and Medicare surcharges are carried at the
-investment return like the balances. The state stays two balances because that
-withdrawal depends only on the year and the conversion, not on history.
+paid from savings, premium credits and Medicare surcharges are valued as money
+outside the accounts (``Plan.cash_value``). The state stays two balances because
+that withdrawal depends only on the year and the conversion, not on history.
 
 The search proposes a schedule; its value is always the exact walk
 (``calculate_npv``), and ``optimizer.optimize`` checks the proposal against the
@@ -38,8 +38,9 @@ avoids five years on, ``_ladder_credit``), and nothing else.
 
 The outer Python loop is over traditional states (G_T per year); numpy
 vectorises over Roth states × conversion options. In a working year without an
-RMD nothing depends on the balance, so that year's cash per conversion and its
-Roth interpolation indices are computed once for the whole grid.
+RMD, when savings pay the conversion's tax, nothing depends on the balance, so
+that year's cash per conversion and its Roth interpolation indices are computed
+once for the whole grid.
 """
 
 from dataclasses import dataclass
@@ -50,7 +51,7 @@ from app.engine.aca import vectorized_aca_subsidy
 from app.engine.cashflow import Plan, YearRule, plan_for
 from app.engine.constants import round_to_resolution
 from app.engine.early_withdrawal import CONVERSION_SEASONING_YEARS
-from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, vectorized_irmaa
+from app.engine.irmaa import vectorized_irmaa
 from app.engine.rmd import vectorized_rmd
 from app.engine.types import ScenarioInput
 
@@ -78,46 +79,56 @@ def _year_cash(
     the penalty-free Roth money available for spending. Returns the traditional
     withdrawal, what is wanted from Roth, the after-tax spending that still needs
     covering per dollar of Roth short (the keep rate), cash that ends the year
-    outside the accounts, and the income the year is taxed on.
+    outside the accounts (negative where savings pay the conversion's tax), and
+    the income the year is taxed on.
     """
-    base = rule.income + rmd + conversion
-    if rule.budget is None:
-        tax_base = rule.tax.total(base)
-        outside = rmd - (tax_base - rule.tax_on_income)
-        return np.zeros_like(base), np.zeros_like(base), 1.0, outside, base
+    own = rule.income + rmd
+    if rule.accounts_untouched:
+        # Working year: income covers spending and its own tax, savings pay the
+        # conversion's tax, and an RMD is saved
+        taxed = own + conversion
+        outside = rmd - (rule.tax.total(taxed) - rule.tax_on_income)
+        return np.zeros_like(taxed), np.zeros_like(taxed), 1.0, outside, taxed
 
+    # What the withdrawals are sized on: without the conversion when savings pay its tax
+    base = own + (np.zeros_like(conversion) if rule.tax_from_savings else conversion)
     grid, table = plan.grid, plan.table(rule)
     keep = 1 - rule.penalty_rate
     kept_base = np.interp(base, grid, table)
     tax_base = keep * base - kept_base
-    need = rule.budget + tax_base - rule.income - rmd
+    need = rule.spending + tax_base - rule.income - rmd
     outside = np.maximum(0.0, -need)
     need = np.maximum(0.0, need)
     from_free = np.minimum(free, need)
     need = need - from_free
     draw = np.clip(np.interp(need + kept_base, table, grid) - base, 0.0, cap)
-    covered = np.interp(base + draw, grid, table) - kept_base
-    from_roth = from_free + np.maximum(0.0, need - covered) / keep
-    return draw, from_roth, keep, outside, base + draw
+    kept_after = np.interp(base + draw, grid, table)
+    from_roth = from_free + np.maximum(0.0, need - (kept_after - kept_base)) / keep
+    taxed = base + draw
+    if rule.tax_from_savings:
+        # The conversion is the top slice, and its tax comes out of savings
+        taxed = taxed + conversion
+        tax_before = keep * (base + draw) - kept_after
+        outside = outside - (keep * taxed - np.interp(taxed, grid, table) - tax_before)
+    return draw, from_roth, keep, outside, taxed
 
 
-def _cash_value(plan: Plan, rule: YearRule, outside, taxed_income) -> np.ndarray:
+def _cash_value(plan: Plan, rule: YearRule, outside, taxed_income, short=0.0) -> np.ndarray:
     """Today's value of a year's cash outside the accounts, with the premium credit
-    and Medicare surcharge its taxed income brings."""
-    value = (rule.from_accounts + outside) * plan.discount(rule.index)
+    and Medicare surcharge its taxed income brings. ``short`` is spending the
+    accounts could not cover."""
+    subsidy = irmaa = 0.0
     hc = plan.scenario.healthcare
     if rule.aca and hc is not None:
-        value = value + plan.discount(rule.index) * vectorized_aca_subsidy(
-            taxed_income, hc.household_size, hc.monthly_slcsp_premium
-        )
+        subsidy = vectorized_aca_subsidy(taxed_income, hc.household_size, hc.monthly_slcsp_premium)
     if rule.tax.medicare_people > 0:
-        value = value - plan.discount(rule.index + IRMAA_LOOKBACK_YEARS) * vectorized_irmaa(
+        irmaa = vectorized_irmaa(
             rule.tax.agi(taxed_income),
             plan.scenario.filing_status,
             rule.tax.irmaa_scale,
             rule.tax.medicare_people,
         )
-    return value
+    return plan.cash_value(rule, outside, short, subsidy, irmaa)
 
 
 def _post_timeline_values(plan: Plan, trad: np.ndarray, roth: np.ndarray) -> np.ndarray:
@@ -135,8 +146,8 @@ def _post_timeline_values(plan: Plan, trad: np.ndarray, roth: np.ndarray) -> np.
             rmd = np.minimum(vectorized_rmd(trad, rule.age), trad) if rule.rmd_age else zero
             draw, from_roth, keep, outside, taxed = _year_cash(plan, rule, rmd, zero, trad - rmd)
             roth_draw = np.minimum(from_roth, roth)
-            outside = outside - keep * (from_roth - roth_draw)
-            value += _cash_value(plan, rule, outside, taxed)
+            short = keep * (from_roth - roth_draw)
+            value += _cash_value(plan, rule, outside - short, taxed, short)
             trad = trad - rmd - draw
             roth = roth - roth_draw
         trad *= 1 + g
@@ -237,9 +248,10 @@ def _dp_backward_2d(
             else None
         )
 
-        # A working year without an RMD: the year's cash depends on the conversion
-        # alone, and nothing is drawn from Roth, so both are computed once
-        same_for_every_balance = rule.budget is None and rmd_arr is None
+        # A working year without an RMD, with the conversion's tax paid from savings:
+        # the year's cash depends on the conversion alone, and nothing is drawn from
+        # Roth, so both are computed once
+        same_for_every_balance = rule.accounts_untouched and rmd_arr is None
         if same_for_every_balance:
             _, _, _, outside, taxed = _year_cash(plan, rule, 0.0, extended_trad, 0.0)
             cash_row = _cash_value(plan, rule, outside, taxed)

@@ -29,6 +29,7 @@ from app.engine.tax_cost import (
 from app.engine.types import (
     AcaSubsidyDetail,
     BracketFillResult,
+    ConversionTaxSource,
     FilingStatus,
     NPVCurvePoint,
     ReasoningTrace,
@@ -338,24 +339,20 @@ def _year_span(years: list[int]) -> str:
 
 
 def _who_pays_the_tax(scenario: ScenarioInput, conversions: list[float]) -> list[str]:
-    """Where the money for the conversion tax comes from, by kind of year."""
+    """Where the money for the conversion tax comes from, as the scenario sets it."""
     rules = plan_for(scenario).years
-    converting = [t for t, c in enumerate(conversions) if c > 0]
-    from_income = [rules[t].year for t in converting if rules[t].budget is None]
-    from_accounts = [rules[t].year for t in converting if rules[t].budget is not None]
-    notes = []
-    if from_income:
-        notes.append(
-            f"Tax on the conversions in {_year_span(from_income)} is paid from that year's "
-            "income, so the whole amount converted stays invested"
-        )
-    if from_accounts:
-        notes.append(
-            f"In {_year_span(from_accounts)} the accounts fund spending, so they also pay the "
-            "tax on the conversions: withdrawals are larger in those years and spending "
-            "stays the same"
-        )
-    return notes
+    converting = [rules[t].year for t, c in enumerate(conversions) if c > 0]
+    if not converting:
+        return []
+    if scenario.conversion_tax_source == ConversionTaxSource.SAVINGS:
+        return [
+            f"Tax on the conversions in {_year_span(converting)} is paid from savings outside "
+            "the retirement accounts, so the whole amount converted stays invested"
+        ]
+    return [
+        f"Tax on the conversions in {_year_span(converting)} is paid from the retirement "
+        "accounts: withdrawals are larger in those years and spending stays the same"
+    ]
 
 
 def _build_sensitivity_notes(

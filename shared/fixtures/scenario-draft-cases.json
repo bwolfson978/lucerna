@@ -437,6 +437,7 @@
         "traditional_ira_balance": 250000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 65,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.025
@@ -870,12 +871,306 @@
         "traditional_ira_balance": 600000.0,
         "roth_ira_balance": 40000.0,
         "drawdown_start_age": 60,
+        "conversion_tax_source": "savings",
         "default_drawdown": 80000.0,
         "planning_horizon_age": 95,
         "annual_growth_rate": 0.06,
         "inflation_rate": 0.025,
         "state": "CA",
         "retirement_state": "TX"
+      }
+    },
+    {
+      "name": "conversion tax paid from the retirement accounts",
+      "start_year": 2026,
+      "draft": {
+        "birth_year": 1964,
+        "birth_month": 2,
+        "filing_status": "single",
+        "current_income": 0,
+        "traditional_balance": 700000,
+        "roth_balance": 20000,
+        "retirement_age": 62,
+        "retirement_spending": 55000,
+        "conversion_tax_source": "accounts"
+      },
+      "timeline": [
+        {
+          "year": 2026,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2027,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2028,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2029,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2030,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2031,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2032,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2033,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2034,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2035,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2036,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2037,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2038,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2039,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2040,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2041,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2042,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2043,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2044,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2045,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2046,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2047,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2048,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2049,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2050,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2051,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2052,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2053,
+          "gross_income": 0.0
+        },
+        {
+          "year": 2054,
+          "gross_income": 0.0
+        }
+      ],
+      "scenario": {
+        "age": 62,
+        "filing_status": "single",
+        "birth_month": 2,
+        "timeline": [
+          {
+            "year": 2026,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2027,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2028,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2029,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2030,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2031,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2032,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2033,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2034,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2035,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2036,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2037,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2038,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2039,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2040,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2041,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2042,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2043,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2044,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2045,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2046,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2047,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2048,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2049,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2050,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2051,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2052,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2053,
+            "gross_income": 0.0,
+            "notes": ""
+          },
+          {
+            "year": 2054,
+            "gross_income": 0.0,
+            "notes": ""
+          }
+        ],
+        "traditional_ira_balance": 700000.0,
+        "roth_ira_balance": 20000.0,
+        "drawdown_start_age": 62,
+        "conversion_tax_source": "accounts",
+        "default_drawdown": 55000.0,
+        "planning_horizon_age": 90,
+        "annual_growth_rate": 0.07,
+        "inflation_rate": 0.025
       }
     },
     {
@@ -1361,6 +1656,7 @@
         "traditional_ira_balance": 300000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 55,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.025,
@@ -1618,6 +1914,7 @@
         "traditional_ira_balance": 900000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 62,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.025
@@ -1948,6 +2245,7 @@
         "traditional_ira_balance": 500000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 63,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.025,
@@ -2532,6 +2830,7 @@
         "traditional_ira_balance": 10000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 40,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.025
@@ -2922,6 +3221,7 @@
         "traditional_ira_balance": 1400000.0,
         "roth_ira_balance": 52000.0,
         "drawdown_start_age": 73,
+        "conversion_tax_source": "savings",
         "default_drawdown": 95000.0,
         "planning_horizon_age": 93,
         "annual_growth_rate": 0.07,
@@ -3345,6 +3645,7 @@
         "traditional_ira_balance": 800000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 62,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.035
@@ -3660,6 +3961,7 @@
         "traditional_ira_balance": 400000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 65,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.0
@@ -4057,6 +4359,7 @@
         "traditional_ira_balance": 200000.0,
         "roth_ira_balance": 0.0,
         "drawdown_start_age": 60,
+        "conversion_tax_source": "savings",
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,
         "inflation_rate": 0.025
@@ -4377,6 +4680,7 @@
         "traditional_ira_balance": 2600000.0,
         "roth_ira_balance": 80000.0,
         "drawdown_start_age": 65,
+        "conversion_tax_source": "savings",
         "default_drawdown": 130000.0,
         "planning_horizon_age": 90,
         "annual_growth_rate": 0.07,

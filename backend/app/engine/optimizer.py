@@ -347,16 +347,6 @@ def _build_year_detail(
         )
         fed_marginal = yt.federal_bracket(base + added)
 
-        # Where the conversion's tax comes from. A working household pays it out of
-        # income; one that is spending from its accounts pays it out of income only
-        # as far as income is left over after the budget, and the accounts pay the rest.
-        if rule.budget is None:
-            tax_from_income = tax_cost
-        else:
-            income_left = rule.income + flow.rmd - rule.budget
-            income_left -= yt.total(rule.income + flow.rmd)
-            tax_from_income = min(tax_cost, max(0.0, income_left))
-
         irmaa_tier = 0
         if yt.medicare_people > 0:
             irmaa_tier = irmaa_tier_index(
@@ -380,7 +370,7 @@ def _build_year_detail(
             "tax_cost": round(tax_cost, 2),
             "federal_tax_cost": round(fed_cost, 2),
             "state_tax_cost": round(state_cost, 2),
-            "tax_paid_from_income": round(tax_from_income, 2),
+            "tax_paid_from_savings": round(flow.conversion_tax_from_savings, 2),
             "effective_rate": round(eff_rate, 4),
             # What the federal brackets apply to, conversion and withdrawals included
             "taxable_income": round(yt.taxable_income(base + added), 2),

@@ -461,6 +461,7 @@ export const flows = {
       await fill('Earned income', 20000)
       await fill('Traditional IRA/401(k) balance', 1400000)
       await fill('Retirement age', 73)
+      await fill('Withdrawals begin at age', 73)
       await fill('Roth IRA/401(k) balance', 52000)
       await fill('Income growth rate (%)', 0)
       await fill('Yearly income growth', 0)
@@ -542,6 +543,7 @@ export const flows = {
       await fill('Earned income', 0)
       await fill('Traditional IRA/401(k) balance', 2600000)
       await fill('Retirement age', 65)
+      await fill('Withdrawals begin at age', 65)
       await fill('Roth IRA/401(k) balance', 80000)
       await fill('Yearly spend in retirement', 130000)
       const income = page.getByLabel(/^(Current income|Earned income)$/).first()
@@ -958,6 +960,7 @@ export const flows = {
       await fill('Current income', 70000)
       await fill('Traditional IRA/401(k) balance', 150000)
       await fill('Retirement age', 65)
+      await fill('Withdrawals begin at age', 65)
       const preview = page.locator('section[aria-labelledby=income-preview-heading]')
       await preview.waitFor({ timeout: 30000 })
       await page.waitForTimeout(800)
@@ -996,6 +999,79 @@ export const flows = {
       await summary.getByRole('button', { name: /Assumptions/ }).click()
       await page.waitForTimeout(600)
       await shot('scenario-card', 'Scenario card with its assumptions open', { element: summary })
+    },
+  },
+
+  'tax-source': {
+    title: 'What pays the conversion tax',
+    paths: [
+      'backend/app/engine/cashflow.py',
+      'backend/app/engine/dp.py',
+      'frontend/src/lib/results/taxSource',
+      'frontend/src/components/calculator/InputForm',
+    ],
+    async run(page, shot) {
+      // A couple of 63 with $20,000 of income who live on savings until 67
+      const scenario = {
+        age: 63,
+        filing_status: 'married_filing_jointly',
+        current_income: 20000,
+        current_income_end_age: 66,
+        income_growth_rate_pct: 0,
+        traditional_balance: 1400000,
+        roth_balance: 52000,
+        retirement_age: 67,
+        retirement_spending: 95000,
+        income_sources: [
+          { kind: 'social_security', amount: 46000, start_age: 67 },
+          { kind: 'social_security', owner: 'spouse', amount: 14000, start_age: 68 },
+        ],
+      }
+      const results = async (values) => {
+        const encoded = Buffer.from(JSON.stringify(values)).toString('base64url')
+        await page.goto(`/calculator?view=results&scenario=${encoded}`)
+        const hero = page.getByTestId('results-hero')
+        await hero.waitFor({ timeout: 90000 })
+        await page.waitForLoadState('networkidle')
+        await page.waitForTimeout(1500)
+        return hero
+      }
+      await shot('results', 'Results for a couple who start withdrawals at 67', {
+        element: await results(scenario),
+      })
+
+      // The form: the age withdrawals begin, and the switch for what pays the tax
+      await page.goto('/calculator')
+      await page.evaluate(() => window.localStorage.clear())
+      await page.goto('/calculator?view=details')
+      await page.getByLabel('Filing status').waitFor({ timeout: 30000 })
+      const fill = async (label, value) => {
+        const field = page.getByLabel(label, { exact: true }).first()
+        if (await field.count()) await field.fill(String(value))
+      }
+      await page.getByLabel('Filing status').click()
+      await page.getByRole('option', { name: /Married/ }).click()
+      await fillBorn(page, 63)
+      await fill('Earned income', 20000)
+      await fill('Traditional IRA/401(k) balance', 1400000)
+      await fill('Roth IRA/401(k) balance', 52000)
+      await fill('Retirement age', 67)
+      await fill('Withdrawals begin at age', 67)
+      await fill('Yearly spend in retirement', 95000)
+      const age = page.getByLabel(/^(Retirement age|Withdrawals begin at age)$/).first()
+      await age.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(400)
+      await shot('form-age', 'The age withdrawals begin, in the form')
+      const insurance = page.locator('#health-insurance')
+      await insurance.scrollIntoViewIfNeeded()
+      await page.evaluate(() => window.scrollBy(0, 120))
+      await page.waitForTimeout(400)
+      await shot('form-settings', 'The settings rows at the end of the form')
+
+      // The same couple with the retirement accounts paying the tax
+      await shot('results-accounts', 'The same couple with the tax paid from the retirement accounts', {
+        element: await results({ ...scenario, conversion_tax_source: 'accounts' }),
+      })
     },
   },
 

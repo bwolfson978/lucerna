@@ -125,10 +125,22 @@ it("renders the scenario summary read-only or editable", () => {
   rerender(<ScenarioSummary data={recorded} onEdit={onEdit} onRun={vi.fn()} />);
   expect(screen.getAllByText("June 1966")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "63" }));
-  const input = screen.getByLabelText("Start drawing at age");
+  const input = screen.getByLabelText("Withdrawals begin at age");
   fireEvent.change(input, { target: { value: "64" } });
   fireEvent.blur(input);
   expect(onEdit).toHaveBeenCalledWith({ retirement_age: 64 });
+});
+
+it("shows what pays the conversion tax, savings unless the scenario says the accounts", () => {
+  const { rerender } = render(<ScenarioSummary data={recorded} />);
+  const row = () => screen.getByText("Conversion tax paid from").closest("div")!.parentElement!;
+  expect(row()).toHaveTextContent("Savings");
+  rerender(
+    <ScenarioSummary
+      data={{ ...recorded, scenario: { ...recorded.scenario, conversion_tax_source: "accounts" } }}
+    />
+  );
+  expect(row()).toHaveTextContent("Retirement accounts");
 });
 
 it("folds a summary already run to a one-line recap", () => {
@@ -138,7 +150,7 @@ it("folds a summary already run to a one-line recap", () => {
   expect(screen.getByText("Confirmed")).toBeInTheDocument();
   expect(screen.queryByText("California, then Arizona")).not.toBeInTheDocument();
   expect(
-    screen.getByText(/^Born \w+ \d{4} · .+ income · .+ traditional · drawing at \d+$/)
+    screen.getByText(/^Born \w+ \d{4} · .+ income · .+ traditional · withdrawals from \d+$/)
   ).toBeInTheDocument();
 
   fireEvent.click(header);
@@ -211,8 +223,8 @@ it("as the website's scenario panel, offers Add for missing values and marks new
   expect(screen.queryByRole("button", { name: "Run the numbers" })).not.toBeInTheDocument();
   expect(screen.getAllByText("New")).toHaveLength(1);
 
-  fireEvent.click(screen.getByRole("button", { name: "Add start drawing at age" }));
-  const age = screen.getByLabelText("Start drawing at age");
+  fireEvent.click(screen.getByRole("button", { name: "Add withdrawals begin at age" }));
+  const age = screen.getByLabelText("Withdrawals begin at age");
   fireEvent.change(age, { target: { value: "58" } });
   fireEvent.blur(age);
   expect(onEdit).toHaveBeenLastCalledWith({ retirement_age: 58 });

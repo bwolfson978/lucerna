@@ -5,10 +5,16 @@ import pytest
 from app.engine.irmaa import calculate_irmaa
 from app.engine.optimizer import optimize
 from app.engine.tax import calculate_federal_tax
-from app.engine.types import FilingStatus, HealthcareInput, PlanYear, ScenarioInput
+from app.engine.types import (
+    ConversionTaxSource,
+    FilingStatus,
+    HealthcareInput,
+    PlanYear,
+    ScenarioInput,
+)
 
 
-def _gap_years(healthcare=None, spending=60_000, age=60, balance=800_000):
+def _gap_years(healthcare=None, spending=60_000, age=60, balance=800_000, **overrides):
     """Retired at 60 with no outside income until a pension at 65."""
     return ScenarioInput(
         age=age,
@@ -21,11 +27,13 @@ def _gap_years(healthcare=None, spending=60_000, age=60, balance=800_000):
         drawdown_start_age=age,
         default_drawdown=spending,
         healthcare=healthcare,
+        **overrides,
     )
 
 
 def test_year_detail_shows_where_spending_comes_from():
-    """The withdrawal covers the $60,000 of spending and the tax on itself."""
+    """The withdrawal covers the $60,000 of spending and the tax on itself. Savings
+    pay the tax a conversion adds, so the withdrawal is the same with or without one."""
     result = optimize(_gap_years())
     first = result.yearly_detail[0]
     assert first["income"] == 0
@@ -33,14 +41,16 @@ def test_year_detail_shows_where_spending_comes_from():
     withdrawal = first["spending_from_traditional"]
     tax = calculate_federal_tax(withdrawal, FilingStatus.MFJ)
     assert withdrawal - tax == pytest.approx(60_000, abs=0.01)
-    assert first["total_tax"] == pytest.approx(tax, abs=0.01)
+    assert first["total_tax"] - first["tax_paid_from_savings"] == pytest.approx(tax, abs=0.01)
+    assert first["tax_paid_from_savings"] == pytest.approx(first["tax_cost"], abs=0.01)
     assert first["spending_from_roth"] == 0
 
 
-def test_conversion_is_taxed_on_top_of_the_withdrawal():
-    """The conversion is the top slice of the year's income, and the withdrawal
-    grows to pay its tax, so spending stays at $60,000."""
-    result = optimize(_gap_years(balance=1_500_000))
+@pytest.mark.parametrize("source", list(ConversionTaxSource))
+def test_conversion_is_taxed_on_top_of_the_withdrawal(source):
+    """The conversion is the top slice of the year's income. Its tax comes out of
+    savings, or the withdrawal grows to pay it: either way spending stays at $60,000."""
+    result = optimize(_gap_years(balance=1_500_000, conversion_tax_source=source))
     first = result.yearly_detail[0]
     conversion = first["conversion"]
     assert conversion > 0
@@ -50,7 +60,25 @@ def test_conversion_is_taxed_on_top_of_the_withdrawal():
         withdrawal, fs
     )
     assert first["federal_tax_cost"] == pytest.approx(expected, abs=1)
-    assert withdrawal - first["total_tax"] == pytest.approx(60_000, abs=0.01)
+    from_savings = first["tax_paid_from_savings"]
+    assert from_savings == (
+        pytest.approx(expected, abs=1) if source == ConversionTaxSource.SAVINGS else 0
+    )
+    assert withdrawal - (first["total_tax"] - from_savings) == pytest.approx(60_000, abs=0.01)
+
+
+def test_the_accounts_fund_no_spending_before_withdrawals_begin():
+    """Before the age withdrawals begin the accounts fund no spending, even with a
+    spending figure and no income: the household lives on money outside them."""
+    result = optimize(_gap_years().model_copy(update={"drawdown_start_age": 63}))
+    for t, detail in enumerate(result.yearly_detail[:6]):
+        if t < 3:
+            assert detail["spending"] is None
+            assert detail["spending_from_traditional"] == 0
+            assert detail["spending_from_roth"] == 0
+        else:
+            assert detail["spending"] == 60_000
+            assert detail["spending_from_traditional"] > 0
 
 
 def test_aca_income_includes_the_withdrawal():

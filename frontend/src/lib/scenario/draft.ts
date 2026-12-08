@@ -9,7 +9,13 @@
  * shared/fixtures/scenario-draft-cases.json keep the two in lockstep.
  */
 
-import type { FilingStatus, HealthcareInput, PlanYear, ScenarioInput } from "@/lib/types";
+import type {
+  ConversionTaxSource,
+  FilingStatus,
+  HealthcareInput,
+  PlanYear,
+  ScenarioInput,
+} from "@/lib/types";
 import {
   DEFAULT_PLANNING_HORIZON_AGE,
   generateTimeline,
@@ -45,6 +51,8 @@ export interface ScenarioDraft {
   retirement_age: number | null;
   /** Household spending after tax once drawdowns start; accounts cover what income doesn't, and the tax. */
   retirement_spending: number | null;
+  /** What pays the tax on conversions: savings outside the accounts, or the accounts. */
+  conversion_tax_source: ConversionTaxSource;
   planning_horizon_age: number | null;
   investment_return_pct: number | null;
   /** Yearly inflation, percent. Every amount is in today's dollars. */
@@ -78,6 +86,7 @@ export const EMPTY_DRAFT: ScenarioDraft = {
   roth_balance: null,
   retirement_age: null,
   retirement_spending: null,
+  conversion_tax_source: "savings",
   planning_horizon_age: 90,
   investment_return_pct: 7,
   inflation_pct: DEFAULT_INFLATION_PCT,
@@ -114,6 +123,10 @@ const TIMELINE_BASE_FIELDS = [
   "inflation_pct",
 ] as const;
 
+/** What pays the conversion tax. A draft saved before it was asked has savings, the default. */
+const taxSourceOf = (value: Partial<ScenarioDraft> | null | undefined): ConversionTaxSource =>
+  value?.conversion_tax_source === "accounts" ? "accounts" : "savings";
+
 /**
  * Fill in any fields missing from a draft that came from storage or the network. A draft
  * saved before inflation was modeled gets the default inflation and a fresh timeline, since
@@ -125,6 +138,7 @@ export function normalizeDraft(value: Partial<ScenarioDraft> | null | undefined)
     ...(value ?? {}),
     income_sources: value?.income_sources ?? [],
     timeline: value?.timeline ?? [],
+    conversion_tax_source: taxSourceOf(value),
   };
   if (draft.birth_year == null && draft.age != null) {
     // Saved before birth dates were asked for: the age was the first year's.
@@ -273,6 +287,7 @@ export function buildScenarioInput(draft: ScenarioDraft): ScenarioInput {
     drawdown_start_age: draft.retirement_age!,
     planning_horizon_age: draft.planning_horizon_age ?? 90,
     default_drawdown: draft.retirement_spending || null,
+    conversion_tax_source: draft.conversion_tax_source,
     annual_growth_rate: (draft.investment_return_pct ?? 7) / 100,
     inflation_rate: (draft.inflation_pct ?? DEFAULT_INFLATION_PCT) / 100,
     healthcare,

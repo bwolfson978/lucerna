@@ -50,6 +50,20 @@ BUILD_CASES: list[tuple[str, dict]] = [
         ),
     ),
     (
+        "conversion tax paid from the retirement accounts",
+        dict(
+            birth_year=1964,
+            birth_month=2,
+            filing_status="single",
+            current_income=0,
+            traditional_balance=700000,
+            roth_balance=20000,
+            retirement_age=62,
+            retirement_spending=55000,
+            conversion_tax_source="accounts",
+        ),
+    ),
+    (
         "retirement state same as state is dropped",
         dict(
             birth_year=1986,

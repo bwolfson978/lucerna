@@ -19,7 +19,13 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.engine.state_tax import _TAX_DATA
-from app.engine.types import FilingStatus, HealthcareInput, PlanYear, ScenarioInput
+from app.engine.types import (
+    ConversionTaxSource,
+    FilingStatus,
+    HealthcareInput,
+    PlanYear,
+    ScenarioInput,
+)
 
 # Valid state codes come from the same data file the engine uses.
 VALID_STATES: frozenset[str] = frozenset(_TAX_DATA.get("states", {}).keys()) | {"custom"}
@@ -100,6 +106,8 @@ class ScenarioDraft(BaseModel):
     roth_balance: float | None = Field(default=None, ge=0)
     retirement_age: int | None = Field(default=None, ge=1, le=120)
     retirement_spending: float | None = Field(default=None, ge=0)
+    # What pays the tax on conversions: savings outside the accounts, or the accounts
+    conversion_tax_source: ConversionTaxSource = ConversionTaxSource.SAVINGS
     planning_horizon_age: int | None = Field(default=90, ge=50, le=120)
     investment_return_pct: float | None = 7
     inflation_pct: float | None = Field(default=DEFAULT_INFLATION_PCT, ge=0, le=10)
@@ -289,6 +297,7 @@ def build_scenario_input(draft: ScenarioDraft) -> ScenarioInput:
         drawdown_start_age=draft.retirement_age,
         planning_horizon_age=_or(draft.planning_horizon_age, DEFAULT_PLANNING_HORIZON_AGE),
         default_drawdown=draft.retirement_spending or None,
+        conversion_tax_source=draft.conversion_tax_source,
         annual_growth_rate=_or(draft.investment_return_pct, 7) / 100,
         inflation_rate=_or(draft.inflation_pct, DEFAULT_INFLATION_PCT) / 100,
         healthcare=healthcare,

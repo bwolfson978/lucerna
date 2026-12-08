@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.engine.types import FilingStatus
+from app.engine.types import ConversionTaxSource, FilingStatus
 
 
 class IncomeChange(BaseModel):
@@ -125,7 +125,17 @@ class ScenarioUpdate(BaseModel):
         description=(
             "Age when withdrawals from retirement accounts begin (when they stop working). "
             "If already retired and living on other savings, the age they will start drawing "
-            "on these accounts."
+            "on these accounts. Before it the plan takes nothing from the accounts for "
+            "spending: income and savings outside them cover it."
+        ),
+    )
+    conversion_tax_source: ConversionTaxSource | None = Field(
+        default=None,
+        description=(
+            "What pays the tax on conversions. 'savings': income, cash or other money outside "
+            "the retirement accounts, so the whole amount converted stays invested. "
+            "'accounts': a larger withdrawal from the retirement accounts in the year of the "
+            "conversion, with the early withdrawal penalty before 59½. Default 'savings'."
         ),
     )
     income_growth_rate_pct: float | None = Field(
