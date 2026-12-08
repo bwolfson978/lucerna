@@ -6,6 +6,13 @@
 #
 # PRs opened with GITHUB_TOKEN don't trigger other workflows; the skill is markdown
 # only, so nothing in test.yml covers it anyway.
+#
+# Needs the repo setting Settings > Actions > General > Workflow permissions >
+# "Allow GitHub Actions to create and approve pull requests". With it off the copy
+# and the branch push still work, and the last step fails with "GitHub Actions is
+# not permitted to create or approve pull requests" on every run that finds a change
+# (2026-11-09 to 2026-12-08, until the setting was turned on). The `permissions`
+# block below can't grant this; only the setting does.
 name: Update Langfuse skill
 
 on:

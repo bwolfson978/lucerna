@@ -1,3 +1,9 @@
+# Yearly tax data update, run by hand (see docs/tax-data-update.md). When the data
+# changes it opens a PR, which needs the repo setting Settings > Actions > General >
+# Workflow permissions > "Allow GitHub Actions to create and approve pull requests".
+# With it off, the "Create pull request" step fails with "GitHub Actions is not
+# permitted to create or approve pull requests"; the `permissions` block below can't
+# grant this.
 name: Update Tax Data
 
 on:
