@@ -135,6 +135,14 @@ def test_a_duplicate_in_the_baseline_passes_and_a_removed_one_has_to_be_recorded
     assert "app/a.py and app/b.py: 0 duplicates where the baseline has 1" in out
 
 
+def test_duplicates_inside_one_file_name_the_file_once(repo, capsys):
+    twins = ONE_DUPLICATE.replace("app/b.py", "app/a.py")
+    baseline = {"crap": {"app.engine.tax.tangled": 12.1}, "duplicates": {}}
+    status, out = check(repo, CRAP_REPORT, twins, baseline, capsys)
+    assert status == 1
+    assert "  app/a.py: 1 duplicate where the baseline has 0" in out
+
+
 def test_the_backend_needs_coverage_from_a_test_run_first(repo, capsys):
     (repo / "backend" / "coverage" / "lcov.info").unlink()
     status, out = check(repo, CRAP_REPORT, NO_DUPLICATES, {"crap": {}, "duplicates": {}}, capsys)
