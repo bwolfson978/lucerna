@@ -33,6 +33,16 @@ RETIREMENT_SPENDING_RATE = 0.04
 # 2% of the balance paid out a year as dividends and interest, taxed at about 20%.
 # Money in the accounts grows without it, which is what paying a conversion's tax
 # from savings buys (see ``formal/lean/Lucerna/TaxPayment.lean``).
+#
+# A fixed assumption, stated on the methodology page, not an input. Where it sits:
+# - Schwab lists the tax cost ratio of Vanguard's total stock market index fund
+#   (VTSAX) at 0.28% over 1 year and 0.44% over 10 years, as of 2026-09-30, worked
+#   out at the highest federal bracket.
+# - The paper behind RothGPT's tax drag setting uses 5% of a 7% return as its base
+#   case, 0.35 points a year (https://quantcfa.com/research/tax-drag-shelter).
+# Cash and bonds lose more, since all of their interest is taxed each year. The
+# estimated lifetime tax savings move a lot with this figure (a retired couple in the
+# tests: about $23K at 0, $53K at 0.4, $86K at 0.8), so change it with care.
 OUTSIDE_TAX_DRAG = 0.004
 
 # Display cap for the infinite top tax bracket in visualizations.

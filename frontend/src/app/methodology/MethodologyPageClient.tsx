@@ -81,7 +81,7 @@ export function MethodologyPageClient() {
         assumption: "Savings outside your accounts",
         value: "Return less 0.4 points",
         rationale:
-          "Their interest and dividends are taxed each year, which retirement accounts avoid. The balance is not an input, so the analysis does not check that savings can cover what a plan uses",
+          "About 2% a year paid out as interest and dividends, taxed at about 20%, which retirement accounts avoid. The balance is not an input, so the analysis does not check that savings can cover what a plan uses",
       },
       {
         assumption: "Tax brackets",
