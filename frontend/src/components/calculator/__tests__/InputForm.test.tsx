@@ -146,7 +146,7 @@ describe("InputForm", () => {
     fireEvent.change(screen.getByLabelText("Filing status"), {
       target: { value: "single" },
     });
-    fireEvent.change(screen.getByLabelText("Earned income"), {
+    fireEvent.change(screen.getByLabelText("Earned income this year"), {
       target: { value: "100000" },
     });
     fireEvent.change(screen.getByLabelText("Traditional IRA/401(k) balance"), {
@@ -279,7 +279,7 @@ describe("InputForm", () => {
     fireEvent.click(screen.getByTestId("simulate-edit-notes"));
 
     // Change income — should regenerate but preserve pinned year
-    const incomeInput = screen.getByLabelText("Earned income");
+    const incomeInput = screen.getByLabelText("Earned income this year");
     fireEvent.change(incomeInput, { target: { value: "120000" } });
 
     // The year with notes should still show notes
@@ -310,7 +310,7 @@ describe("InputForm", () => {
     const month = screen.getByLabelText("Born") as HTMLSelectElement;
     const year = screen.getByLabelText("Born: year") as HTMLInputElement;
     const filing = screen.getByLabelText("Filing status") as HTMLSelectElement;
-    const income = screen.getByLabelText("Earned income") as HTMLInputElement;
+    const income = screen.getByLabelText("Earned income this year") as HTMLInputElement;
     const balance = screen.getByLabelText("Traditional IRA/401(k) balance") as HTMLInputElement;
     const retAge = screen.getByLabelText("Withdrawals begin at age") as HTMLInputElement;
 
@@ -333,6 +333,32 @@ describe("InputForm", () => {
     expect(growth.value).toBe("3");
   });
 
+  it("takes the limits its model declares", () => {
+    renderInputForm({ onSubmit });
+    fireEvent.click(screen.getByRole("button", { name: "Additional settings" }));
+
+    const horizon = screen.getByLabelText("Plan through age") as HTMLInputElement;
+    fireEvent.change(horizon, { target: { value: "120" } });
+    expect(horizon.value).toBe("120");
+    fireEvent.change(horizon, { target: { value: "121" } });
+    expect(horizon.value).toBe("120");
+
+    const inflation = screen.getByLabelText("Inflation") as HTMLInputElement;
+    fireEvent.change(inflation, { target: { value: "10" } });
+    expect(inflation.value).toBe("10");
+    fireEvent.change(inflation, { target: { value: "11" } });
+    expect(inflation.value).toBe("10");
+  });
+
+  it("asks for a plan that runs to the first age the model allows", () => {
+    renderInputForm({ onSubmit });
+    fireEvent.click(screen.getByRole("button", { name: "Additional settings" }));
+    // Any age can be typed, since 49 is also how 490 would start.
+    fireEvent.change(screen.getByLabelText("Plan through age"), { target: { value: "49" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run my scenario" }));
+    expect(screen.getByText("Planning horizon must be age 50 or later")).toBeInTheDocument();
+  });
+
   it("marks Tier-1 fields with an asterisk and omits it for optional fields", () => {
     renderInputForm({ onSubmit });
 
@@ -346,7 +372,7 @@ describe("InputForm", () => {
     // Tier 1 — personal data the user must supply
     expect(hasRequiredIndicator("Born")).toBe(true);
     expect(hasRequiredIndicator("Filing status")).toBe(true);
-    expect(hasRequiredIndicator("Earned income")).toBe(true);
+    expect(hasRequiredIndicator("Earned income this year")).toBe(true);
     expect(hasRequiredIndicator("Traditional IRA/401(k) balance")).toBe(true);
     expect(hasRequiredIndicator("Withdrawals begin at age")).toBe(true);
 
@@ -383,7 +409,7 @@ describe("InputForm", () => {
       target: { value: "single" },
     });
     fireEvent.click(screen.getByRole("button", { name: /run my scenario/i }));
-    expect(document.activeElement).toBe(screen.getByLabelText("Earned income"));
+    expect(document.activeElement).toBe(screen.getByLabelText("Earned income this year"));
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -395,7 +421,7 @@ describe("InputForm", () => {
     fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
       target: { value: "65" },
     });
-    fireEvent.change(screen.getByLabelText("Earned income"), {
+    fireEvent.change(screen.getByLabelText("Earned income this year"), {
       target: { value: "50000" },
     });
     fireEvent.change(screen.getByLabelText("Traditional IRA/401(k) balance"), {
@@ -422,7 +448,7 @@ describe("InputForm", () => {
     fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
       target: { value: "65" },
     });
-    fireEvent.change(screen.getByLabelText("Earned income"), {
+    fireEvent.change(screen.getByLabelText("Earned income this year"), {
       target: { value: "50000" },
     });
     fireEvent.change(screen.getByLabelText("Traditional IRA/401(k) balance"), {
@@ -454,7 +480,7 @@ describe("InputForm", () => {
     fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
       target: { value: "65" },
     });
-    fireEvent.change(screen.getByLabelText("Earned income"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Earned income this year"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Traditional IRA/401(k) balance"), {
       target: { value: "2600000" },
     });

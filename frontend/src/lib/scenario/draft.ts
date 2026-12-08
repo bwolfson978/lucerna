@@ -9,10 +9,14 @@
  * shared/fixtures/scenario-draft-cases.json keep the two in lockstep.
  */
 
-import type { ScenarioDraft as ServerScenarioDraft } from "@lucerna/ui";
+import {
+  NEW_SCENARIO_DRAFT,
+  SCENARIO_FIELDS,
+  type FieldDescription,
+  type ScenarioDraft as ServerScenarioDraft,
+} from "@lucerna/ui";
 import type { ConversionTaxSource, HealthcareInput, PlanYear, ScenarioInput } from "@/lib/types";
 import {
-  DEFAULT_PLANNING_HORIZON_AGE,
   generateTimeline,
   mergeTimeline,
   sourceLabel,
@@ -29,50 +33,18 @@ export interface ScenarioDraft extends Omit<ServerScenarioDraft, "income_sources
 
 export type DraftPatch = Partial<ScenarioDraft>;
 
-export const DEFAULT_INFLATION_PCT = 2.5;
+/** A new draft, and what a setting falls back to once it has been cleared. */
+const DEFAULTS = NEW_SCENARIO_DRAFT;
+export const EMPTY_DRAFT: ScenarioDraft = DEFAULTS;
 
-export const EMPTY_DRAFT: ScenarioDraft = {
-  birth_year: null,
-  birth_month: null,
-  spouse_birth_year: null,
-  spouse_birth_month: null,
-  age: null,
-  filing_status: null,
-  state: null,
-  retirement_state: null,
-  custom_state_rate_pct: null,
-  current_income: null,
-  current_income_end_age: null,
-  income_growth_rate_pct: 3,
-  traditional_balance: null,
-  roth_balance: null,
-  retirement_age: null,
-  retirement_spending: null,
-  conversion_tax_source: "savings",
-  planning_horizon_age: 90,
-  investment_return_pct: 7,
-  inflation_pct: DEFAULT_INFLATION_PCT,
-  include_aca: false,
-  household_size: 1,
-  monthly_slcsp_premium: 620,
-  employer_coverage_year: null,
-  income_sources: [],
-  timeline: [],
-};
+export type RequiredField = keyof typeof SCENARIO_FIELDS;
 
-export const REQUIRED_FIELDS = [
-  "birth_year",
-  "birth_month",
-  "filing_status",
-  "current_income",
-  "traditional_balance",
-  "retirement_age",
-] as const;
+/** When the plan needs a field: always, when filing jointly, or not at all. */
+const neededFor = (name: RequiredField) => (SCENARIO_FIELDS[name] as FieldDescription).needed;
+const SHOWN = Object.keys(SCENARIO_FIELDS) as RequiredField[];
 
-/** Also required when filing jointly. */
-export const SPOUSE_FIELDS = ["spouse_birth_year", "spouse_birth_month"] as const;
-
-export type RequiredField = (typeof REQUIRED_FIELDS)[number] | (typeof SPOUSE_FIELDS)[number];
+/** Required before the optimizer can run, in the order the server asks for them. */
+export const REQUIRED_FIELDS = SHOWN.filter((name) => neededFor(name) === "always");
 
 const TIMELINE_BASE_FIELDS = [
   "age",
@@ -153,10 +125,10 @@ export function projectedTimeline(draft: ScenarioDraft, startYear: number): Plan
     draft.income_growth_rate_pct ?? 0,
     startYear,
     {
-      planningHorizonAge: draft.planning_horizon_age ?? DEFAULT_PLANNING_HORIZON_AGE,
+      planningHorizonAge: draft.planning_horizon_age ?? DEFAULTS.planning_horizon_age,
       sources: draft.income_sources,
       baseEndAge: draft.current_income_end_age,
-      inflationPct: draft.inflation_pct ?? DEFAULT_INFLATION_PCT,
+      inflationPct: draft.inflation_pct ?? DEFAULTS.inflation_pct,
     }
   );
 }
@@ -183,15 +155,12 @@ export function applyDraftPatch(
 }
 
 export function missingFields(draft: ScenarioDraft): RequiredField[] {
-  const required: RequiredField[] =
-    draft.filing_status === "married_filing_jointly"
-      ? [...REQUIRED_FIELDS.slice(0, 2), ...SPOUSE_FIELDS, ...REQUIRED_FIELDS.slice(2)]
-      : [...REQUIRED_FIELDS];
-  return required.filter((name) => {
+  const joint = draft.filing_status === "married_filing_jointly";
+  return SHOWN.filter((name) => {
+    const needed = neededFor(name);
+    if (needed !== "always" && !(needed === "jointly" && joint)) return false;
     const value = draft[name];
-    if (value == null) return true;
-    if (name === "traditional_balance" && (value as number) <= 0) return true;
-    return false;
+    return value == null || (name === "traditional_balance" && (value as number) <= 0);
   });
 }
 
@@ -231,8 +200,8 @@ export function buildScenarioInput(draft: ScenarioDraft): ScenarioInput {
   if (missing.length > 0) throw new Error(`Scenario is not ready: missing ${missing.join(", ")}`);
   const healthcare: HealthcareInput | null = draft.include_aca
     ? {
-        household_size: draft.household_size ?? 1,
-        monthly_slcsp_premium: draft.monthly_slcsp_premium || 620,
+        household_size: draft.household_size ?? DEFAULTS.household_size,
+        monthly_slcsp_premium: draft.monthly_slcsp_premium || DEFAULTS.monthly_slcsp_premium,
         has_employer_coverage_after: draft.employer_coverage_year,
       }
     : null;
@@ -247,11 +216,11 @@ export function buildScenarioInput(draft: ScenarioDraft): ScenarioInput {
     traditional_ira_balance: draft.traditional_balance!,
     roth_ira_balance: draft.roth_balance ?? 0,
     drawdown_start_age: draft.retirement_age!,
-    planning_horizon_age: draft.planning_horizon_age ?? 90,
+    planning_horizon_age: draft.planning_horizon_age ?? DEFAULTS.planning_horizon_age,
     default_drawdown: draft.retirement_spending || null,
     conversion_tax_source: draft.conversion_tax_source,
-    annual_growth_rate: (draft.investment_return_pct ?? 7) / 100,
-    inflation_rate: (draft.inflation_pct ?? DEFAULT_INFLATION_PCT) / 100,
+    annual_growth_rate: (draft.investment_return_pct ?? DEFAULTS.investment_return_pct) / 100,
+    inflation_rate: (draft.inflation_pct ?? DEFAULTS.inflation_pct) / 100,
     healthcare,
     state: draft.state,
     retirement_state:

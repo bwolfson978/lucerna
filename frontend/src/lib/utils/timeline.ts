@@ -4,12 +4,17 @@
  */
 
 import type { PlanYear } from "@/lib/types";
-import { incomeSourceLabel, type IncomeKind, type IncomeSource } from "@lucerna/ui";
+import {
+  NEW_SCENARIO_DRAFT,
+  incomeSourceLabel,
+  type IncomeKind,
+  type IncomeSource,
+} from "@lucerna/ui";
 import { CURRENT_YEAR } from "@/lib/utils/constants";
 
 export type { IncomeKind, IncomeSource };
 
-export const DEFAULT_PLANNING_HORIZON_AGE = 90;
+export const DEFAULT_PLANNING_HORIZON_AGE = NEW_SCENARIO_DRAFT.planning_horizon_age;
 
 /** Display name, e.g. "Social Security (spouse)". */
 export const sourceLabel = incomeSourceLabel;

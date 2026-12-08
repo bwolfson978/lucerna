@@ -5,41 +5,16 @@ import { cn } from "./cn";
 import { formatCurrency } from "./format";
 import { incomeSourceAges, incomeSourceLabel, type IncomeSource } from "./income";
 import { FILING_STATUS_OPTIONS, STATE_OPTIONS, filingStatusLabel, stateName } from "./options";
-import type { FilingStatus } from "./schema.gen";
+import { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "./fields.gen";
+import type { FilingStatus, ScenarioDraft } from "./schema.gen";
 
 export type { FilingStatus };
 
 /** Scenario values as recorded: the `scenario` from `prepare_scenario` (backend
- * app/tools/core.py scenario_from_draft), or the web app's draft. */
-export interface ScenarioValues {
-  birth_year?: number | null;
-  /** 1 (January) to 12. */
-  birth_month?: number | null;
-  spouse_birth_year?: number | null;
-  spouse_birth_month?: number | null;
-  filing_status?: FilingStatus | null;
-  state?: string | null;
-  retirement_state?: string | null;
-  custom_state_rate_pct?: number | null;
-  current_income?: number | null;
-  /** Last age current income is earned. Unset: the year before retirement, or for life. */
-  current_income_end_age?: number | null;
+ * app/tools/core.py scenario_from_draft), or the web app's draft. Any may be left out. */
+export type ScenarioValues = Partial<Omit<ScenarioDraft, "income_sources" | "timeline">> & {
   income_sources?: IncomeSource[];
-  income_growth_rate_pct?: number | null;
-  traditional_balance?: number | null;
-  roth_balance?: number | null;
-  retirement_age?: number | null;
-  retirement_spending?: number | null;
-  /** What pays the tax on conversions. Unset means savings outside the accounts. */
-  conversion_tax_source?: "savings" | "accounts" | null;
-  planning_horizon_age?: number | null;
-  investment_return_pct?: number | null;
-  /** Yearly inflation, percent. Every amount is in today's dollars. */
-  inflation_pct?: number | null;
-  include_aca?: boolean;
-  household_size?: number | null;
-  monthly_slcsp_premium?: number | null;
-}
+};
 
 export interface ScenarioSummaryData {
   scenario: ScenarioValues;
@@ -56,12 +31,32 @@ type NumericKey = {
   [K in keyof ScenarioValues]-?: NonNullable<ScenarioValues[K]> extends number ? K : never;
 }[keyof ScenarioValues];
 
+/** The scenario fields each row shows. A change to any of them is a change to that row. */
+export const ROW_FIELDS = {
+  born: ["birth_year", "birth_month"],
+  filing: ["filing_status"],
+  "spouse-born": ["spouse_birth_year", "spouse_birth_month"],
+  income: ["current_income", "current_income_end_age"],
+  growth: ["income_growth_rate_pct"],
+  sources: ["income_sources"],
+  traditional: ["traditional_balance"],
+  roth: ["roth_balance"],
+  retirement: ["retirement_age"],
+  spending: ["retirement_spending"],
+  "tax-source": ["conversion_tax_source"],
+  state: ["state", "retirement_state", "custom_state_rate_pct"],
+  aca: ["include_aca", "household_size", "monthly_slcsp_premium"],
+  horizon: ["planning_horizon_age"],
+  return: ["investment_return_pct"],
+  inflation: ["inflation_pct"],
+} as const satisfies Record<string, readonly (keyof ScenarioValues)[]>;
+
 interface Row {
   key: string;
   label: string;
   value: string;
   /** Scenario fields the row shows, for highlighting values that just changed. */
-  fields: (keyof ScenarioValues)[];
+  fields: readonly (keyof ScenarioValues)[];
   /** No value yet for a required field. */
   unset?: boolean;
   /** Numeric field the row edits inline. */
@@ -77,17 +72,27 @@ interface Row {
 /** Rows that hold defaults most people keep; they sit behind one "Assumptions" line. */
 const ASSUMPTION_KEYS = new Set(["growth", "horizon", "return", "inflation"]);
 
-/** Labels for the fields `prepare_scenario` reports as missing. */
-export const FIELD_LABELS: Record<string, string> = {
-  birth_year: "Year you were born",
-  birth_month: "Month you were born",
-  spouse_birth_year: "Year your spouse was born",
-  spouse_birth_month: "Month your spouse was born",
-  filing_status: "Filing status",
-  current_income: "Earned income this year",
-  traditional_balance: "Traditional IRA/401(k) balance",
-  retirement_age: "Age withdrawals begin",
-};
+/** What a setting falls back to once it has been cleared: its value in a new draft. */
+const DEFAULTS = NEW_SCENARIO_DRAFT;
+
+/** A field the plan still needs, as it reads in a sentence ("year you were born"). */
+export function fieldPhrase(name: string): string {
+  const fields: Record<string, FieldDescription> = SCENARIO_FIELDS;
+  return fields[name]?.phrase ?? name;
+}
+
+/** A row named as the form names its first field. */
+function row(
+  key: Exclude<keyof typeof ROW_FIELDS, "sources">,
+  rest: Omit<Row, "key" | "label" | "fields">
+): Row {
+  return {
+    key,
+    label: SCENARIO_FIELDS[ROW_FIELDS[key][0]].label,
+    fields: ROW_FIELDS[key],
+    ...rest,
+  };
+}
 
 const MONTHS = [
   "January",
@@ -116,40 +121,30 @@ const taxSourceLabel = (source: ScenarioValues["conversion_tax_source"]) =>
 
 function buildRows(s: ScenarioValues): Row[] {
   const notSet = "Not set";
-  const household = s.household_size ?? 1;
+  const household = s.household_size ?? DEFAULTS.household_size;
+  const premium = s.monthly_slcsp_premium ?? DEFAULTS.monthly_slcsp_premium;
   const joint = s.filing_status === "married_filing_jointly";
   return [
-    {
-      key: "born",
-      label: "Born",
+    row("born", {
       value: formatBorn(s.birth_year, s.birth_month) ?? notSet,
       unset: s.birth_year == null || s.birth_month == null,
-      fields: ["birth_year", "birth_month"],
       formOnly: true,
-    },
-    {
-      key: "filing",
-      label: "Filing status",
+    }),
+    row("filing", {
       value: filingStatusLabel(s.filing_status) ?? notSet,
       unset: s.filing_status == null,
-      fields: ["filing_status"],
       editFiling: true,
-    },
+    }),
     ...(joint
       ? [
-          {
-            key: "spouse-born",
-            label: "Spouse born",
+          row("spouse-born", {
             value: formatBorn(s.spouse_birth_year, s.spouse_birth_month) ?? notSet,
             unset: s.spouse_birth_year == null || s.spouse_birth_month == null,
-            fields: ["spouse_birth_year", "spouse_birth_month"],
             formOnly: true,
-          } satisfies Row,
+          }),
         ]
       : []),
-    {
-      key: "income",
-      label: "Earned income this year",
+    row("income", {
       value:
         s.current_income == null
           ? notSet
@@ -157,104 +152,64 @@ function buildRows(s: ScenarioValues): Row[] {
             ? `${formatCurrency(s.current_income)} until ${s.current_income_end_age}`
             : formatCurrency(s.current_income),
       unset: s.current_income == null,
-      fields: ["current_income", "current_income_end_age"],
       edit: "current_income",
-    },
-    {
-      key: "growth",
-      label: "Income growth",
+    }),
+    row("growth", {
       value: `${s.income_growth_rate_pct ?? 0}% a year`,
-      fields: ["income_growth_rate_pct"],
       edit: "income_growth_rate_pct",
-    },
+    }),
     ...(s.income_sources ?? []).map(
       (src, i): Row => ({
         key: `source-${i}`,
         label: incomeSourceLabel(src),
         value: `${formatCurrency(src.amount)} a year ${incomeSourceAges(src)}`,
-        fields: ["income_sources"],
+        fields: ROW_FIELDS.sources,
         formOnly: true,
       })
     ),
-    {
-      key: "traditional",
-      label: "Traditional IRA/401(k)",
+    row("traditional", {
       value: s.traditional_balance != null ? formatCurrency(s.traditional_balance) : notSet,
       unset: s.traditional_balance == null,
-      fields: ["traditional_balance"],
       edit: "traditional_balance",
-    },
-    {
-      key: "roth",
-      label: "Roth IRA/401(k)",
-      value: formatCurrency(s.roth_balance ?? 0),
-      fields: ["roth_balance"],
-      edit: "roth_balance",
-    },
-    {
-      key: "retirement",
-      label: "Withdrawals begin at age",
+    }),
+    row("roth", { value: formatCurrency(s.roth_balance ?? 0), edit: "roth_balance" }),
+    row("retirement", {
       value: s.retirement_age != null ? String(s.retirement_age) : notSet,
       unset: s.retirement_age == null,
-      fields: ["retirement_age"],
       edit: "retirement_age",
-    },
-    {
-      key: "spending",
-      label: "Household spending in retirement",
+    }),
+    row("spending", {
       value: s.retirement_spending ? `${formatCurrency(s.retirement_spending)} a year` : "4% rule",
-      fields: ["retirement_spending"],
       edit: "retirement_spending",
-    },
-    {
-      key: "tax-source",
-      label: "Conversion tax paid from",
-      value: taxSourceLabel(s.conversion_tax_source),
-      fields: ["conversion_tax_source"],
-      formOnly: true,
-    },
-    {
-      key: "state",
-      label: "State",
+    }),
+    row("tax-source", { value: taxSourceLabel(s.conversion_tax_source), formOnly: true }),
+    row("state", {
       value:
         s.retirement_state && s.retirement_state !== s.state
           ? `${stateName(s.state)}, then ${stateName(s.retirement_state)}`
           : stateName(s.state),
-      fields: ["state", "retirement_state", "custom_state_rate_pct"],
       editState: true,
-    },
+    }),
     ...(s.include_aca
       ? [
-          {
-            key: "aca",
-            label: "ACA marketplace",
-            value: `${household} ${household === 1 ? "person" : "people"}, ${formatCurrency(s.monthly_slcsp_premium ?? 620)}/mo benchmark`,
-            fields: ["include_aca", "household_size", "monthly_slcsp_premium"],
+          row("aca", {
+            value: `${household} ${household === 1 ? "person" : "people"}, ${formatCurrency(premium)}/mo benchmark`,
             formOnly: true,
-          } satisfies Row,
+          }),
         ]
       : []),
-    {
-      key: "horizon",
-      label: "Plan through age",
-      value: String(s.planning_horizon_age ?? 90),
-      fields: ["planning_horizon_age"],
+    row("horizon", {
+      value: String(s.planning_horizon_age ?? DEFAULTS.planning_horizon_age),
       edit: "planning_horizon_age",
-    },
-    {
-      key: "return",
-      label: "Investment return",
-      value: `${s.investment_return_pct ?? 7}%`,
-      fields: ["investment_return_pct"],
+    }),
+    row("return", {
+      value: `${s.investment_return_pct ?? DEFAULTS.investment_return_pct}%`,
       edit: "investment_return_pct",
-    },
-    {
-      key: "inflation",
-      label: "Inflation",
-      value: `${s.inflation_pct ?? 2.5}% a year`,
-      fields: ["inflation_pct"],
+    }),
+    row("inflation", {
+      value: `${s.inflation_pct ?? DEFAULTS.inflation_pct}% a year`,
       edit: "inflation_pct",
-    },
+    }),
   ];
 }
 
@@ -385,7 +340,7 @@ export function ScenarioSummary({
             >
               <span className="text-body-sm text-text-secondary">Assumptions</span>
               <span className="font-data text-text-primary sm:text-body-sm flex items-center gap-2 text-right text-[13px]">
-                {`${s.income_growth_rate_pct ?? 0}% growth · ${s.investment_return_pct ?? 7}% return · age ${s.planning_horizon_age ?? 90}`}
+                {`${s.income_growth_rate_pct ?? 0}% growth · ${s.investment_return_pct ?? DEFAULTS.investment_return_pct}% return · age ${s.planning_horizon_age ?? DEFAULTS.planning_horizon_age}`}
                 <Chevron open={showAssumptions} />
               </span>
             </button>
@@ -431,7 +386,7 @@ export function ScenarioSummary({
               className={cn("border-border text-body-sm text-text-secondary border-t py-3", gutter)}
               data-ui="scenario-missing"
             >
-              Still needed: {missing.map((m) => (FIELD_LABELS[m] ?? m).toLowerCase()).join(", ")}.
+              Still needed: {missing.map(fieldPhrase).join(", ")}.
             </div>
           )}
           {onRun && (

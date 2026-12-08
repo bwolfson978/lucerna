@@ -64,13 +64,16 @@ export {
   type TaxBreakdown,
 } from "./ScenarioCompareCard";
 export {
-  FIELD_LABELS,
+  ROW_FIELDS,
   ScenarioSummary,
+  fieldPhrase,
   isScenarioSummaryData,
   type FilingStatus,
   type ScenarioSummaryData,
   type ScenarioValues,
 } from "./ScenarioSummary";
+// How each scenario field is shown and a new draft, generated from the backend's models.
+export { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "./fields.gen";
 // Types generated from the backend's models (shared/schema/lucerna.schema.json).
 export type {
   AcaSubsidyDetail,
