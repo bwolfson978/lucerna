@@ -9,10 +9,13 @@
 # change to it is a change to what agents here may do, not only to what they read.
 # Tests still run on those PRs; the PR is assigned and says why it was held.
 #
-# PRs opened with GITHUB_TOKEN don't fire `pull_request`, so Tests would never run on
-# them. This job starts Tests on the PR's branch itself (workflow_dispatch is the one
-# event GITHUB_TOKEN may trigger) and waits for the result. A merge made with
-# GITHUB_TOKEN doesn't fire `push` either, which is fine: the folder is not deployed.
+# On a PR opened with GITHUB_TOKEN, GitHub creates the usual `pull_request` run of
+# Tests but holds it ("action_required") until a person clicks Approve, which is the
+# step this job exists to remove. So the job starts Tests on the PR's branch itself
+# with workflow_dispatch, which GITHUB_TOKEN may trigger without approval, and waits
+# for that run. The held run stays on the PR, never starts, and can be ignored. A
+# merge made with GITHUB_TOKEN doesn't fire `push`, which is fine: the folder is not
+# deployed.
 #
 # Needs the repo setting Settings > Actions > General > Workflow permissions >
 # "Allow GitHub Actions to create and approve pull requests". With it off the copy
