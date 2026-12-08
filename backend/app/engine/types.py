@@ -1,8 +1,15 @@
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.engine.inflation import fixed_dollar_scale, real_rate
+
+
+class WrittenWhole(BaseModel):
+    """A model the server writes with every field in it. Its JSON Schema, and so the
+    generated TypeScript, lists a field with a default as always present."""
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
 class FilingStatus(StrEnum):
@@ -246,7 +253,7 @@ class BracketFillResult(BaseModel):
     tax_in_bracket: float
 
 
-class ScenarioComparison(BaseModel):
+class ScenarioComparison(WrittenWhole):
     """A single scenario for comparison (no conversion, optimal, full, etc.)."""
 
     label: str
@@ -295,7 +302,7 @@ class IrmaaProjection(BaseModel):
     peak_irmaa_amount: float
 
 
-class ReasoningTrace(BaseModel):
+class ReasoningTrace(WrittenWhole):
     """Structured explanation of WHY the optimal amount is what it is.
     This feeds the AI explanation layer."""
 
@@ -354,7 +361,7 @@ class NPVCurvePoint(BaseModel):
     npv: float
 
 
-class ConversionCurvePoint(BaseModel):
+class ConversionCurvePoint(WrittenWhole):
     """Pre-computed optimizer result at a specific total conversion cap.
     Powers the interactive slider on the frontend."""
 
@@ -367,7 +374,7 @@ class ConversionCurvePoint(BaseModel):
     yearly_rmd_amounts: list[float] = Field(default_factory=list)
 
 
-class OptimizationResult(BaseModel):
+class OptimizationResult(WrittenWhole):
     """Complete output from the multi-year optimizer."""
 
     # The answer: conversion amount per year
