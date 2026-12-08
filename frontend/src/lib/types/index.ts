@@ -29,6 +29,9 @@ export interface HealthcareInput {
   has_employer_coverage_after?: number | null;
 }
 
+/** What pays the tax on conversions: savings outside the retirement accounts, or the accounts. */
+export type ConversionTaxSource = "savings" | "accounts";
+
 export interface ScenarioInput {
   /** Age the user turns in the plan's first year. */
   age: number;
@@ -42,6 +45,8 @@ export interface ScenarioInput {
   roth_ira_balance?: number;
   drawdown_start_age?: number; // was retirement_age
   default_drawdown?: number | null; // was annual_retirement_spending
+  /** Omitted means savings. */
+  conversion_tax_source?: ConversionTaxSource;
   planning_horizon_age?: number; // was years_in_retirement (now absolute age)
   annual_growth_rate?: number;
   /** Yearly inflation; every amount is in today's dollars. Omitted means none. */

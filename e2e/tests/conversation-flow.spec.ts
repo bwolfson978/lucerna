@@ -62,7 +62,7 @@ test.describe('Conversation flow', () => {
     // The full details hold what the conversation captured.
     await openDetails(page)
     await expect(page.getByLabel('Born: year', { exact: true })).toHaveValue('1974')
-    await expect(page.getByLabel('Retirement age', { exact: true })).toHaveValue('58')
+    await expect(page.getByLabel('Withdrawals begin at age', { exact: true })).toHaveValue('58')
 
     // No horizontal scroll at phone widths.
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth)

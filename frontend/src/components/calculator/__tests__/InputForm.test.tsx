@@ -152,7 +152,7 @@ describe("InputForm", () => {
     fireEvent.change(screen.getByLabelText("Traditional IRA/401(k) balance"), {
       target: { value: "500000" },
     });
-    fireEvent.change(screen.getByLabelText("Retirement age"), {
+    fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
       target: { value: "65" },
     });
   }
@@ -228,6 +228,32 @@ describe("InputForm", () => {
     expect(input.timeline[0].gross_income).toBe(100000);
   });
 
+  it("pays conversion tax from savings unless the switch is turned off", () => {
+    renderInputForm({ onSubmit });
+    fillBasicInputs();
+    const toggle = screen.getByRole("switch", { name: "Pay conversion tax from savings" });
+    expect(toggle).toBeChecked();
+    expect(screen.getByText(/everything you convert stays invested/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /run my scenario/i }));
+    expect(onSubmit.mock.calls[0][0].conversion_tax_source).toBe("savings");
+
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/The tax comes out of your retirement accounts/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /run my scenario/i }));
+    expect(onSubmit.mock.calls[1][0].conversion_tax_source).toBe("accounts");
+  });
+
+  it("says what the age withdrawals begin means", () => {
+    renderInputForm({ onSubmit });
+    expect(
+      screen.getByText(
+        "When your retirement accounts start paying for your spending. Until then, income and other savings cover it."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("submits with custom notes in timeline", () => {
     renderInputForm({ onSubmit });
     fillBasicInputs();
@@ -274,7 +300,7 @@ describe("InputForm", () => {
     expect(screen.getByText("Select your filing status")).toBeInTheDocument();
     expect(screen.getByText("Enter your earned income, or 0")).toBeInTheDocument();
     expect(screen.getByText("Enter your traditional IRA/401(k) balance")).toBeInTheDocument();
-    expect(screen.getByText("Enter your retirement age")).toBeInTheDocument();
+    expect(screen.getByText("Enter the age withdrawals begin")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -286,7 +312,7 @@ describe("InputForm", () => {
     const filing = screen.getByLabelText("Filing status") as HTMLSelectElement;
     const income = screen.getByLabelText("Earned income") as HTMLInputElement;
     const balance = screen.getByLabelText("Traditional IRA/401(k) balance") as HTMLInputElement;
-    const retAge = screen.getByLabelText("Retirement age") as HTMLInputElement;
+    const retAge = screen.getByLabelText("Withdrawals begin at age") as HTMLInputElement;
 
     expect(month.value).toBe("");
     expect(year.value).toBe("");
@@ -322,7 +348,7 @@ describe("InputForm", () => {
     expect(hasRequiredIndicator("Filing status")).toBe(true);
     expect(hasRequiredIndicator("Earned income")).toBe(true);
     expect(hasRequiredIndicator("Traditional IRA/401(k) balance")).toBe(true);
-    expect(hasRequiredIndicator("Retirement age")).toBe(true);
+    expect(hasRequiredIndicator("Withdrawals begin at age")).toBe(true);
 
     // Tier 3 — optional
     expect(hasRequiredIndicator("Roth IRA/401(k) balance")).toBe(false);
@@ -366,7 +392,7 @@ describe("InputForm", () => {
     renderInputForm({ onSubmit });
 
     fillBorn(65);
-    fireEvent.change(screen.getByLabelText("Retirement age"), {
+    fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
       target: { value: "65" },
     });
     fireEvent.change(screen.getByLabelText("Earned income"), {
@@ -393,7 +419,7 @@ describe("InputForm", () => {
     fireEvent.change(screen.getByLabelText("Filing status"), {
       target: { value: "single" },
     });
-    fireEvent.change(screen.getByLabelText("Retirement age"), {
+    fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
       target: { value: "65" },
     });
     fireEvent.change(screen.getByLabelText("Earned income"), {
@@ -425,7 +451,9 @@ describe("InputForm", () => {
       target: { value: "married_filing_jointly" },
     });
     fillBorn(64, "Spouse born");
-    fireEvent.change(screen.getByLabelText("Retirement age"), { target: { value: "65" } });
+    fireEvent.change(screen.getByLabelText("Withdrawals begin at age"), {
+      target: { value: "65" },
+    });
     fireEvent.change(screen.getByLabelText("Earned income"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Traditional IRA/401(k) balance"), {
       target: { value: "2600000" },

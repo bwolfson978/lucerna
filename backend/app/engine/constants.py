@@ -18,6 +18,7 @@ __all__ = [
     "BRACKET_FULL_THRESHOLD",
     "IRMAA_NEAR_THRESHOLD",
     "round_to_resolution",
+    "OUTSIDE_TAX_DRAG",
 ]
 
 # Conversion rounding — all final conversion amounts are rounded to this
@@ -27,6 +28,12 @@ ROUNDING_RESOLUTION = 100  # dollars
 # Default retirement spending as a fraction of total retirement balance
 # (the "4% rule").
 RETIREMENT_SPENDING_RATE = 0.04
+
+# Yearly return lost to tax on money invested outside the retirement accounts: about
+# 2% of the balance paid out a year as dividends and interest, taxed at about 20%.
+# Money in the accounts grows without it, which is what paying a conversion's tax
+# from savings buys (see ``formal/lean/Lucerna/TaxPayment.lean``).
+OUTSIDE_TAX_DRAG = 0.004
 
 # Display cap for the infinite top tax bracket in visualizations.
 # Used in bracket fill analysis and chart rendering.

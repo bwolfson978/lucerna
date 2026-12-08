@@ -72,6 +72,18 @@ export const RetiredNoWorkIncome: Story = {
   },
 };
 
+/** The scenario has the retirement accounts pay the tax on conversions (savings is the default). */
+export const TaxPaidFromAccounts: Story = {
+  args: {
+    data: {
+      ...recordedScenario,
+      scenario: { ...recordedScenario.scenario, conversion_tax_source: "accounts" },
+    },
+    onEdit: fn(),
+    onOpenForm: fn(),
+  },
+};
+
 export const StillNeedsInputs: Story = {
   args: { missing: ["age", "retirement_age"] },
 };

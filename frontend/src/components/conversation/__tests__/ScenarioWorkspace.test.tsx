@@ -199,7 +199,7 @@ describe("ScenarioWorkspace (calculator)", () => {
 
     // Edit a value in the panel: the shared draft changes and its "New" mark goes.
     fireEvent.click(within(panel()).getByRole("button", { name: "60" }));
-    const input = within(panel()).getByLabelText("Start drawing at age");
+    const input = within(panel()).getByLabelText("Withdrawals begin at age");
     fireEvent.change(input, { target: { value: "62" } });
     fireEvent.blur(input);
     expect(within(panel()).getByRole("button", { name: "62" })).toBeInTheDocument();
@@ -217,7 +217,7 @@ describe("ScenarioWorkspace (calculator)", () => {
     expect(within(panel()).queryByText("New")).not.toBeInTheDocument();
 
     fireEvent.click(within(panel()).getByRole("button", { name: "62" }));
-    const again = within(panel()).getByLabelText("Start drawing at age");
+    const again = within(panel()).getByLabelText("Withdrawals begin at age");
     fireEvent.change(again, { target: { value: "63" } });
     fireEvent.blur(again);
     expect(within(panel()).getByText("Changes not run yet")).toBeInTheDocument();

@@ -8,18 +8,24 @@ they cannot disagree about where a dollar went. The rule (see
    withdrawals are sized so that after the year's whole tax bill and any early
    withdrawal penalty the household has exactly its budget. The budget is fixed
    for the plan, so it is the same with or without conversions.
-2. **Every tax bill is paid by something.** In those years it comes out of the
-   accounts: penalty-free Roth money before 59½, then traditional, then Roth. In a
-   working year the household lives on its income, and the conversion's tax comes
-   out of that income.
-3. **Money outside the accounts grows like money inside them.** Tax paid from
-   income, required withdrawals beyond the budget, ACA premium credits and Medicare
-   surcharges are carried at the investment return. There is no second rate.
+2. **Every tax bill is paid by something.** Tax on the household's income and on
+   the withdrawals that fund its spending comes out of where that money came from:
+   income in a working year, the accounts in a year they fund spending
+   (penalty-free Roth money before 59½, then traditional, then Roth). The tax a
+   conversion adds is paid by what the scenario names
+   (``ScenarioInput.conversion_tax_source``): savings outside the accounts, so the
+   whole conversion stays invested, or a larger withdrawal from the accounts.
+3. **Money outside the accounts grows a little slower than money inside them.**
+   Tax paid from savings, required withdrawals beyond the budget, ACA premium
+   credits and Medicare surcharges are carried at the investment return less the
+   yearly tax on returns outside a retirement account (``OUTSIDE_TAX_DRAG``).
 
 A plan's value is what the accounts provide after tax over the plan, plus what is
 left at the end (traditional money at the final year's marginal rate), each brought
 back to today at the investment return. Because both sides of every comparison
 spend the same budget, a difference in value is a difference in after-tax wealth.
+The engine does not know how much the household has saved outside the accounts: it
+reports what a plan takes from savings and leaves the household to judge it.
 
 A plan year is a timeline year, a year of growth between the timeline and the
 start of withdrawals, or a year after the timeline (no other income, no
@@ -33,7 +39,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from app.engine.aca import aca_coverage_years, calculate_aca_subsidy
-from app.engine.constants import RETIREMENT_SPENDING_RATE
+from app.engine.constants import OUTSIDE_TAX_DRAG, RETIREMENT_SPENDING_RATE
 from app.engine.early_withdrawal import (
     CONVERSION_SEASONING_YEARS,
     EARLY_WITHDRAWAL_PENALTY,
@@ -42,7 +48,7 @@ from app.engine.early_withdrawal import (
 from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, calculate_irmaa
 from app.engine.retirement import post_timeline_start, post_timeline_tax, resolve_states
 from app.engine.rmd import calculate_rmd, rmd_start_age
-from app.engine.types import ScenarioInput
+from app.engine.types import ConversionTaxSource, ScenarioInput
 from app.engine.year_tax import YearTax, year_taxes
 
 # Step used to measure a marginal rate: tax on the next $1,000 of income
@@ -80,6 +86,15 @@ class YearRule:
     # when nothing is converted (see ``Walk.value``)
     tax_on_income: float = 0.0
     from_accounts: float = 0.0
+    # Whether the tax a conversion adds is paid from savings outside the accounts
+    # (otherwise the accounts pay it with a larger withdrawal)
+    tax_from_savings: bool = True
+
+    @property
+    def spending(self) -> float:
+        """After-tax spending the year has to end with: the budget, or in a working
+        year what income leaves after its own tax."""
+        return self.income - self.tax_on_income if self.budget is None else self.budget
 
 
 @dataclass(frozen=True)
@@ -99,13 +114,15 @@ class YearFlow:
     # Income the year is taxed on: income, RMD, conversion and traditional withdrawal
     taxed_income: float = 0.0
     tax: float = 0.0
+    # The part of the conversion's tax that savings outside the accounts paid
+    conversion_tax_from_savings: float = 0.0
     penalty: float = 0.0
     subsidy: float = 0.0
     # Medicare surcharge this year's income sets, paid two years on
     irmaa: float = 0.0
-    # Cash that ends the year outside the accounts: tax paid from income (negative),
-    # required withdrawals beyond the budget, or spending the accounts could not
-    # cover (negative)
+    # Cash that ends the year outside the accounts: conversion tax paid from savings
+    # (negative), income and required withdrawals beyond the budget, or spending the
+    # accounts could not cover (negative)
     outside: float = 0.0
     shortfall: float = 0.0
     trad_end: float = 0.0
@@ -222,34 +239,40 @@ class Plan:
 
         rmd = min(calculate_rmd(trad, rule.age), trad) if rule.rmd_age else 0.0
         conversion = min(max(0.0, conversion), trad - rmd) if rule.in_timeline else 0.0
-        base = rule.income + rmd + conversion
+        # What the withdrawals are sized on. When savings pay the conversion's tax,
+        # the accounts owe only the spending and the tax without the conversion.
+        base = rule.income + rmd + (0.0 if rule.tax_from_savings else conversion)
         tax_base = rule.tax.total(base)
 
         roth_free = trad_draw = roth_draw = shortfall = 0.0
         tax = tax_base
-        if rule.budget is None:
-            # Working year: income covers spending and its own tax. The conversion's
-            # tax comes out of income, and an RMD is saved.
-            outside = rmd - (tax_base - rule.tax_on_income)
+        need = rule.spending + tax_base - rule.income - rmd
+        if need <= _CENT:
+            # Income and the RMD cover the year: what is left over is saved
+            outside = -need
         else:
-            need = rule.budget + tax_base - rule.income - rmd
-            if need <= 0:
-                outside = -need
-            else:
-                keep = 1 - rule.penalty_rate
-                if rule.penalty_rate > 0:
-                    roth_free = max(0.0, min(need, basis, roth))
-                    basis -= roth_free
-                    need -= roth_free
-                trad_draw, tax = self._draw_for(rule, base, tax_base, need, trad - rmd - conversion)
-                need -= keep * trad_draw - (tax - tax_base)
-                if need > _CENT:
-                    roth_draw = min(need / keep, max(0.0, roth + conversion - roth_free))
-                    need -= keep * roth_draw
-                shortfall = need if need > _CENT else 0.0
-                outside = -shortfall
+            keep = 1 - rule.penalty_rate
+            if rule.penalty_rate > 0:
+                roth_free = max(0.0, min(need, basis, roth))
+                basis -= roth_free
+                need -= roth_free
+            trad_draw, tax = self._draw_for(rule, base, tax_base, need, trad - rmd - conversion)
+            need -= keep * trad_draw - (tax - tax_base)
+            if need > _CENT:
+                roth_draw = min(need / keep, max(0.0, roth + conversion - roth_free))
+                need -= keep * roth_draw
+            shortfall = need if need > _CENT else 0.0
+            outside = -shortfall
 
-        taxed_income = base + trad_draw
+        taxed_income = rule.income + rmd + conversion + trad_draw
+        from_savings = 0.0
+        if rule.tax_from_savings and conversion > 0:
+            # The conversion is the top slice of the year's income, and its tax is
+            # paid from outside the accounts
+            from_savings = float(rule.tax.total(taxed_income)) - tax
+            tax += from_savings
+            outside -= from_savings
+
         subsidy = 0.0
         hc = self.scenario.healthcare
         if rule.aca and hc is not None:
@@ -276,6 +299,7 @@ class Plan:
             roth_draw=roth_draw,
             taxed_income=taxed_income,
             tax=tax,
+            conversion_tax_from_savings=from_savings,
             penalty=rule.penalty_rate * (trad_draw + roth_draw),
             subsidy=subsidy,
             irmaa=irmaa,
@@ -310,14 +334,33 @@ class Plan:
         """Today's value of a dollar ``years`` from now: what would grow into it."""
         return (1 + self.growth) ** (-years)
 
+    def outside_discount(self, years: float) -> float:
+        """Today's value of a dollar that is outside the accounts ``years`` from now.
+        Until the end of the plan it grows at the investment return less the yearly
+        tax on its returns, so it is worth a little less than a dollar in an account
+        (and paying a tax bill with it costs a little less)."""
+        end = len(self.years)
+        return (1 + self.growth - OUTSIDE_TAX_DRAG) ** (end - years) * self.discount(end)
+
+    def cash_value(self, rule: YearRule, outside, shortfall, subsidy, irmaa):
+        """Today's value of a year's cash: what the accounts provide after tax when
+        nothing is converted, cash outside them, the premium credit and the Medicare
+        surcharge (paid two years on). Spending the accounts could not cover counts
+        in full, so running short never looks cheaper than it is."""
+        t = rule.index
+        return (
+            (rule.from_accounts - shortfall) * self.discount(t)
+            + (outside + shortfall + subsidy) * self.outside_discount(t)
+            - irmaa * self.outside_discount(t + IRMAA_LOOKBACK_YEARS)
+        )
+
     def value_of(self, flows: list[YearFlow]) -> float:
         """Today's value of the plan (see the module docstring)."""
         total = 0.0
         for flow in flows:
-            rule = flow.rule
-            total += (rule.from_accounts + flow.outside + flow.subsidy) * self.discount(rule.index)
-            if flow.irmaa:
-                total -= flow.irmaa * self.discount(rule.index + IRMAA_LOOKBACK_YEARS)
+            total += self.cash_value(
+                flow.rule, flow.outside, flow.shortfall, flow.subsidy, flow.irmaa
+            )
         last = flows[-1]
         left = last.trad_end * (1 - self.terminal_rate) + last.roth_end
         return total + left * self.discount(len(flows))
@@ -366,6 +409,7 @@ def _build(scenario: ScenarioInput) -> Plan:
     owner_rmd_start = rmd_start_age(scenario.age, scenario.timeline[0].year)
     aca_years = aca_coverage_years(scenario)
     taxes = year_taxes(scenario)
+    from_savings = scenario.conversion_tax_source == ConversionTaxSource.SAVINGS
     first_year = scenario.timeline[0].year
 
     # Without a spending figure, the 4% rule on the balance projected to the start
@@ -406,6 +450,7 @@ def _build(scenario: ScenarioInput) -> Plan:
                 in_timeline=True,
                 tax_on_income=tax_on_income,
                 from_accounts=0.0 if budget is None else budget - (income - tax_on_income),
+                tax_from_savings=from_savings,
             )
         )
 

@@ -60,7 +60,7 @@ describe("scenarioStatus", () => {
   it("names what's still needed, then whether the last run is current", () => {
     expect(scenarioStatus(EMPTY_DRAFT, null).text).toBe("Add your details");
     expect(scenarioStatus({ ...READY, retirement_age: null }, null).text).toBe(
-      "Still needed: age you start drawing"
+      "Still needed: age withdrawals begin"
     );
     expect(scenarioStatus(READY, null)).toEqual({ tone: "ready", text: "Ready to run" });
     expect(scenarioStatus(READY, draftKey(READY))).toEqual({ tone: "done", text: "Up to date" });

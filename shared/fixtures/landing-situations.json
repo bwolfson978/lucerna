@@ -1,60 +1,57 @@
 {
   "early-retirement": {
     "start_age": 55,
-    "estimated_lifetime_tax_savings": 49560,
-    "after_tax_wealth_without": 1009867,
-    "after_tax_wealth_with": 1059427,
-    "total_converted": 589400,
+    "estimated_lifetime_tax_savings": 59680,
+    "after_tax_wealth_without": 1006564,
+    "after_tax_wealth_with": 1066244,
+    "total_converted": 600400,
     "average_tax_rate": 0.103,
     "conversions_by_year": [
-      96100,
+      102100,
       103000,
       103000,
-      57500,
+      63400,
       27000,
       27000,
       27000,
       27000,
       27000,
       27000,
-      33900,
+      33000,
       33900
     ]
   },
   "before-social-security": {
     "start_age": 63,
-    "estimated_lifetime_tax_savings": 50641,
-    "after_tax_wealth_without": 1245599,
-    "after_tax_wealth_with": 1296240,
-    "total_converted": 595000,
-    "average_tax_rate": 0.103,
+    "estimated_lifetime_tax_savings": 58923,
+    "after_tax_wealth_without": 1242780,
+    "after_tax_wealth_with": 1301702,
+    "total_converted": 556900,
+    "average_tax_rate": 0.101,
     "conversions_by_year": [
-      43800,
-      61200,
-      70000,
-      78800,
-      87500,
-      70000,
-      61200,
-      17500,
-      61200,
-      43800
+      111900,
+      113000,
+      115200,
+      113000,
+      87000,
+      14600,
+      2200
     ]
   },
   "part-time": {
     "start_age": 58,
-    "estimated_lifetime_tax_savings": 34713,
-    "after_tax_wealth_without": 872461,
-    "after_tax_wealth_with": 907174,
-    "total_converted": 502700,
+    "estimated_lifetime_tax_savings": 43672,
+    "after_tax_wealth_without": 869313,
+    "after_tax_wealth_with": 912985,
+    "total_converted": 508900,
     "average_tax_rate": 0.109,
     "conversions_by_year": [
-      72600,
+      80000,
+      77100,
       83000,
       83000,
       83000,
-      81300,
-      7000,
+      10000,
       7000,
       42900,
       42900
@@ -62,14 +59,14 @@
   },
   "career-break": {
     "start_age": 44,
-    "estimated_lifetime_tax_savings": 1449,
-    "after_tax_wealth_without": 334834,
-    "after_tax_wealth_with": 336283,
-    "total_converted": 33300,
-    "average_tax_rate": 0.076,
+    "estimated_lifetime_tax_savings": 3201,
+    "after_tax_wealth_without": 334711,
+    "after_tax_wealth_with": 337912,
+    "total_converted": 92300,
+    "average_tax_rate": 0.104,
     "conversions_by_year": [
-      16500,
-      16800
+      53500,
+      38800
     ]
   }
 }

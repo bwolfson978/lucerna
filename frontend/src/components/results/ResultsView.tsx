@@ -59,7 +59,7 @@ export function ResultsView({ result }: ResultsViewProps) {
 
   const chartYears = useMemo(() => bracketChartYears(fill), [fill]);
   const yearlyConversions = useMemo(() => fill.years.map((y) => y.conversion), [fill]);
-  const taxSource = useMemo(() => taxSourceNote(fill.years), [fill]);
+  const taxSource = useMemo(() => taxSourceNote(fill.years, totalTaxCost), [fill, totalTaxCost]);
 
   // Auto-scroll bracket chart when a bar activates or deactivates.
   // Disabled during slider drag to prevent chart jumping while scrubbing.

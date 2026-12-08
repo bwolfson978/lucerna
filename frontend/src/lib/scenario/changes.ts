@@ -22,6 +22,7 @@ const SHOWN_FIELDS = [
   "roth_balance",
   "retirement_age",
   "retirement_spending",
+  "conversion_tax_source",
   "state",
   "retirement_state",
   "custom_state_rate_pct",

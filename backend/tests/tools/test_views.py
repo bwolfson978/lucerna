@@ -149,3 +149,44 @@ def test_bars_match_at_every_slider_point(bar_result):
         _assert_bars_match(
             years, point.yearly_detail, fill["standard_deduction"], f"total {shown['total']:,}"
         )
+
+
+# --------------------------------------------------------------------------
+# What pays the conversion tax
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("source", ["savings", "accounts"])
+def test_chart_years_say_what_pays_the_tax(source):
+    """Each year carries the scenario's choice and the spending savings cover before
+    withdrawals begin, which the results page adds up."""
+    update = ScenarioUpdate(
+        **dict(RETIRE_AT_62, current_income=0, retirement_spending=50000),
+        conversion_tax_source=source,
+    )
+    _, result = core.run_draft(core.apply_update(ScenarioDraft(), update, 2026))
+    years = bracket_fill_view(result)["years"]
+    assert {y["tax_from"] for y in years} == {source}
+    # 55 in 2026: seven years before 62 with no income
+    assert [y["spending_from_savings"] for y in years[:8]] == [50_000] * 7 + [0]
+
+
+def test_a_result_from_before_the_choice_keeps_its_own_split(sample_single_input):
+    """A saved result whose years don't say what savings paid is shown as it was worked
+    out: income pays while working, the accounts once they fund spending."""
+    result = optimize(sample_single_input())
+    old = result.model_copy(
+        update={
+            "yearly_detail": [
+                {
+                    k: v
+                    for k, v in d.items()
+                    if k not in ("tax_paid_from_savings", "spending_from_savings")
+                }
+                for d in result.yearly_detail
+            ]
+        }
+    )
+    years = bracket_fill_view(old)["years"]
+    assert {y["tax_from"] for y in years} <= {"income", "accounts"}
+    assert all("spending_from_savings" not in y for y in years)

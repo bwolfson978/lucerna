@@ -10,10 +10,10 @@ from app.engine.dp import (
     _year_cash,
     dp_optimize,
 )
-from app.engine.optimizer import calculate_npv
+from app.engine.optimizer import calculate_npv, optimize
 from app.engine.rmd import calculate_rmd
 from app.engine.tax import calculate_federal_tax, vectorized_federal_tax
-from app.engine.types import FilingStatus, PlanYear, ScenarioInput
+from app.engine.types import ConversionTaxSource, FilingStatus, PlanYear, ScenarioInput
 
 # ── Fixtures ──────────────────────────────────────────────────────────
 
@@ -136,11 +136,16 @@ class TestDPBeatsScipyOrMatches:
         # DP result
         dp_result = dp_optimize(scenario)
 
-        # 2D DP has roth grid discretization on top of trad grid discretization;
-        # $25 tolerance covers the expected quantization error for a $100K balance.
-        assert dp_result.npv >= scipy_npv - 25, (
+        # The search's conversions fall on its traditional grid, about $600 apart for
+        # this balance. Tax paid from savings earlier costs a little less, so one
+        # schedule is best and the search lands within a grid step of it: a step in
+        # the 12% bracket is worth about $70 here.
+        assert dp_result.npv >= scipy_npv - 75, (
             f"DP NPV ({dp_result.npv:.2f}) should be >= scipy ({scipy_npv:.2f})"
         )
+        # The schedule people are shown is refined inside the grid step
+        shown = optimize(scenario)
+        assert calculate_npv(scenario, shown.yearly_conversions) >= scipy_npv - 5
 
     def test_demo_scenario(self):
         """DP optimizer handles the 21-year demo scenario (drawdowns + RMDs in timeline)
@@ -205,9 +210,31 @@ class TestSearchUsesTheSameYear:
             state="OR",
         )
 
+    def _working(self) -> ScenarioInput:
+        """Past 59½ and still earning, with withdrawals starting after the timeline."""
+        return self._retired().model_copy(
+            update={
+                "age": 60,
+                "birth_month": None,
+                "timeline": [PlanYear(year=2026 + i, gross_income=90_000) for i in range(5)],
+                "drawdown_start_age": 66,
+            }
+        )
+
+    @pytest.mark.parametrize("source", list(ConversionTaxSource))
     @pytest.mark.parametrize("t", [0, 1, 2, 5, 12, 18])
-    def test_withdrawals_match_the_walk(self, t):
-        plan = plan_for(self._retired())
+    def test_withdrawals_match_the_walk(self, t, source):
+        self._same_year(self._retired().model_copy(update={"conversion_tax_source": source}), t)
+
+    @pytest.mark.parametrize("source", list(ConversionTaxSource))
+    @pytest.mark.parametrize("t", [0, 3])
+    def test_a_working_year_matches_the_walk(self, t, source):
+        """While working, savings pay the conversion's tax and the accounts are left
+        alone, or the accounts pay it with a withdrawal."""
+        self._same_year(self._working().model_copy(update={"conversion_tax_source": source}), t)
+
+    def _same_year(self, scenario: ScenarioInput, t: int):
+        plan = plan_for(scenario)
         rule = plan.years[t]
         trad, roth = 640_000.0, 150_000.0
         conversions = np.array([0.0, 10_000.0, 45_000.0, 120_000.0, 400_000.0])
@@ -221,11 +248,19 @@ class TestSearchUsesTheSameYear:
             assert taxed[k] == pytest.approx(flow.taxed_income, abs=5.0)
             wanted = flow.roth_draw + flow.shortfall / keep
             assert from_roth[k] == pytest.approx(wanted, abs=5.0)
-            assert outside[k] == pytest.approx(max(flow.outside, 0.0), abs=5.0)
+            # Cash outside the accounts, apart from spending they could not cover
+            assert outside[k] == pytest.approx(flow.outside + flow.shortfall, abs=5.0)
+            if scenario.conversion_tax_source == ConversionTaxSource.ACCOUNTS:
+                assert flow.conversion_tax_from_savings == 0
+            elif conversion > 0:
+                assert flow.conversion_tax_from_savings > 0
 
-    def test_search_value_matches_the_walk(self):
+    @pytest.mark.parametrize("source", list(ConversionTaxSource))
+    def test_search_value_matches_the_walk(self, source):
         """The value the search expects from its schedule is what the walk gives it."""
-        scenario = self._retired().model_copy(update={"birth_month": None, "age": 62})
+        scenario = self._retired().model_copy(
+            update={"birth_month": None, "age": 62, "conversion_tax_source": source}
+        )
         plan = plan_for(scenario)
         trad_grid = np.linspace(0, scenario.traditional_ira_balance, 200)
         roth_grid = np.linspace(0, 6_000_000, 150)

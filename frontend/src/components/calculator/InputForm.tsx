@@ -109,6 +109,7 @@ export function InputForm({
     retirement_age: drawdownStartAge,
     income_growth_rate_pct: incomeGrowthRate,
     retirement_spending: retirementSpending,
+    conversion_tax_source: conversionTaxSource,
     planning_horizon_age: planningHorizonAge,
     investment_return_pct: growthRate,
     inflation_pct: inflationPct,
@@ -197,9 +198,9 @@ export function InputForm({
     if (currentIncome == null) errs.currentIncome = "Enter your earned income, or 0";
     if (traditionalBalance == null || traditionalBalance <= 0)
       errs.traditionalBalance = "Enter your traditional IRA/401(k) balance";
-    if (drawdownStartAge == null) errs.retirementAge = "Enter your retirement age";
+    if (drawdownStartAge == null) errs.retirementAge = "Enter the age withdrawals begin";
     else if (drawdownStartAge < 1 || drawdownStartAge > 120)
-      errs.retirementAge = "Retirement age must be between 1 and 120";
+      errs.retirementAge = "Enter an age between 1 and 120";
     if (rothBalance != null && rothBalance < 0)
       errs.rothBalance = "Roth balance cannot be negative";
     if (planningHorizonVal < 50)
@@ -322,13 +323,14 @@ export function InputForm({
           ref={(el) => {
             fieldRefs.current.retirementAge = el;
           }}
-          label="Retirement age"
+          label="Withdrawals begin at age"
           value={drawdownStartAge ?? ""}
           placeholder="e.g. 65"
           min={1}
           max={120}
           required
           error={errors.retirementAge}
+          helper="When your retirement accounts start paying for your spending. Until then, income and other savings cover it."
           onChange={(v) => patch({ retirement_age: v })}
         />
         <CurrencyInput
@@ -510,6 +512,26 @@ export function InputForm({
           </div>
         </CollapsibleContent>
       </Collapsible>
+
+      {/* What pays the tax on conversions */}
+      <div id="conversion-tax" className="flex scroll-mt-36 items-start justify-between gap-4">
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="tax-source-toggle" className="cursor-pointer text-body text-text-primary">
+            Pay conversion tax from savings
+          </Label>
+          <p className="text-body-sm text-text-tertiary">
+            {conversionTaxSource === "savings"
+              ? "Cash or other money outside your retirement accounts pays the tax, so everything you convert stays invested. The results show how much that takes."
+              : "The tax comes out of your retirement accounts, with larger withdrawals in the years you convert."}
+          </p>
+        </div>
+        <Switch
+          id="tax-source-toggle"
+          className="mt-0.5"
+          checked={conversionTaxSource === "savings"}
+          onCheckedChange={(v) => patch({ conversion_tax_source: v ? "savings" : "accounts" })}
+        />
+      </div>
 
       {/* ACA marketplace coverage */}
       <div id="health-insurance" className="flex scroll-mt-36 flex-col gap-5">

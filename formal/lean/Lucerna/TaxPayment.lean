@@ -10,16 +10,29 @@ plan is worth `1 / D` today (so `D` is the discount factor over the same years).
 Amounts are whole dollars; every value below is `b` times the dollar figure so
 the flat rate needs no division.
 
-With one flat rate there is nothing to gain from converting: the tax is the
-same share of the same money whenever it is paid. So a correct valuation must
-show zero gain for every `c`, whatever the return and the discount rate are.
+With one flat rate the tax is the same share of the same money whenever it is
+paid, so moving money between the accounts gains nothing by itself. What can
+differ is what pays the tax. The scenario says which
+(`ScenarioInput.conversion_tax_source`):
 
+* `accounts_neutral`: tax taken out of the retirement accounts shows no gain,
+  whatever the return.
+* `savings_gain`: tax paid from savings outside the accounts shows a gain of
+  exactly `a * c * (G - H)`, where a dollar of savings would have become `H`
+  dollars by the end of the plan. Savings grow no faster than the accounts
+  (`H ≤ G`: their returns are taxed each year, the engine's
+  `OUTSIDE_TAX_DRAG`), so the gain is the growth of the tax payment that is
+  sheltered by moving it into the accounts, and nothing else.
+* `savings_neutral`: if savings grew like the accounts (`H = G`) there would be
+  no gain either.
+* `savings_never_loses`, `savings_beats_accounts`: paying from savings is never
+  worse than not converting or than paying from the accounts, and
+  `savings_minus_accounts` says by exactly how much.
 * `old_gain`: the earlier engine subtracted the tax at today's value while the
   converted money grew, so a conversion showed a gain of `a * c * (G - D)`:
   positive whenever the return beats the discount rate (`old_breaks_neutrality`).
-* `income_neutral`: tax paid from income and carried to the end of the plan at
-  the investment return shows no gain.
-* `accounts_neutral`: tax taken out of the converted money shows no gain.
+  That is `savings_gain` with savings that do not grow at all, which no
+  household's savings do.
 
 Then the yearly withdrawal that nets the budget after tax:
 
@@ -39,8 +52,10 @@ def endWealth (a b G trad roth : Int) : Int := (b - a) * (trad * G) + b * (roth 
     Roth account, less the tax `a * c / b` at today's value. -/
 def oldValue (a b G D B c : Int) : Int := endWealth a b G (B - c) c - a * c * D
 
-/-- Tax paid from income, carried to the end of the plan at the investment return. -/
-def incomeValue (a b G B c : Int) : Int := endWealth a b G (B - c) c - a * c * G
+/-- Tax paid from savings outside the accounts, times `b`. The whole conversion
+    stays in the Roth account, and the savings that paid the tax `a * c / b`
+    would have become `H` dollars per dollar by the end of the plan. -/
+def savingsValue (a b G H B c : Int) : Int := endWealth a b G (B - c) c - a * c * H
 
 /-- Tax taken out of the converted money: the Roth account receives `c - a * c / b`.
     Times `b`, so the Roth term is `(b - a) * c` before the outer `b` is divided out. -/
@@ -59,18 +74,46 @@ theorem old_breaks_neutrality (a b G D B c : Int) (ha : 0 < a) (hc : 0 < c) (h :
     Int.mul_pos (Int.mul_pos ha hc) (by omega)
   omega
 
-theorem income_neutral (a b G B c : Int) :
-    incomeValue a b G B c = incomeValue a b G B 0 := by
-  unfold incomeValue endWealth; grind
-
 theorem accounts_neutral (a b G B c : Int) :
     accountsValue a b G B c = accountsValue a b G B 0 := by
   unfold accountsValue; grind
 
-/-- Both ways of paying give the same end wealth as never converting. -/
-theorem income_eq_accounts (a b G B c : Int) :
-    incomeValue a b G B c = accountsValue a b G B c := by
-  unfold incomeValue accountsValue endWealth; grind
+/-- Paying from savings gains the growth of the tax payment that the accounts
+    shelter and savings would not have had. -/
+theorem savings_gain (a b G H B c : Int) :
+    savingsValue a b G H B c - savingsValue a b G H B 0 = a * c * (G - H) := by
+  unfold savingsValue endWealth; grind
+
+/-- If savings grew like the accounts, paying from them would gain nothing. -/
+theorem savings_neutral (a b G B c : Int) :
+    savingsValue a b G G B c = savingsValue a b G G B 0 := by
+  unfold savingsValue endWealth; grind
+
+/-- Paying from savings is the same as paying from the accounts plus that growth. -/
+theorem savings_minus_accounts (a b G H B c : Int) :
+    savingsValue a b G H B c - accountsValue a b G B c = a * c * (G - H) := by
+  unfold savingsValue accountsValue endWealth; grind
+
+/-- Savings grow no faster than the accounts, so paying from them never loses. -/
+theorem savings_never_loses (a b G H B c : Int) (ha : 0 ≤ a) (hc : 0 ≤ c) (h : H ≤ G) :
+    savingsValue a b G H B 0 ≤ savingsValue a b G H B c := by
+  have hg := savings_gain a b G H B c
+  have hpos : 0 ≤ a * c * (G - H) :=
+    Int.mul_nonneg (Int.mul_nonneg ha hc) (by omega)
+  omega
+
+theorem savings_beats_accounts (a b G H B c : Int) (ha : 0 ≤ a) (hc : 0 ≤ c) (h : H ≤ G) :
+    accountsValue a b G B c ≤ savingsValue a b G H B c := by
+  have hg := savings_minus_accounts a b G H B c
+  have hpos : 0 ≤ a * c * (G - H) :=
+    Int.mul_nonneg (Int.mul_nonneg ha hc) (by omega)
+  omega
+
+/-- The earlier engine is the savings rule with savings that never grow past
+    today's value. -/
+theorem old_is_savings_at_discount (a b G D B c : Int) :
+    oldValue a b G D B c = savingsValue a b G D B c := by
+  unfold oldValue savingsValue; rfl
 
 /-- What a withdrawal `w` on top of income `base` leaves to spend, times 100:
     the withdrawal less its tax and a penalty of `p` percent. -/

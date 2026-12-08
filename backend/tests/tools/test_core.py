@@ -215,6 +215,65 @@ def test_run_draft_and_summary():
         core.run_draft(ScenarioDraft())
 
 
+# Retired at 60 with no income, spending $70,000, drawing on the accounts from 63
+LIVING_ON_SAVINGS = dict(
+    birth_year=1966,
+    birth_month=5,
+    filing_status="single",
+    current_income=0,
+    traditional_balance=900000,
+    retirement_age=63,
+    retirement_spending=70000,
+)
+
+
+@pytest.mark.parametrize("source", ["savings", "accounts"])
+def test_summary_says_what_pays_the_tax_and_what_the_plan_takes_from_savings(source):
+    """The scenario says what pays the conversion tax, and the summary reports what
+    the plan takes from savings: that tax, and spending before withdrawals begin."""
+    draft = core.apply_update(
+        ScenarioDraft(), ScenarioUpdate(**LIVING_ON_SAVINGS, conversion_tax_source=source), 2026
+    )
+    scenario, result = core.run_draft(draft)
+    assert scenario.conversion_tax_source == source
+    assert core.scenario_from_draft(draft, 2026)["conversion_tax_source"] == source
+    summary = core.summarize_result(result, core.result_id_for(scenario))
+    assumptions = summary["assumptions"]
+    used = assumptions["savings_the_plan_uses"]
+    # Three years before 63 at $70,000 with no income
+    assert used["spending_before_withdrawals_begin"] == 210_000
+    converting = [row for row in summary["schedule_by_year"] if row["conversion"]]
+    assert converting
+    if source == "savings":
+        assert "savings outside" in assumptions["conversion_tax_paid_from"]
+        assert used["conversion_tax"] == pytest.approx(summary["total_tax_on_conversions"], abs=2)
+        for row in converting:
+            if row["tax_on_conversion"]:
+                assert row["conversion_tax_paid_from_savings"] == row["tax_on_conversion"]
+    else:
+        assert "retirement accounts" in assumptions["conversion_tax_paid_from"]
+        assert used["conversion_tax"] == 0
+        assert all("conversion_tax_paid_from_savings" not in row for row in converting)
+    assert used["total"] == used["conversion_tax"] + used["spending_before_withdrawals_begin"]
+    assert [row.get("spending_from_savings") for row in summary["schedule_by_year"][:4]] == [
+        70_000,
+        70_000,
+        70_000,
+        None,
+    ]
+
+
+def test_tax_source_defaults_to_savings_and_survives_a_round_trip():
+    draft = ready_draft()
+    assert draft.conversion_tax_source == "savings"
+    changed = core.apply_update(draft, ScenarioUpdate(conversion_tax_source="accounts"), 2026)
+    scenario = ScenarioUpdate(**core.scenario_from_draft(changed, 2026))
+    again = core.draft_from_scenario(scenario, 2026)
+    assert again.conversion_tax_source == "accounts"
+    inputs = core.scenario_input(again)
+    assert core.scenario_from_input(inputs, 2026)["conversion_tax_source"] == "accounts"
+
+
 def test_summary_gives_later_conversions_in_that_years_dollars():
     scenario, result = core.run_draft(ready_draft())
     summary = core.summarize_result(result, core.result_id_for(scenario))

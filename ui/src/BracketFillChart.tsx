@@ -25,9 +25,12 @@ export interface BracketFillData {
     extra_deduction?: number;
     /** Federal tax the conversion adds that year. */
     tax: number;
-    /** What pays that tax: income while working, the accounts once they fund spending.
-     * Absent from older results. */
-    tax_from?: "income" | "accounts";
+    /** What pays that tax: savings outside the retirement accounts, or the accounts.
+     * Results from before the scenario said which have "income" for working years and
+     * "accounts" after; older ones have nothing. */
+    tax_from?: "savings" | "income" | "accounts";
+    /** Spending this year that comes from savings, before withdrawals begin. */
+    spending_from_savings?: number;
   }[];
   /** Federal brackets in taxable income, lowest first; `max` is null for the top one. */
   brackets: TaxBracket[];

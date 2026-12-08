@@ -29,6 +29,8 @@ export interface ScenarioValues {
   roth_balance?: number | null;
   retirement_age?: number | null;
   retirement_spending?: number | null;
+  /** What pays the tax on conversions. Unset means savings outside the accounts. */
+  conversion_tax_source?: "savings" | "accounts" | null;
   planning_horizon_age?: number | null;
   investment_return_pct?: number | null;
   /** Yearly inflation, percent. Every amount is in today's dollars. */
@@ -83,7 +85,7 @@ export const FIELD_LABELS: Record<string, string> = {
   filing_status: "Filing status",
   current_income: "Earned income this year",
   traditional_balance: "Traditional IRA/401(k) balance",
-  retirement_age: "Age you start drawing",
+  retirement_age: "Age withdrawals begin",
 };
 
 const MONTHS = [
@@ -187,7 +189,7 @@ function buildRows(s: ScenarioValues): Row[] {
     },
     {
       key: "retirement",
-      label: "Start drawing at age",
+      label: "Withdrawals begin at age",
       value: s.retirement_age != null ? String(s.retirement_age) : notSet,
       unset: s.retirement_age == null,
       fields: ["retirement_age"],
@@ -199,6 +201,13 @@ function buildRows(s: ScenarioValues): Row[] {
       value: s.retirement_spending ? `${formatCurrency(s.retirement_spending)} a year` : "4% rule",
       fields: ["retirement_spending"],
       edit: "retirement_spending",
+    },
+    {
+      key: "tax-source",
+      label: "Conversion tax paid from",
+      value: s.conversion_tax_source === "accounts" ? "Retirement accounts" : "Savings",
+      fields: ["conversion_tax_source"],
+      formOnly: true,
     },
     {
       key: "state",
@@ -453,7 +462,7 @@ function recap(s: ScenarioValues): string {
     filingStatusLabel(s.filing_status),
     s.current_income != null && `${formatCurrency(s.current_income)} earned income`,
     s.traditional_balance != null && `${formatCurrency(s.traditional_balance)} traditional`,
-    s.retirement_age != null && `drawing at ${s.retirement_age}`,
+    s.retirement_age != null && `withdrawals from ${s.retirement_age}`,
   ]
     .filter(Boolean)
     .join(" · ");

@@ -15,11 +15,18 @@ from collections import OrderedDict
 from functools import cache
 from pathlib import Path
 
+from app.engine.constants import OUTSIDE_TAX_DRAG
 from app.engine.inflation import nominal_scale
 from app.engine.optimizer import optimize
 from app.engine.state_tax import _TAX_DATA
 from app.engine.tax import BRACKETS, STANDARD_DEDUCTION
-from app.engine.types import FilingStatus, OptimizationResult, PlanYear, ScenarioInput
+from app.engine.types import (
+    ConversionTaxSource,
+    FilingStatus,
+    OptimizationResult,
+    PlanYear,
+    ScenarioInput,
+)
 from app.tools.draft import (
     BIRTH_REASON,
     VALID_STATES,
@@ -189,6 +196,7 @@ def scenario_from_input(inputs: ScenarioInput, start_year: int) -> dict:
         roth_balance=inputs.roth_ira_balance,
         retirement_age=inputs.drawdown_start_age,
         retirement_spending=inputs.default_drawdown,
+        conversion_tax_source=inputs.conversion_tax_source,
         planning_horizon_age=inputs.planning_horizon_age,
         investment_return_pct=round(inputs.annual_growth_rate * 100, 2),
         inflation_pct=round(inflation_pct, 2),
@@ -333,6 +341,19 @@ def _in_that_years_dollars(result: OptimizationResult, t: int, amount: float) ->
     return {"conversion_in_that_years_dollars": round(amount * scale)}
 
 
+def savings_used(yearly_detail: list[dict]) -> dict:
+    """What a schedule takes from savings outside the retirement accounts, in today's
+    dollars: tax on the conversions, and spending that income does not cover in the
+    years before withdrawals begin (known only when a spending figure is given)."""
+    tax = sum(d.get("tax_paid_from_savings", 0.0) for d in yearly_detail)
+    spending = sum(d.get("spending_from_savings", 0.0) for d in yearly_detail)
+    return {
+        "conversion_tax": round(tax),
+        "spending_before_withdrawals_begin": round(spending),
+        "total": round(tax + spending),
+    }
+
+
 def summarize_result(result: OptimizationResult, result_id: str) -> dict:
     """Everything a model needs to explain a result, without the chart payloads.
 
@@ -362,8 +383,13 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
                 else {}
             ),
             **(
-                {"conversion_tax_paid_from_income": round(d["tax_paid_from_income"])}
-                if d.get("tax_paid_from_income")
+                {"conversion_tax_paid_from_savings": round(d["tax_paid_from_savings"])}
+                if d.get("tax_paid_from_savings")
+                else {}
+            ),
+            **(
+                {"spending_from_savings": round(d["spending_from_savings"])}
+                if d.get("spending_from_savings")
                 else {}
             ),
         }
@@ -406,7 +432,15 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
             "retirement_spending": result.input.default_drawdown or "4% rule",
             "spending_is": "after tax: withdrawals cover it and each year's whole tax bill",
             "conversion_tax_paid_from": (
-                "account withdrawals once the accounts fund spending, income before that"
+                "savings outside the retirement accounts (income, cash or other savings)"
+                if result.input.conversion_tax_source == ConversionTaxSource.SAVINGS
+                else "the retirement accounts, with a larger withdrawal in conversion years"
+            ),
+            "savings_the_plan_uses": savings_used(result.yearly_detail),
+            "savings_outside_the_accounts": (
+                "not an input: the plan does not check that the household has them. They "
+                "are taken to earn the investment return less "
+                f"{OUTSIDE_TAX_DRAG:.1%} a year for tax on their returns"
             ),
             "later_amounts_valued_today_at": "the investment return after inflation",
             "state": result.input.state or "federal only",
