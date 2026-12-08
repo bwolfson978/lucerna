@@ -506,6 +506,40 @@ export const flows = {
     },
   },
 
+  'direct-run': {
+    title: 'Run without the assistant',
+    paths: ['frontend/src/lib/scenario/', 'frontend/src/lib/api/client', 'backend/app/api/optimize.py'],
+    async run(page, shot) {
+      // With the assistant out, "Run the numbers" sends the scenario straight to the engine.
+      const down = [
+        { type: 'error', code: 'unavailable', message: 'The assistant is unavailable.' },
+        { type: 'done', messages: [] },
+      ]
+      await page.route('**/api/agent', (route) =>
+        route.fulfill({
+          contentType: 'text/event-stream',
+          body: down.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+        }),
+      )
+      await page.goto('/calculator')
+      await openForm(page)
+      await page.getByLabel('Filing status').click()
+      await page.getByRole('option', { name: /Married/ }).click()
+      await fillBorn(page, 63)
+      const fill = (label, value) => page.getByLabel(label, { exact: true }).first().fill(String(value))
+      await fill('Earned income this year', 20000)
+      await fill('Traditional IRA/401(k) balance', 1400000)
+      await fill('Withdrawals begin at age', 73)
+      await fill('Roth IRA/401(k) balance', 52000)
+      await fill('Yearly spending in retirement', 95000)
+      await page.getByRole('button', { name: /run the numbers/i }).filter({ visible: true }).first().click()
+      await page.getByTestId('results-hero').waitFor({ timeout: 90000 })
+      await page.waitForLoadState('networkidle')
+      await shot('results', 'Results from a run without the assistant', { fullPage: true })
+      await shot('headline', 'The headline numbers of that run', { element: page.getByTestId('results-hero') })
+    },
+  },
+
   retiree: {
     title: 'Retired couple with no income from work',
     paths: [

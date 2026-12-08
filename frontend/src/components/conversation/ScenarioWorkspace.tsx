@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { RUN_MESSAGE } from "@lucerna/ui";
+import { IconTile, RUN_MESSAGE } from "@lucerna/ui";
 import { AUTH_ENABLED, SignInButton, useAuth, useUser } from "@/lib/auth";
 import { Header } from "@/components/common/Header";
 import { PageFooter } from "@/components/common/PageFooter";
@@ -36,7 +36,6 @@ import type { OptimizationResult, ScenarioInput } from "@/lib/types";
 import {
   EMPTY_DRAFT,
   applyDraftPatch,
-  buildScenarioInput,
   hasDraftValues,
   isDraftReady,
   normalizeDraft,
@@ -681,18 +680,15 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   // Without the assistant, the engine runs the scenario and its results open directly.
   const runDirect = useCallback(
     async (current: ScenarioDraft) => {
-      const input = buildScenarioInput(current);
       setRunning(true);
       setRunError(null);
       try {
-        const result = (await apiClient.optimize(
-          input as unknown as Record<string, unknown>
-        )) as OptimizationResult;
+        const result = await apiClient.optimizeDraft(current);
         const id = `run-${Date.now().toString(36)}`;
         addResult({ result_id: id, label: "Your scenario", result });
         markRan(current);
         posthog.capture("scenario_completed", { via: "direct" });
-        saveResult(id, input, result, current);
+        saveResult(id, result.input, result, current);
         openView({ kind: "results", id });
       } catch {
         setRunError("Your scenario couldn't be run just now. Try again in a moment.");
@@ -706,12 +702,11 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   const runScenario = useCallback(async () => {
     const current = draftRef.current;
     if (!isDraftReady(current) || state.streaming || running) return;
-    const input = buildScenarioInput(current);
     const viaAssistant = assistantDown.current == null;
     posthog.capture("scenario_submitted", {
-      filing_status: input.filing_status,
-      num_years: input.timeline?.length ?? 1,
-      has_life_events: input.timeline?.some((y) => y.notes && y.notes.trim() !== "") ?? false,
+      filing_status: current.filing_status,
+      num_years: current.timeline.length,
+      has_life_events: current.timeline.some((y) => y.notes && y.notes.trim() !== ""),
       via: viaAssistant ? "assistant" : "direct",
     });
     setSheetOpen(false);
@@ -899,6 +894,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
         )}
         {savedNeedsSignIn && (
           <SignInRequired
+            icon={<IconTile glyph="scenario" seal="lock" />}
             title="Sign in to open this saved scenario"
             description="It will load here once you're signed in."
             signInButton={

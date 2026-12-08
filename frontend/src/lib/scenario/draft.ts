@@ -2,11 +2,11 @@
  * Scenario draft: the inputs shared by the conversation and the form.
  *
  * The draft mirrors the calculator form field for field. The assistant fills it
- * through the backend's update_scenario tool; the form edits it directly. Both
- * turn a complete draft into a ScenarioInput with the same rules.
- *
- * Reference implementation: backend/app/tools/draft.py. The parity cases in
- * shared/fixtures/scenario-draft-cases.json keep the two in lockstep.
+ * through the backend's update_scenario tool; the form edits it directly. The server
+ * turns a complete draft into engine input (backend/app/tools/draft.py); nothing here
+ * does. What stays in the browser is what the page shows before any request: the
+ * projected income by year, and whether the scenario is ready to run. The cases in
+ * shared/fixtures/scenario-draft-cases.json hold both equal to the server's.
  */
 
 import {
@@ -15,7 +15,7 @@ import {
   type FieldDescription,
   type ScenarioDraft as ServerScenarioDraft,
 } from "@lucerna/ui";
-import type { ConversionTaxSource, HealthcareInput, PlanYear, ScenarioInput } from "@/lib/types";
+import type { ConversionTaxSource, PlanYear } from "@/lib/types";
 import {
   generateTimeline,
   mergeTimeline,
@@ -192,44 +192,4 @@ export function hasDraftValues(draft: ScenarioDraft): boolean {
     draft.income_sources.length > 0 ||
     draft.timeline.length > 0
   );
-}
-
-/** Engine input for a complete draft (port of the form's submit handler). */
-export function buildScenarioInput(draft: ScenarioDraft): ScenarioInput {
-  const missing = missingFields(draft);
-  if (missing.length > 0) throw new Error(`Scenario is not ready: missing ${missing.join(", ")}`);
-  const healthcare: HealthcareInput | null = draft.include_aca
-    ? {
-        household_size: draft.household_size ?? DEFAULTS.household_size,
-        monthly_slcsp_premium: draft.monthly_slcsp_premium || DEFAULTS.monthly_slcsp_premium,
-        has_employer_coverage_after: draft.employer_coverage_year,
-      }
-    : null;
-  const startYear = draft.timeline[0].year;
-  const joint = draft.filing_status === "married_filing_jointly";
-  return {
-    age: startYear - draft.birth_year!,
-    filing_status: draft.filing_status!,
-    spouse_age: joint ? startYear - draft.spouse_birth_year! : null,
-    birth_month: draft.birth_month,
-    timeline: draft.timeline,
-    traditional_ira_balance: draft.traditional_balance!,
-    roth_ira_balance: draft.roth_balance ?? 0,
-    drawdown_start_age: draft.retirement_age!,
-    planning_horizon_age: draft.planning_horizon_age ?? DEFAULTS.planning_horizon_age,
-    default_drawdown: draft.retirement_spending || null,
-    conversion_tax_source: draft.conversion_tax_source,
-    annual_growth_rate: (draft.investment_return_pct ?? DEFAULTS.investment_return_pct) / 100,
-    inflation_rate: (draft.inflation_pct ?? DEFAULTS.inflation_pct) / 100,
-    healthcare,
-    state: draft.state,
-    retirement_state:
-      draft.retirement_state != null && draft.retirement_state !== draft.state
-        ? draft.retirement_state
-        : null,
-    custom_state_rate:
-      draft.state === "custom" && draft.custom_state_rate_pct
-        ? draft.custom_state_rate_pct / 100
-        : null,
-  };
 }

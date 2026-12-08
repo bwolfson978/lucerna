@@ -270,3 +270,12 @@ def test_shared_parity_fixture_matches_reference():
         assert scenario == case["scenario"], case["name"]
     for case in data["missing"]:
         assert missing_fields(ScenarioDraft(**case["draft"])) == case["missing"], case["name"]
+
+
+def test_the_browsers_draft_alone_gives_each_shared_cases_engine_input():
+    """The web app sends its draft with the timeline the person sees, as JSON, and the
+    server builds the engine input from that alone: the input the browser used to build."""
+    for case in json.loads(FIXTURES.read_text())["build"]:
+        sent = json.dumps({**case["draft"], "timeline": case["timeline"]})
+        scenario = build_scenario_input(ScenarioDraft.model_validate_json(sent))
+        assert scenario.model_dump(mode="json", exclude_none=True) == case["scenario"], case["name"]

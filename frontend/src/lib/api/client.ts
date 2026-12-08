@@ -28,6 +28,15 @@ export const apiClient = {
     });
   },
 
+  /** Run the scenario the form holds. The server applies the draft's rules and returns
+   * the result with the engine input it ran (backend app/api/optimize.py). */
+  optimizeDraft(draft: ScenarioDraft) {
+    return request<OptimizationResult>("/api/optimize/draft", {
+      method: "POST",
+      body: JSON.stringify(draft),
+    });
+  },
+
   /** Open a full results link from another app (backend app/tools/links.py). */
   openScenarioLink(scenario: string, label?: string | null) {
     return request<ScenarioLinkResult>("/api/scenario-links/open", {
