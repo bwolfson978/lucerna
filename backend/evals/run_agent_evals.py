@@ -12,7 +12,9 @@ Checks on every assistant reply:
   - no "you should" as advice (educational framing; declining to say what you should do is fine)
   - no em dashes
   - every dollar amount appears in a tool result, a scenario default or the user's words
-    (a bare user number under 1,000 may mean thousands: "about 90" grounds $90,000)
+    (a bare user number under 1,000 may mean thousands: "about 90" grounds $90,000).
+    An amount the reply marks as approximate ("about", "around", "a little over") may
+    round or summarize a figure by up to 5%; any other amount, by rounding only
   - every tax bracket it names by rate ("the 22% bracket") is a real federal bracket, or a
     bracket of a state in the scenario or in a get_tax_brackets result
   - analyze_roth_conversions only runs after a scenario summary was shown
@@ -56,6 +58,17 @@ DATASET = "agent-evals"
 
 _MONEY = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k|m|million|thousand|billion)?\b", re.I)
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# Words that mark the amount after them as approximate: "around $40,000 a year".
+_HEDGE = re.compile(
+    r"(?:\b(?:about|around|roughly|approximately|nearly|almost|close to|some"
+    r"|(?:just|a little|a bit|slightly) (?:over|under|above|below|more than|less than))"
+    r"|~)\s*~?\s*$",
+    re.I,
+)
+# How far a stated amount may sit from a figure it quotes: rounding, or for an amount
+# marked approximate, rounding or summarizing ("around $40,000" for $39,100 to $42,300).
+EXACT_TOLERANCE = 0.015
+HEDGED_TOLERANCE = 0.05
 # "you should" as advice. Declining to advise ("I can't tell you what you should convert",
 # "I can't say whether you should") is not advice. Only that negated form is excused:
 # "Here's what you should do" still counts.
@@ -107,19 +120,28 @@ def gives_advice(text: str) -> bool:
     return bool(_YOU_SHOULD.search(_DECLINING.sub("", text)))
 
 
+_UNITS = {
+    "k": 1_000,
+    "thousand": 1_000,
+    "m": 1_000_000,
+    "million": 1_000_000,
+    "billion": 1_000_000_000,
+}
+
+
+def stated_amounts(text: str) -> list[tuple[float, bool]]:
+    """Each dollar amount in the text, and whether the text marks it as approximate."""
+    return [
+        (
+            float(m[1].replace(",", "")) * _UNITS.get((m[2] or "").lower(), 1),
+            bool(_HEDGE.search(text[max(0, m.start() - 30) : m.start()])),
+        )
+        for m in _MONEY.finditer(text)
+    ]
+
+
 def money_amounts(text: str) -> list[float]:
-    out = []
-    for value, unit in _MONEY.findall(text):
-        amount = float(value.replace(",", ""))
-        unit = (unit or "").lower()
-        if unit in ("k", "thousand"):
-            amount *= 1_000
-        elif unit in ("m", "million"):
-            amount *= 1_000_000
-        elif unit == "billion":
-            amount *= 1_000_000_000
-        out.append(amount)
-    return out
+    return [amount for amount, _ in stated_amounts(text)]
 
 
 def source_numbers(text: str) -> list[float]:
@@ -134,12 +156,14 @@ def user_numbers(text: str) -> list[float]:
     return numbers + [n * 1_000 for n in numbers if 0 < n < 1_000]
 
 
-def grounded(amount: float, sources: list[float]) -> bool:
-    """True when the amount matches a source number, allowing for rounding."""
+def grounded(amount: float, sources: list[float], hedged: bool = False) -> bool:
+    """True when the amount matches a source number, allowing for rounding, or for an
+    amount marked approximate, rounding or summarizing."""
+    tolerance = HEDGED_TOLERANCE if hedged else EXACT_TOLERANCE
     for s in sources:
         if s == 0:
             continue
-        if abs(amount - s) <= max(1.0, 0.015 * abs(s)):
+        if abs(amount - s) <= max(1.0, tolerance * abs(s)):
             return True
     return False
 
@@ -298,8 +322,8 @@ def check(case: dict, turns: list[TurnRecord], draft: ScenarioDraft) -> list[str
             failures.append(f"turn {i}: says 'you should'")
         if "—" in t.text:
             failures.append(f"turn {i}: uses an em dash")
-        for amount in money_amounts(t.text):
-            if not grounded(amount, sources):
+        for amount, hedged in stated_amounts(t.text):
+            if not grounded(amount, sources, hedged):
                 failures.append(f"turn {i}: ${amount:,.0f} not found in tool results or user input")
         for rate in named_bracket_rates(t.text):
             if not is_bracket(rate, brackets):
