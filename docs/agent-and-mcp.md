@@ -105,6 +105,8 @@ Chart series the model doesn't need (yearly income, required withdrawals, conver
 
 Limits are kept in process memory, which fits the single Railway instance. Move them to Redis or Postgres before scaling out.
 
+**Is the assistant up?** `GET /health/assistant` (`app/api/health.py`) sends one one-token request through the assistant's own client, key and model, and answers 200 `{"status": "ok"}` or 503 with the cause, for example `401 authentication_error` for a key that has expired or been deleted and `402 billing_error` for an unpaid account. The assistant hides those failures from visitors so the rest of the site keeps working; this is where they show. A good answer is kept for five minutes and a bad one for one, so the public path can't be used to run up requests. `assistant-health.yml` calls it on production every day and fails, with what to fix, when it is not 200. `/health` stays a plain liveness check that never calls the model, since Railway uses it to judge a deploy.
+
 ## Local development
 
 ```bash

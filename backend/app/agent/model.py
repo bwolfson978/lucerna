@@ -9,6 +9,9 @@ calls:
   that should not occupy the main model (today: the follow-up questions offered
   under a reply, see ``app.agent.suggestions``).
 
+It also offers ``ping``, one tiny request that proves the credentials still work
+(``GET /health/assistant``, see ``app.api.health``).
+
 Tests and offline development swap in other implementations.
 """
 
@@ -31,6 +34,9 @@ TASK_MODEL = settings().agent_task_model
 TASK_MAX_TOKENS = 1024
 # A side job never holds up the turn for long: past this it is dropped.
 TASK_TIMEOUT_S = 8.0
+# The health check's one-token request. Long enough for a slow day, short enough that the
+# check answers well inside a minute even with its one retry.
+PING_TIMEOUT_S = 20.0
 
 # Server-side refusal fallback: the API re-runs a declined request on a suitable
 # model inside the same call.
@@ -96,6 +102,8 @@ class ModelClient(Protocol):
     ) -> AsyncIterator[StreamEvent]: ...
 
     async def task(self, *, system: str, prompt: str, schema: dict) -> TaskReply: ...
+
+    async def ping(self) -> None: ...
 
 
 class AnthropicModelClient:
@@ -170,6 +178,21 @@ class AnthropicModelClient:
             usage=message.usage.to_dict(mode="json") if message.usage else {},
             model=message.model,
         )
+
+    async def ping(self) -> None:
+        """Ask the assistant's model for one token, to prove that the key is accepted, the
+        account can pay and the model is still served. Any refusal raises ModelUnavailable
+        with its cause, a 400 included: for this check, down is down."""
+        try:
+            await self._client.with_options(timeout=PING_TIMEOUT_S, max_retries=1).messages.create(
+                model=MODEL,
+                max_tokens=1,
+                messages=[{"role": "user", "content": "ping"}],
+            )
+        except self._anthropic.APIStatusError as err:
+            raise ModelUnavailable(f"{err.status_code} {err.type}") from err
+        except self._anthropic.APIError as err:  # no response at all: network, timeout
+            raise ModelUnavailable(type(err).__name__) from err
 
 
 @contextmanager

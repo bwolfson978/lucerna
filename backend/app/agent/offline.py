@@ -12,7 +12,15 @@ import re
 from collections.abc import AsyncIterator
 from itertools import count
 
-from app.agent.model import Final, ModelTurn, StreamEvent, TaskReply, TextDelta, ToolStart
+from app.agent.model import (
+    Final,
+    ModelTurn,
+    ModelUnavailable,
+    StreamEvent,
+    TaskReply,
+    TextDelta,
+    ToolStart,
+)
 
 _ids = count(1)
 
@@ -93,6 +101,10 @@ class OfflineModelClient:
         """The follow-up questions under a reply: the same two every time."""
         questions = ["What if I retire at 60?", "How do RMDs affect this?"]
         return TaskReply(data={"questions": questions}, model="offline")
+
+    async def ping(self) -> None:
+        """The health check asks whether Claude can be reached. From here it can't."""
+        raise ModelUnavailable("offline stand-in")
 
     def _respond(self, messages: list[dict]) -> list[dict]:
         last = messages[-1]
