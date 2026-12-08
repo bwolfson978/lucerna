@@ -170,7 +170,46 @@ it("folds default assumptions into one line until asked for", () => {
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByText("Plan through age")).toBeInTheDocument();
   expect(screen.getByText("Investment return")).toBeInTheDocument();
-  expect(screen.getByText("Income growth")).toBeInTheDocument();
+  expect(screen.getByText("Yearly income growth")).toBeInTheDocument();
+});
+
+it("names each value as the form does", () => {
+  render(<ScenarioSummary data={recorded} />);
+  for (const label of [
+    "Earned income this year",
+    "Traditional IRA/401(k) balance",
+    "Roth IRA/401(k) balance",
+    "Withdrawals begin at age",
+    "Yearly spending in retirement",
+  ])
+    expect(screen.getByText(label)).toBeInTheDocument();
+});
+
+it("words what is still needed as it reads in a sentence", () => {
+  render(
+    <ScenarioSummary data={recorded} missing={["traditional_balance", "retirement_age", "new"]} />
+  );
+  expect(
+    screen.getByText("Still needed: traditional IRA/401(k) balance, age withdrawals begin, new.")
+  ).toBeInTheDocument();
+});
+
+it("shows the default for a setting that was cleared", () => {
+  const cleared = {
+    ...recorded.scenario,
+    planning_horizon_age: null,
+    investment_return_pct: null,
+    inflation_pct: null,
+    include_aca: true,
+    household_size: null,
+    monthly_slcsp_premium: null,
+  };
+  render(<ScenarioSummary data={{ ...recorded, scenario: cleared }} />);
+  const toggle = screen.getByRole("button", { name: /Assumptions/ });
+  expect(toggle).toHaveTextContent("7% return · age 90");
+  fireEvent.click(toggle);
+  expect(screen.getByText("2.5% a year")).toBeInTheDocument();
+  expect(screen.getByText("1 person, $620/mo benchmark")).toBeInTheDocument();
 });
 
 it("edits the state row in place with a pair of selects", () => {

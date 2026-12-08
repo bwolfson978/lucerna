@@ -300,6 +300,8 @@ export interface IncomeSource {
   /** The user's age in the last year. Null means through the end of the plan. */
   end_age?: number | null;
 }
+/** Every field of the scenario draft, each optional. The type itself is generated from
+ * the backend's model, and so are the row labels (ui/src/fields.gen.ts). */
 export interface ScenarioValues {
   birth_year?: number | null;
   /** 1 (January) to 12. */
@@ -318,6 +320,8 @@ export interface ScenarioValues {
   roth_balance?: number | null;
   retirement_age?: number | null;
   retirement_spending?: number | null;
+  /** What pays the tax on conversions. Unset means savings outside the accounts. */
+  conversion_tax_source?: "savings" | "accounts";
   planning_horizon_age?: number | null;
   investment_return_pct?: number | null;
   inflation_pct?: number | null;
@@ -355,8 +359,8 @@ export interface ScenarioSummaryProps {
 }
 export declare function ScenarioSummary(props: ScenarioSummaryProps): React.JSX.Element;
 export declare function isScenarioSummaryData(value: unknown): value is ScenarioSummaryData;
-/** Labels for the fields `prepare_scenario` reports as missing. */
-export declare const FIELD_LABELS: Record<string, string>;
+/** A field `prepare_scenario` reports as missing, as it reads in a sentence. */
+export declare function fieldPhrase(name: string): string;
 
 export interface Step {
   title: React.ReactNode;

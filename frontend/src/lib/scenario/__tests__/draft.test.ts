@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   EMPTY_DRAFT,
+  REQUIRED_FIELDS,
   applyDraftPatch,
   buildScenarioInput,
   hasDraftValues,
@@ -152,5 +153,59 @@ describe("applyDraftPatch", () => {
 
   it("refuses to build an incomplete draft", () => {
     expect(() => buildScenarioInput(EMPTY_DRAFT)).toThrow(/missing birth_year/);
+  });
+
+  it("runs a cleared setting on its default", () => {
+    const cleared = applyDraftPatch(
+      base,
+      {
+        planning_horizon_age: null,
+        investment_return_pct: null,
+        inflation_pct: null,
+        include_aca: true,
+        household_size: null,
+        monthly_slcsp_premium: 0,
+      },
+      2026
+    );
+    const input = buildScenarioInput(cleared);
+    expect(input.planning_horizon_age).toBe(90);
+    expect(input.timeline).toHaveLength(90 - cleared.age! + 1);
+    expect(input.annual_growth_rate).toBeCloseTo(0.07);
+    expect(input.inflation_rate).toBeCloseTo(0.025);
+    expect(input.healthcare).toMatchObject({ household_size: 1, monthly_slcsp_premium: 620 });
+  });
+});
+
+describe("what the model declares", () => {
+  it("starts a new draft from the model's defaults", () => {
+    expect(EMPTY_DRAFT).toMatchObject({
+      birth_year: null,
+      filing_status: null,
+      income_growth_rate_pct: 3,
+      conversion_tax_source: "savings",
+      planning_horizon_age: 90,
+      investment_return_pct: 7,
+      inflation_pct: 2.5,
+      include_aca: false,
+      household_size: 1,
+      monthly_slcsp_premium: 620,
+      income_sources: [],
+      timeline: [],
+    });
+  });
+
+  it("needs the same fields the server does, in the order it asks for them", () => {
+    expect(REQUIRED_FIELDS).toEqual([
+      "birth_year",
+      "birth_month",
+      "filing_status",
+      "current_income",
+      "traditional_balance",
+      "retirement_age",
+    ]);
+    expect(
+      missingFields({ ...EMPTY_DRAFT, filing_status: "married_filing_jointly" }).slice(0, 4)
+    ).toEqual(["birth_year", "birth_month", "spouse_birth_year", "spouse_birth_month"]);
   });
 });

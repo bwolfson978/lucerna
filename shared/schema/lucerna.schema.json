@@ -997,7 +997,7 @@
       "type": "object"
     },
     "ScenarioDraft": {
-      "description": "Scenario inputs as the user gives them. ``None`` means not provided yet.",
+      "description": "Scenario inputs as the user gives them. ``None`` means not provided yet.\n\nThe fields the plan needs are asked for in the order they stand here.",
       "properties": {
         "birth_year": {
           "anyOf": [
@@ -1010,7 +1010,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Born",
+          "needed": "always",
+          "phrase": "year you were born"
         },
         "birth_month": {
           "anyOf": [
@@ -1023,7 +1026,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Born",
+          "needed": "always",
+          "phrase": "month you were born"
         },
         "spouse_birth_year": {
           "anyOf": [
@@ -1036,7 +1042,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Spouse born",
+          "needed": "jointly",
+          "phrase": "year your spouse was born"
         },
         "spouse_birth_month": {
           "anyOf": [
@@ -1049,7 +1058,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Spouse born",
+          "needed": "jointly",
+          "phrase": "month your spouse was born"
         },
         "age": {
           "anyOf": [
@@ -1073,7 +1085,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Filing status",
+          "needed": "always",
+          "phrase": "filing status"
         },
         "state": {
           "anyOf": [
@@ -1085,7 +1100,8 @@
             }
           ],
           "default": null,
-          "description": "State code, 'custom', or null for federal only"
+          "description": "State code, 'custom', or null for federal only",
+          "label": "State"
         },
         "retirement_state": {
           "anyOf": [
@@ -1097,7 +1113,8 @@
             }
           ],
           "default": null,
-          "description": "State in retirement. Null means same as `state`."
+          "description": "State in retirement. Null means same as `state`.",
+          "label": "Retirement state"
         },
         "custom_state_rate_pct": {
           "anyOf": [
@@ -1110,7 +1127,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "State tax rate"
         },
         "current_income": {
           "anyOf": [
@@ -1122,7 +1140,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Earned income this year",
+          "needed": "always",
+          "phrase": "earned income this year"
         },
         "current_income_end_age": {
           "anyOf": [
@@ -1135,7 +1156,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Earned income ends at age"
         },
         "income_growth_rate_pct": {
           "anyOf": [
@@ -1146,7 +1168,8 @@
               "type": "null"
             }
           ],
-          "default": 3
+          "default": 3,
+          "label": "Yearly income growth"
         },
         "traditional_balance": {
           "anyOf": [
@@ -1158,7 +1181,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Traditional IRA/401(k) balance",
+          "needed": "always",
+          "phrase": "traditional IRA/401(k) balance"
         },
         "roth_balance": {
           "anyOf": [
@@ -1170,7 +1196,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Roth IRA/401(k) balance"
         },
         "retirement_age": {
           "anyOf": [
@@ -1183,7 +1210,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Withdrawals begin at age",
+          "needed": "always",
+          "phrase": "age withdrawals begin"
         },
         "retirement_spending": {
           "anyOf": [
@@ -1195,10 +1225,17 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Yearly spending in retirement"
         },
         "conversion_tax_source": {
-          "$ref": "#/$defs/ConversionTaxSource"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversionTaxSource"
+            }
+          ],
+          "default": "savings",
+          "label": "Conversion tax paid from"
         },
         "planning_horizon_age": {
           "anyOf": [
@@ -1211,7 +1248,8 @@
               "type": "null"
             }
           ],
-          "default": 90
+          "default": 90,
+          "label": "Plan through age"
         },
         "investment_return_pct": {
           "anyOf": [
@@ -1222,7 +1260,8 @@
               "type": "null"
             }
           ],
-          "default": 7
+          "default": 7,
+          "label": "Investment return"
         },
         "inflation_pct": {
           "anyOf": [
@@ -1235,10 +1274,12 @@
               "type": "null"
             }
           ],
-          "default": 2.5
+          "default": 2.5,
+          "label": "Inflation"
         },
         "include_aca": {
           "default": false,
+          "label": "ACA marketplace",
           "type": "boolean"
         },
         "household_size": {
@@ -1251,7 +1292,8 @@
               "type": "null"
             }
           ],
-          "default": 1
+          "default": 1,
+          "label": "Household size"
         },
         "monthly_slcsp_premium": {
           "anyOf": [
@@ -1263,7 +1305,8 @@
               "type": "null"
             }
           ],
-          "default": 620
+          "default": 620,
+          "label": "Monthly benchmark premium"
         },
         "employer_coverage_year": {
           "anyOf": [
@@ -1274,15 +1317,18 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "label": "Employer coverage resumes"
         },
         "income_sources": {
+          "default": [],
           "items": {
             "$ref": "#/$defs/IncomeSource"
           },
           "type": "array"
         },
         "timeline": {
+          "default": [],
           "items": {
             "$ref": "#/$defs/PlanYear"
           },
@@ -1387,7 +1433,13 @@
           "type": "integer"
         },
         "conversion_tax_source": {
-          "$ref": "#/$defs/ConversionTaxSource"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversionTaxSource"
+            }
+          ],
+          "default": "savings",
+          "description": "What pays the tax on conversions: 'savings' (money outside the retirement accounts, so the whole amount converted stays invested) or 'accounts' (a larger withdrawal from the retirement accounts that year, with the early withdrawal penalty before 59½)."
         },
         "default_drawdown": {
           "anyOf": [

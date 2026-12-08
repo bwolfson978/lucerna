@@ -41,15 +41,17 @@ class _PlainFields(GenerateJsonSchema):
 
 
 def _bare_refs(node):
-    """A field that points at another model carries only the pointer. Pydantic puts the
-    field's description and default beside it, and the TypeScript generator answers a
-    pointer with company by declaring the model again under a numbered name."""
+    """A pointer to another model stands alone. Pydantic puts a field's description,
+    default and label beside the pointer, and the TypeScript generator answers a
+    pointer with company by declaring the model again under a numbered name. So the
+    pointer goes into a list of one and its company stays on the field."""
     if isinstance(node, list):
         return [_bare_refs(item) for item in node]
     if not isinstance(node, dict):
         return node
-    if "$ref" in node:
-        return {"$ref": node["$ref"]}
+    if "$ref" in node and len(node) > 1:
+        company = {key: value for key, value in node.items() if key != "$ref"}
+        return {"anyOf": [{"$ref": node["$ref"]}], **company}
     return {key: _bare_refs(value) for key, value in node.items()}
 
 

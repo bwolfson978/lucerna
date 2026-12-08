@@ -8,7 +8,7 @@
  */
 
 import { forwardRef, useEffect, useId, useRef, type ReactNode, type Ref } from "react";
-import { FIELD_LABELS, ScenarioSummary, type ScenarioValues } from "@lucerna/ui";
+import { ScenarioSummary, fieldPhrase, type ScenarioValues } from "@lucerna/ui";
 import { ChevronIcon } from "@/components/common/icons";
 import { summaryData } from "@/lib/results/viewData";
 import {
@@ -33,13 +33,8 @@ export interface ScenarioStatus {
 export function scenarioStatus(draft: ScenarioDraft, ranKey: string | null): ScenarioStatus {
   const missing = missingFields(draft);
   if (missing.length === REQUIRED_FIELDS.length) return { tone: "todo", text: "Add your details" };
-  if (missing.length > 0) {
-    const names = missing.map((m) => {
-      const label = FIELD_LABELS[m] ?? m;
-      return label.charAt(0).toLowerCase() + label.slice(1);
-    });
-    return { tone: "todo", text: `Still needed: ${names.join(", ")}` };
-  }
+  if (missing.length > 0)
+    return { tone: "todo", text: `Still needed: ${missing.map(fieldPhrase).join(", ")}` };
   if (!isDraftReady(draft)) return { tone: "todo", text: "Check your income details" };
   if (ranKey == null) return { tone: "ready", text: "Ready to run" };
   return ranKey === draftKey(draft)

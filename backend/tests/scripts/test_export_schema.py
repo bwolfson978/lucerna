@@ -3,8 +3,9 @@ TypeScript types are generated from. It is committed, so it has to match the mod
 
 import json
 
+from app.tools.draft import ScenarioDraft
 from scripts import export_schema
-from scripts.export_schema import OUTPUT, build_schema, render
+from scripts.export_schema import OUTPUT, _bare_refs, build_schema, render
 
 
 def models() -> dict:
@@ -51,6 +52,40 @@ def test_every_model_is_listed_by_name():
         schema["$defs"]
     )
     assert schema["additionalProperties"] is False
+
+
+def test_a_scenario_field_is_exported_with_how_it_is_shown():
+    fields = models()["ScenarioDraft"]["properties"]
+    born = fields["birth_year"]
+    assert (born["label"], born["phrase"], born["needed"]) == (
+        "Born",
+        "year you were born",
+        "always",
+    )
+    assert fields["spouse_birth_year"]["needed"] == "jointly"
+    assert "label" not in fields["age"]
+
+
+def test_a_new_draft_can_be_read_from_the_schema():
+    fields = models()["ScenarioDraft"]["properties"]
+    new_draft = ScenarioDraft().model_dump(mode="json")
+    assert {name: field["default"] for name, field in fields.items()} == new_draft
+    assert new_draft["planning_horizon_age"] == 90
+    assert new_draft["income_sources"] == []
+
+
+def test_a_pointer_keeps_its_company_one_level_up():
+    """What sits beside a pointer (a default, a label, a description) stays with the
+    field, and the pointer goes alone into a list of one."""
+    assert models()["ScenarioDraft"]["properties"]["conversion_tax_source"] == {
+        "anyOf": [{"$ref": "#/$defs/ConversionTaxSource"}],
+        "default": "savings",
+        "label": "Conversion tax paid from",
+    }
+    assert _bare_refs({"$ref": "#/$defs/PlanYear"}) == {"$ref": "#/$defs/PlanYear"}
+    assert _bare_refs([{"$ref": "#/$defs/A", "description": "d"}]) == [
+        {"anyOf": [{"$ref": "#/$defs/A"}], "description": "d"}
+    ]
 
 
 def test_only_models_are_named():

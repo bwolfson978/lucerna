@@ -302,6 +302,9 @@ export interface ScenarioInput {
    * Age from which the accounts fund spending and the tax on it. Before it the household lives on income and savings outside the accounts.
    */
   drawdown_start_age?: number;
+  /**
+   * What pays the tax on conversions: 'savings' (money outside the retirement accounts, so the whole amount converted stays invested) or 'accounts' (a larger withdrawal from the retirement accounts that year, with the early withdrawal penalty before 59½).
+   */
   conversion_tax_source?: ConversionTaxSource;
   /**
    * Yearly household spending after tax, from drawdown_start_age on. Income covers part of it and the accounts the rest, plus the year's tax. Defaults to the 4% rule.
@@ -359,6 +362,8 @@ export interface PlanYear {
 }
 /**
  * Scenario inputs as the user gives them. ``None`` means not provided yet.
+ *
+ * The fields the plan needs are asked for in the order they stand here.
  */
 export interface ScenarioDraft {
   birth_year: number | null;
