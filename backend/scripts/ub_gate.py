@@ -137,23 +137,26 @@ def check_area(name: str, root: Path, baseline: dict) -> list[str]:
     return problems
 
 
+def report(name: str, problems: list[str]) -> bool:
+    """Print an area's result. True when it has problems."""
+    print(f"{name}: {'ok' if not problems else f'{len(problems)} to fix'}")
+    for problem in sorted(problems):
+        print(f"  {problem}")
+    return bool(problems)
+
+
 def main(argv: list[str], root: Path = ROOT) -> int:
-    unknown = [name for name in argv if name not in AREAS]
-    if unknown or not argv:
+    if not argv or set(argv) - set(AREAS):
         print(f"usage: ub_gate.py AREA...   (areas: {', '.join(AREAS)})")
         return 2
     baseline = json.loads((root / BASELINE.name).read_text())
     failed = False
-    for name in argv:
-        try:
-            problems = check_area(name, root, baseline)
-        except CannotRun as error:
-            print(f"{name}: {error}")
-            return 2
-        print(f"{name}: {'ok' if not problems else f'{len(problems)} to fix'}")
-        for problem in sorted(problems):
-            print(f"  {problem}")
-        failed = failed or bool(problems)
+    try:
+        for name in argv:
+            failed |= report(name, check_area(name, root, baseline))
+    except CannotRun as error:
+        print(f"Could not run the gate. {error}")
+        return 2
     if failed:
         print(
             f'\nThe baseline is {BASELINE.name}. See "Engineering discipline (ub-mode)" in AGENTS.md.'

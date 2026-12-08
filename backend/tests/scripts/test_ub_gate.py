@@ -55,14 +55,22 @@ def check(repo: Path, crap: str, duplicates: str, baseline: dict, capsys) -> tup
 def test_passes_when_the_code_and_the_baseline_agree(repo, capsys):
     baseline = {"crap": {"app.engine.tax.tangled": 12.1}, "duplicates": {}}
     status, out = check(repo, CRAP_REPORT, NO_DUPLICATES, baseline, capsys)
-    assert status == 0, out
+    assert (status, out) == (0, "backend: ok\n")
 
 
 def test_a_new_function_over_the_bar_fails(repo, capsys):
     status, out = check(repo, CRAP_REPORT, NO_DUPLICATES, {"crap": {}, "duplicates": {}}, capsys)
     assert status == 1
+    assert out.startswith("backend: 1 to fix\n")
     assert "app.engine.tax.tangled scores 12.1" in out
     assert "tidy" not in out
+
+
+def test_the_bar_is_under_ten_so_exactly_ten_fails(repo, capsys):
+    report = '{:entries [\n  {:name "f", :namespace "m", :complexity 10, :coverage 100.0, :crap 10.0}\n]}\n'
+    status, out = check(repo, report, NO_DUPLICATES, {"crap": {}, "duplicates": {}}, capsys)
+    assert status == 1
+    assert "m.f scores 10" in out
 
 
 def test_an_old_function_that_got_worse_fails(repo, capsys):
@@ -151,10 +159,26 @@ def test_the_backend_needs_coverage_from_a_test_run_first(repo, capsys):
 
 
 def test_a_tool_that_fails_stops_the_gate(repo, capsys):
-    (repo / "bin" / "crapper").write_text("#!/bin/sh\nexit 3\n")
+    (repo / "bin" / "crapper").write_text("#!/bin/sh\necho boom >&2\nexit 3\n")
     status, out = check(repo, CRAP_REPORT, NO_DUPLICATES, {"crap": {}, "duplicates": {}}, capsys)
     assert status == 2
-    assert "crapper" in out
+    assert "crapper exited 3" in out
+    assert "\nboom\n" in out, "the tool's own words are shown as it printed them"
+
+
+def test_a_tool_that_is_not_installed_says_how_to_get_it(repo, capsys, monkeypatch):
+    (repo / "bin" / "crapper").unlink()
+    monkeypatch.setenv("PATH", str(repo / "bin"))
+    status, out = check(repo, CRAP_REPORT, NO_DUPLICATES, {"crap": {}, "duplicates": {}}, capsys)
+    assert status == 2
+    assert "setup-lucerna" in out
+
+
+@pytest.mark.parametrize("areas", [[], ["backend", "nowhere"]])
+def test_an_area_it_does_not_know_is_refused_with_the_ones_it_does(repo, capsys, areas):
+    (repo / "ub-baseline.json").write_text("{}")
+    assert ub_gate.main(areas, root=repo) == 2
+    assert "areas: backend, frontend, ui, mcp-views, typescript" in capsys.readouterr().out
 
 
 def test_the_committed_baseline_names_only_areas_the_gate_knows():
