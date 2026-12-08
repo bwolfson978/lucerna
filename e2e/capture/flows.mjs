@@ -1043,8 +1043,8 @@ export const flows = {
       // The form: the age withdrawals begin, and the switch for what pays the tax
       await page.goto('/calculator')
       await page.evaluate(() => window.localStorage.clear())
-      await page.goto('/calculator')
-      await openForm(page)
+      await page.goto('/calculator?view=details')
+      await page.getByLabel('Filing status').waitFor({ timeout: 30000 })
       const fill = async (label, value) => {
         const field = page.getByLabel(label, { exact: true }).first()
         if (await field.count()) await field.fill(String(value))
