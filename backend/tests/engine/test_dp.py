@@ -233,20 +233,27 @@ class TestSearchUsesTheSameYear:
         alone, or the accounts pay it with a withdrawal."""
         self._same_year(self._working().model_copy(update={"conversion_tax_source": source}), t)
 
-    def _same_year(self, scenario: ScenarioInput, t: int):
+    @pytest.mark.parametrize("source", list(ConversionTaxSource))
+    def test_penalty_free_roth_money_matches_the_walk(self, source):
+        """Before 59½, Roth money that is free to take is spent before anything else."""
+        scenario = self._retired().model_copy(update={"conversion_tax_source": source})
+        self._same_year(scenario, 0, free=25_000.0)
+
+    def _same_year(self, scenario: ScenarioInput, t: int, free: float = 0.0):
         plan = plan_for(scenario)
         rule = plan.years[t]
         trad, roth = 640_000.0, 150_000.0
         conversions = np.array([0.0, 10_000.0, 45_000.0, 120_000.0, 400_000.0])
         rmd = min(calculate_rmd(trad, rule.age), trad) if rule.rmd_age else 0.0
         draw, from_roth, keep, outside, taxed = _year_cash(
-            plan, rule, rmd, conversions, trad - rmd - conversions, free=0.0
+            plan, rule, rmd, conversions, trad - rmd - conversions, free=free
         )
         for k, conversion in enumerate(conversions):
-            flow, _ = plan.step(rule, trad, roth, 0.0, float(conversion))
+            flow, _ = plan.step(rule, trad, roth, free, float(conversion))
+            assert flow.roth_free == pytest.approx(free)
             assert draw[k] == pytest.approx(flow.trad_draw, abs=5.0)
             assert taxed[k] == pytest.approx(flow.taxed_income, abs=5.0)
-            wanted = flow.roth_draw + flow.shortfall / keep
+            wanted = flow.roth_free + flow.roth_draw + flow.shortfall / keep
             assert from_roth[k] == pytest.approx(wanted, abs=5.0)
             # Cash outside the accounts, apart from spending they could not cover
             assert outside[k] == pytest.approx(flow.outside + flow.shortfall, abs=5.0)

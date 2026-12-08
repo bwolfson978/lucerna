@@ -427,6 +427,34 @@ class TestLabels:
         assert "(2029 to 2031)" in oregon
         assert not any("approximately" in n for n in notes)
 
+    @pytest.mark.parametrize(
+        ("source", "paid_from"),
+        [
+            ("savings", "savings outside the retirement accounts,"),
+            ("accounts", "the retirement accounts: withdrawals are larger"),
+        ],
+    )
+    def test_a_note_says_what_pays_the_tax_in_the_years_that_convert(self, source, paid_from):
+        from app.engine.trace import _build_sensitivity_notes
+
+        scenario = ScenarioInput(
+            age=60,
+            filing_status=FilingStatus.SINGLE,
+            timeline=[PlanYear(year=2026 + t, gross_income=40_000) for t in range(4)],
+            traditional_ira_balance=650_000,
+            drawdown_start_age=65,
+            planning_horizon_age=90,
+            conversion_tax_source=source,
+        )
+        notes = _build_sensitivity_notes(scenario, [0.0, 30_000.0, 30_000.0, 0.0])
+        about_tax = [n for n in notes if n.startswith("Tax on the conversions")]
+        assert len(about_tax) == 1
+        assert about_tax[0].startswith(
+            f"Tax on the conversions in 2027 to 2028 is paid from {paid_from}"
+        )
+        nothing_converted = _build_sensitivity_notes(scenario, [0.0] * 4)
+        assert not any(n.startswith("Tax on the conversions") for n in nothing_converted)
+
     def test_aca_explains_years_with_no_conversions(self):
         from app.engine.trace import _build_aca_summary
         from app.engine.types import AcaSubsidyDetail, HealthcareInput

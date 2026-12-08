@@ -14,9 +14,17 @@ the rows of the proposal's "what must always be true" table that they stand for.
 import pytest
 
 import app.engine.cashflow as cashflow
+from app.engine.aca import calculate_aca_subsidy
 from app.engine.cashflow import plan_for
+from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, calculate_irmaa
 from app.engine.optimizer import calculate_npv, optimize
-from app.engine.types import ConversionTaxSource, FilingStatus, PlanYear, ScenarioInput
+from app.engine.types import (
+    ConversionTaxSource,
+    FilingStatus,
+    HealthcareInput,
+    PlanYear,
+    ScenarioInput,
+)
 from app.engine.year_tax import YearTax, year_tax
 
 FLAT_RATE = 0.20
@@ -278,3 +286,114 @@ def test_no_withdrawal_is_larger_than_its_account():
         roth = (roth + detail["conversion"] - detail["spending_from_roth"]) * (
             1 + scenario.real_growth_rate
         )
+
+
+class TestOneYearByHand:
+    """One year of the plan, worked by hand: which money the year's spending and tax
+    come out of, in what order, and what is left. The retired household has $10,000
+    of income and spends what a $50,000 withdrawal would leave after a flat 20%, so
+    it needs $40,000 from its accounts after tax."""
+
+    def _first_year(self, **overrides):
+        plan = plan_for(_retired(**overrides))
+        return plan, plan.years[0]
+
+    def _early(self):
+        """Aged 50: a withdrawal that isn't penalty-free Roth money loses 10%."""
+        return self._first_year(age=50, drawdown_start_age=50, planning_horizon_age=52)
+
+    def test_before_59_and_a_half_each_kind_of_money_is_used_in_turn(self, flat_tax):
+        """Penalty-free Roth money, then traditional, then other Roth money, which
+        has to cover the penalty on itself."""
+        plan, rule = self._early()
+        flow, basis = plan.step(rule, 20_000.0, 100_000.0, 5_000.0, 0.0)
+        from_other_roth = (40_000 - 5_000 - 20_000 * (0.9 - FLAT_RATE)) / 0.9
+        assert (flow.roth_free, basis) == (5_000, 0)
+        assert flow.trad_draw == pytest.approx(20_000, abs=0.01)
+        assert flow.roth_draw == pytest.approx(from_other_roth, abs=0.01)
+        assert flow.penalty == pytest.approx(0.10 * (20_000 + from_other_roth), abs=0.01)
+        assert flow.shortfall == 0
+        assert flow.trad_end == pytest.approx(0, abs=0.01)
+        assert flow.roth_end == pytest.approx(
+            (100_000 - 5_000 - from_other_roth) * (1 + plan.growth), abs=0.01
+        )
+
+    def test_when_the_accounts_run_out_the_year_is_short(self, flat_tax):
+        plan, rule = self._early()
+        flow, _ = plan.step(rule, 0.0, 10_000.0, 4_000.0, 0.0)
+        assert flow.roth_free == 4_000
+        assert flow.roth_draw == pytest.approx(6_000)
+        assert flow.shortfall == pytest.approx(40_000 - 4_000 - 0.9 * 6_000)
+        assert flow.outside == pytest.approx(-flow.shortfall)
+        assert flow.roth_end == 0
+
+    def test_money_converted_this_year_can_be_spent_from_roth(self, flat_tax):
+        """Past 59½ the conversion is Roth money like any other. Savings pay its tax
+        whether or not the accounts cover the year."""
+        plan, rule = self._first_year()
+        flow, _ = plan.step(rule, 30_000.0, 1_000.0, 0.0, 30_000.0)
+        assert flow.trad_draw == 0
+        assert flow.roth_draw == pytest.approx(31_000)
+        assert flow.shortfall == pytest.approx(9_000)
+        assert flow.conversion_tax_from_savings == pytest.approx(FLAT_RATE * 30_000)
+        assert flow.outside == pytest.approx(-9_000 - FLAT_RATE * 30_000)
+
+    def test_without_a_spending_figure_withdrawals_begin_at_four_percent(self, flat_tax):
+        """The budget is what 4% of today's balances leaves after tax when withdrawals
+        have already begun."""
+        working_years = [PlanYear(year=2026 + i, gross_income=10_000) for i in range(3)]
+        _, rule = self._first_year(timeline=working_years)
+        assert rule.budget == pytest.approx((10_000 + 0.04 * 1_200_000) * (1 - FLAT_RATE))
+
+    def test_a_conversion_takes_only_what_the_rmd_leaves(self, flat_tax):
+        plan, rule = self._first_year(age=75, drawdown_start_age=75, planning_horizon_age=77)
+        flow, _ = plan.step(rule, 100_000.0, 0.0, 0.0, 500_000.0)
+        assert flow.rmd > 0
+        assert flow.rmd + flow.conversion == pytest.approx(100_000)
+
+    def test_a_year_between_the_timeline_and_withdrawals_only_grows(self):
+        plan = plan_for(_working(drawdown_start_age=58, planning_horizon_age=60))
+        rule = next(year for year in plan.years if year.growth_only)
+        flow, basis = plan.step(rule, 100_000.0, 40_000.0, 7_000.0, 25_000.0)
+        assert flow.conversion == 0
+        assert flow.trad_end == pytest.approx(100_000 * (1 + plan.growth))
+        assert flow.roth_end == pytest.approx(40_000 * (1 + plan.growth))
+        assert basis == 7_000
+
+    def test_the_premium_credit_stops_when_marketplace_coverage_does(self):
+        cover = HealthcareInput()
+        plan, on_marketplace = self._first_year(
+            age=63, drawdown_start_age=63, planning_horizon_age=65, healthcare=cover
+        )
+        on_medicare = plan.years[2]
+        flow, _ = plan.step(on_marketplace, 800_000.0, 0.0, 0.0, 0.0)
+        assert flow.subsidy > 0
+        assert flow.subsidy == calculate_aca_subsidy(
+            flow.taxed_income, cover.household_size, cover.monthly_slcsp_premium
+        )
+        assert plan.step(on_medicare, 800_000.0, 0.0, 0.0, 0.0)[0].subsidy == 0
+
+    def test_one_person_on_medicare_pays_the_surcharge_for_one(self):
+        plan, rule = self._first_year(age=66, drawdown_start_age=66, planning_horizon_age=68)
+        flow, _ = plan.step(rule, 1_000_000.0, 0.0, 0.0, 300_000.0)
+        assert flow.irmaa > 0
+        assert flow.irmaa == calculate_irmaa(
+            rule.tax.agi(flow.taxed_income), FilingStatus.SINGLE, rule.tax.irmaa_scale, 1
+        )
+
+    def test_spending_the_accounts_could_not_cover_counts_in_full(self):
+        """A dollar the year is short costs a dollar of what the accounts were to
+        provide, not the smaller amount a dollar of savings is worth."""
+        plan, _ = self._first_year()
+        rule = plan.years[1]
+        covered = plan.cash_value(rule, 0.0, 0.0, 0.0, 0.0)
+        short = plan.cash_value(rule, -9_000.0, 9_000.0, 0.0, 0.0)
+        assert covered - short == pytest.approx(9_000 * plan.discount(1))
+
+    def test_the_medicare_surcharge_is_paid_two_years_on_from_savings(self):
+        plan, _ = self._first_year()
+        rule = plan.years[1]
+        without = plan.cash_value(rule, 0.0, 0.0, 0.0, 0.0)
+        charged = plan.cash_value(rule, 0.0, 0.0, 0.0, 1_000.0)
+        assert IRMAA_LOOKBACK_YEARS == 2
+        assert without - charged == pytest.approx(1_000 * plan.outside_discount(3))
