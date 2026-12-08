@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared parity cases for the scenario draft. Generated from backend/app/tools/draft.py (the reference). frontend/src/lib/scenario/draft.ts must produce the same timelines and scenarios. Regenerate with backend/scripts/generate_draft_fixtures.py.",
+  "_comment": "Shared parity cases for the scenario draft. Generated from backend/app/tools/draft.py (the reference). frontend/src/lib/scenario/draft.ts must project the same timelines and list the same missing fields; the scenarios are what the server builds. Regenerate with backend/scripts/generate_draft_fixtures.py.",
   "build": [
     {
       "name": "working, single, federal only",

@@ -276,6 +276,7 @@ describe("ScenarioWorkspace (calculator)", () => {
 
   it("runs the scenario itself when the assistant is unavailable", async () => {
     const sent: string[] = [];
+    const ran: unknown[] = [];
     server.use(
       http.post(API, async ({ request }) => {
         sent.push(((await request.json()) as { message: string }).message);
@@ -283,6 +284,10 @@ describe("ScenarioWorkspace (calculator)", () => {
           { type: "error", code: "unavailable", message: "The assistant is unavailable." },
           { type: "done", messages: [] },
         ]);
+      }),
+      http.post("http://localhost:8000/api/optimize/draft", async ({ request }) => {
+        ran.push(await request.json());
+        return HttpResponse.json(sampleOptimizationResult);
       })
     );
     sessionStorage.setItem("lucerna:draft:v1", JSON.stringify(DRAFT));
@@ -301,6 +306,9 @@ describe("ScenarioWorkspace (calculator)", () => {
     fireEvent.click(within(panel()).getByRole("button", { name: "Run the numbers" }));
     expect(await screen.findByRole("button", { name: /Back to conversation/ })).toBeInTheDocument();
     expect(sent).toHaveLength(1);
+    // What ran is the draft as the form holds it: the server builds the engine input.
+    expect(ran).toHaveLength(2);
+    expect(ran[0]).toEqual(DRAFT);
   });
 
   it("restores the conversation from session storage", async () => {

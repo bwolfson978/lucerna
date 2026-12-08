@@ -4,7 +4,6 @@ import {
   EMPTY_DRAFT,
   REQUIRED_FIELDS,
   applyDraftPatch,
-  buildScenarioInput,
   hasDraftValues,
   incomeSourceErrors,
   isDraftReady,
@@ -15,7 +14,7 @@ import {
 } from "../draft";
 
 interface Fixture {
-  build: { name: string; start_year: number; draft: Partial<ScenarioDraft>; scenario: unknown }[];
+  build: { name: string; start_year: number; draft: Partial<ScenarioDraft>; timeline: unknown }[];
   missing: { name: string; draft: Partial<ScenarioDraft>; missing: string[] }[];
 }
 
@@ -37,9 +36,10 @@ function clean(value: unknown): unknown {
 }
 
 describe("scenario draft parity with the backend", () => {
-  it.each(fixture.build.map((c) => [c.name, c] as const))("builds %s", (_name, c) => {
+  // The income by year the page shows before any request is the one the server projects.
+  it.each(fixture.build.map((c) => [c.name, c] as const))("projects %s", (_name, c) => {
     const draft = syncTimeline(normalizeDraft(c.draft), null, c.start_year);
-    expect(clean(buildScenarioInput(draft))).toEqual(clean(c.scenario));
+    expect(clean(draft.timeline)).toEqual(clean(c.timeline));
   });
 
   it.each(fixture.missing.map((c) => [c.name, c] as const))("missing fields: %s", (_name, c) => {
@@ -143,7 +143,7 @@ describe("applyDraftPatch", () => {
     const next = applyDraftPatch(base, { state: "CA" }, 2026);
     expect(next.retirement_state).toBe("CA");
     const moved = applyDraftPatch(next, { retirement_state: "TX" }, 2026);
-    expect(buildScenarioInput(moved).retirement_state).toBe("TX");
+    expect(moved).toMatchObject({ state: "CA", retirement_state: "TX" });
   });
 
   it("knows when a draft has user values", () => {
@@ -151,29 +151,14 @@ describe("applyDraftPatch", () => {
     expect(hasDraftValues(base)).toBe(true);
   });
 
-  it("refuses to build an incomplete draft", () => {
-    expect(() => buildScenarioInput(EMPTY_DRAFT)).toThrow(/missing birth_year/);
-  });
-
-  it("runs a cleared setting on its default", () => {
+  it("projects a cleared plan age and inflation on their defaults", () => {
     const cleared = applyDraftPatch(
       base,
-      {
-        planning_horizon_age: null,
-        investment_return_pct: null,
-        inflation_pct: null,
-        include_aca: true,
-        household_size: null,
-        monthly_slcsp_premium: 0,
-      },
+      { planning_horizon_age: null, inflation_pct: null },
       2026
     );
-    const input = buildScenarioInput(cleared);
-    expect(input.planning_horizon_age).toBe(90);
-    expect(input.timeline).toHaveLength(90 - cleared.age! + 1);
-    expect(input.annual_growth_rate).toBeCloseTo(0.07);
-    expect(input.inflation_rate).toBeCloseTo(0.025);
-    expect(input.healthcare).toMatchObject({ household_size: 1, monthly_slcsp_premium: 620 });
+    expect(cleared.timeline).toHaveLength(90 - cleared.age! + 1);
+    expect(cleared.timeline[1].gross_income).toBe(97561);
   });
 });
 

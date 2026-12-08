@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { apiClient } from "@/lib/api/client";
+import { EMPTY_DRAFT } from "@/lib/scenario/draft";
 
 describe("apiClient", () => {
   it("fetches optimization results", async () => {
@@ -9,6 +10,11 @@ describe("apiClient", () => {
       filing_status: "single",
       traditional_ira_balance: 500000,
     });
+    expect(result.yearly_conversions).toBeDefined();
+  });
+
+  it("runs the draft the form holds", async () => {
+    const result = await apiClient.optimizeDraft(EMPTY_DRAFT);
     expect(result.yearly_conversions).toBeDefined();
   });
 
