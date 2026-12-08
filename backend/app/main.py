@@ -93,6 +93,7 @@ from app.api.agent import router as agent_router
 from app.api.demo import router as demo_router
 from app.api.email import router as email_router
 from app.api.feedback import router as feedback_router
+from app.api.health import router as health_router
 from app.api.mcp_apps import router as mcp_apps_router
 from app.api.mcp_apps import sandbox_router as mcp_apps_sandbox_router
 from app.api.optimize import router as optimize_router
@@ -111,6 +112,7 @@ app.include_router(tax_config_router, prefix="/api")
 app.include_router(mcp_apps_router, prefix="/api")
 app.include_router(scenario_links_router, prefix="/api")
 app.include_router(mcp_apps_sandbox_router)
+app.include_router(health_router)
 
 # Remote MCP server (streamable HTTP) for Claude, ChatGPT and other MCP clients, and the
 # OAuth discovery documents its sign-in uses.
