@@ -110,6 +110,9 @@ export function formatBorn(year?: number | null, month?: number | null): string 
   return name ? `${name} ${year}` : String(year);
 }
 
+const taxSourceLabel = (source: ScenarioValues["conversion_tax_source"]) =>
+  source === "accounts" ? "Retirement accounts" : "Savings";
+
 function buildRows(s: ScenarioValues): Row[] {
   const notSet = "Not set";
   const household = s.household_size ?? 1;
@@ -205,7 +208,7 @@ function buildRows(s: ScenarioValues): Row[] {
     {
       key: "tax-source",
       label: "Conversion tax paid from",
-      value: s.conversion_tax_source === "accounts" ? "Retirement accounts" : "Savings",
+      value: taxSourceLabel(s.conversion_tax_source),
       fields: ["conversion_tax_source"],
       formOnly: true,
     },

@@ -123,6 +123,10 @@ const TIMELINE_BASE_FIELDS = [
   "inflation_pct",
 ] as const;
 
+/** What pays the conversion tax. A draft saved before it was asked has savings, the default. */
+const taxSourceOf = (value: Partial<ScenarioDraft> | null | undefined): ConversionTaxSource =>
+  value?.conversion_tax_source === "accounts" ? "accounts" : "savings";
+
 /**
  * Fill in any fields missing from a draft that came from storage or the network. A draft
  * saved before inflation was modeled gets the default inflation and a fresh timeline, since
@@ -134,8 +138,7 @@ export function normalizeDraft(value: Partial<ScenarioDraft> | null | undefined)
     ...(value ?? {}),
     income_sources: value?.income_sources ?? [],
     timeline: value?.timeline ?? [],
-    // Saved before the scenario said what pays the tax: savings, the default
-    conversion_tax_source: value?.conversion_tax_source === "accounts" ? "accounts" : "savings",
+    conversion_tax_source: taxSourceOf(value),
   };
   if (draft.birth_year == null && draft.age != null) {
     // Saved before birth dates were asked for: the age was the first year's.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, FormEvent } from "react";
-import type { ScenarioInput, FilingStatus } from "@/lib/types";
+import type { ScenarioInput, FilingStatus, ConversionTaxSource } from "@/lib/types";
 import { NumericField } from "@/components/common/NumericField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { FormSelect } from "@/components/common/FormSelect";
@@ -56,6 +56,37 @@ const FIELD_ORDER = [
   "householdSize",
   "monthlySlcspPremium",
 ] as const;
+
+/** What pays the tax on conversions: savings outside the accounts, or the accounts. */
+function ConversionTaxSwitch({
+  source,
+  onChange,
+}: {
+  source: ConversionTaxSource;
+  onChange: (source: ConversionTaxSource) => void;
+}) {
+  const fromSavings = source === "savings";
+  return (
+    <div id="conversion-tax" className="flex scroll-mt-36 items-start justify-between gap-4">
+      <div className="flex flex-col gap-0.5">
+        <Label htmlFor="tax-source-toggle" className="cursor-pointer text-body text-text-primary">
+          Pay conversion tax from savings
+        </Label>
+        <p className="text-body-sm text-text-tertiary">
+          {fromSavings
+            ? "Cash or other money outside your retirement accounts pays the tax, so everything you convert stays invested."
+            : "The tax comes out of your retirement accounts, with larger withdrawals in the years you convert."}
+        </p>
+      </div>
+      <Switch
+        id="tax-source-toggle"
+        className="mt-0.5"
+        checked={fromSavings}
+        onCheckedChange={(on) => onChange(on ? "savings" : "accounts")}
+      />
+    </div>
+  );
+}
 
 export function InputForm({
   onSubmit,
@@ -513,25 +544,10 @@ export function InputForm({
         </CollapsibleContent>
       </Collapsible>
 
-      {/* What pays the tax on conversions */}
-      <div id="conversion-tax" className="flex scroll-mt-36 items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <Label htmlFor="tax-source-toggle" className="cursor-pointer text-body text-text-primary">
-            Pay conversion tax from savings
-          </Label>
-          <p className="text-body-sm text-text-tertiary">
-            {conversionTaxSource === "savings"
-              ? "Cash or other money outside your retirement accounts pays the tax, so everything you convert stays invested."
-              : "The tax comes out of your retirement accounts, with larger withdrawals in the years you convert."}
-          </p>
-        </div>
-        <Switch
-          id="tax-source-toggle"
-          className="mt-0.5"
-          checked={conversionTaxSource === "savings"}
-          onCheckedChange={(v) => patch({ conversion_tax_source: v ? "savings" : "accounts" })}
-        />
-      </div>
+      <ConversionTaxSwitch
+        source={conversionTaxSource}
+        onChange={(source) => patch({ conversion_tax_source: source })}
+      />
 
       {/* ACA marketplace coverage */}
       <div id="health-insurance" className="flex scroll-mt-36 flex-col gap-5">
