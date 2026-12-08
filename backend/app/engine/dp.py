@@ -83,7 +83,7 @@ def _year_cash(
     the income the year is taxed on.
     """
     own = rule.income + rmd
-    if rule.budget is None and rule.tax_from_savings:
+    if rule.accounts_untouched:
         # Working year: income covers spending and its own tax, savings pay the
         # conversion's tax, and an RMD is saved
         taxed = own + conversion
@@ -251,7 +251,7 @@ def _dp_backward_2d(
         # A working year without an RMD, with the conversion's tax paid from savings:
         # the year's cash depends on the conversion alone, and nothing is drawn from
         # Roth, so both are computed once
-        same_for_every_balance = rule.budget is None and rule.tax_from_savings and rmd_arr is None
+        same_for_every_balance = rule.accounts_untouched and rmd_arr is None
         if same_for_every_balance:
             _, _, _, outside, taxed = _year_cash(plan, rule, 0.0, extended_trad, 0.0)
             cash_row = _cash_value(plan, rule, outside, taxed)

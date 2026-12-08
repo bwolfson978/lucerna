@@ -91,6 +91,12 @@ class YearRule:
     tax_from_savings: bool = True
 
     @property
+    def accounts_untouched(self) -> bool:
+        """A working year whose conversion tax savings pay: income covers spending and
+        its own tax, so nothing but an RMD and the conversion leaves the accounts."""
+        return self.budget is None and self.tax_from_savings
+
+    @property
     def spending(self) -> float:
         """After-tax spending the year has to end with: the budget, or in a working
         year what income leaves after its own tax."""
@@ -191,6 +197,53 @@ class Plan:
             self._tables[rule.index] = cached
         return cached
 
+    def _withdrawals(
+        self,
+        rule: YearRule,
+        base: float,
+        tax_base: float,
+        need: float,
+        basis: float,
+        trad_room: float,
+        roth: float,
+        conversion: float,
+    ) -> tuple[float, float, float, float, float]:
+        """The withdrawals that cover ``need``, the after-tax money the year is short:
+        penalty-free Roth money first before 59½, then traditional (``trad_room`` is
+        what the RMD and conversion leave), then Roth, this year's conversion included.
+        Returns the three withdrawals, the year's tax with the traditional one in it,
+        and what the accounts could not cover."""
+        keep = 1 - rule.penalty_rate
+        roth_free = 0.0
+        if rule.penalty_rate > 0:
+            roth_free = max(0.0, min(need, basis, roth))
+            need -= roth_free
+        trad_draw, tax = self._draw_for(rule, base, tax_base, need, trad_room)
+        need -= keep * trad_draw - (tax - tax_base)
+        roth_draw = 0.0
+        if need > _CENT:
+            roth_draw = min(need / keep, max(0.0, roth + conversion - roth_free))
+            need -= keep * roth_draw
+        return roth_free, trad_draw, roth_draw, tax, need if need > _CENT else 0.0
+
+    def _subsidy_and_irmaa(self, rule: YearRule, taxed_income: float) -> tuple[float, float]:
+        """The ACA subsidy and the Medicare surcharge the year's income leads to."""
+        subsidy = 0.0
+        hc = self.scenario.healthcare
+        if rule.aca and hc is not None:
+            subsidy = calculate_aca_subsidy(
+                taxed_income, hc.household_size, hc.monthly_slcsp_premium
+            )
+        irmaa = 0.0
+        if rule.tax.medicare_people > 0:
+            irmaa = calculate_irmaa(
+                rule.tax.agi(taxed_income),
+                self.scenario.filing_status,
+                rule.tax.irmaa_scale,
+                rule.tax.medicare_people,
+            )
+        return subsidy, irmaa
+
     def _draw_for(
         self, rule: YearRule, base: float, tax_base: float, need: float, cap: float
     ) -> tuple[float, float]:
@@ -244,24 +297,16 @@ class Plan:
         base = rule.income + rmd + (0.0 if rule.tax_from_savings else conversion)
         tax_base = rule.tax.total(base)
 
+        need = rule.spending + tax_base - rule.income - rmd
         roth_free = trad_draw = roth_draw = shortfall = 0.0
         tax = tax_base
-        need = rule.spending + tax_base - rule.income - rmd
-        if need <= _CENT:
-            # Income and the RMD cover the year: what is left over is saved
-            outside = -need
-        else:
-            keep = 1 - rule.penalty_rate
-            if rule.penalty_rate > 0:
-                roth_free = max(0.0, min(need, basis, roth))
-                basis -= roth_free
-                need -= roth_free
-            trad_draw, tax = self._draw_for(rule, base, tax_base, need, trad - rmd - conversion)
-            need -= keep * trad_draw - (tax - tax_base)
-            if need > _CENT:
-                roth_draw = min(need / keep, max(0.0, roth + conversion - roth_free))
-                need -= keep * roth_draw
-            shortfall = need if need > _CENT else 0.0
+        outside = -need
+        if need > _CENT:
+            # Income and the RMD don't cover the year: the accounts make up the rest
+            roth_free, trad_draw, roth_draw, tax, shortfall = self._withdrawals(
+                rule, base, tax_base, need, basis, trad - rmd - conversion, roth, conversion
+            )
+            basis -= roth_free
             outside = -shortfall
 
         taxed_income = rule.income + rmd + conversion + trad_draw
@@ -273,20 +318,7 @@ class Plan:
             tax += from_savings
             outside -= from_savings
 
-        subsidy = 0.0
-        hc = self.scenario.healthcare
-        if rule.aca and hc is not None:
-            subsidy = calculate_aca_subsidy(
-                taxed_income, hc.household_size, hc.monthly_slcsp_premium
-            )
-        irmaa = 0.0
-        if rule.tax.medicare_people > 0:
-            irmaa = calculate_irmaa(
-                rule.tax.agi(taxed_income),
-                self.scenario.filing_status,
-                rule.tax.irmaa_scale,
-                rule.tax.medicare_people,
-            )
+        subsidy, irmaa = self._subsidy_and_irmaa(rule, taxed_income)
 
         flow = YearFlow(
             rule=rule,
