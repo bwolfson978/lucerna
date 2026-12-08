@@ -3,6 +3,7 @@
 import pytest
 
 from app.engine.optimizer import optimize
+from app.engine.types import YearDetail
 from app.tools import core
 from app.tools.draft import ScenarioDraft
 from app.tools.models import ScenarioUpdate
@@ -107,12 +108,12 @@ def _bar_top(year: dict) -> int:
     )
 
 
-def _assert_bars_match(years: list[dict], details: list[dict], deduction: int, where: str):
+def _assert_bars_match(years: list[dict], details: list[YearDetail], deduction: int, where: str):
     for year, detail in zip(years, details, strict=True):
         taxable = max(0, _bar_top(year) - deduction)
-        assert abs(taxable - detail["taxable_income"]) <= ROUNDING, (
+        assert abs(taxable - detail.taxable_income) <= ROUNDING, (
             f"{where} {year['year']}: the bar ends at ${taxable:,} of taxable income, "
-            f"the engine taxes ${detail['taxable_income']:,.0f}"
+            f"the engine taxes ${detail.taxable_income:,.0f}"
         )
 
 
@@ -166,19 +167,3 @@ def test_chart_years_say_what_pays_the_tax(source):
     _, result = core.run_draft(core.apply_update(ScenarioDraft(), update, 2026))
     years = bracket_fill_view(result)["years"]
     assert {y["tax_from"] for y in years} == {source}
-
-
-def test_a_result_from_before_the_choice_keeps_its_own_split(sample_single_input):
-    """A saved result whose years don't say what savings paid is shown as it was worked
-    out: income pays while working, the accounts once they fund spending."""
-    result = optimize(sample_single_input())
-    old = result.model_copy(
-        update={
-            "yearly_detail": [
-                {k: v for k, v in d.items() if k != "tax_paid_from_savings"}
-                for d in result.yearly_detail
-            ]
-        }
-    )
-    years = bracket_fill_view(old)["years"]
-    assert {y["tax_from"] for y in years} <= {"income", "accounts"}

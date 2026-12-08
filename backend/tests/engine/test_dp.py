@@ -443,8 +443,8 @@ class TestConstrainedWithDP:
         result = optimize(scenario)
 
         for detail in result.yearly_detail:
-            assert detail["tax_cost"] <= 3_000 + 50, (
-                f"Year {detail['year']} tax cost {detail['tax_cost']:.0f} exceeds $3,000 limit"
+            assert detail.tax_cost <= 3_000 + 50, (
+                f"Year {detail.year} tax cost {detail.tax_cost:.0f} exceeds $3,000 limit"
             )
 
     def test_constrained_npv_le_unconstrained(self):

@@ -8428,7 +8428,7 @@
           "year": 2027,
           "income": 60000.0,
           "rmd": 0.0,
-          "conversion": 1400,
+          "conversion": 1400.0,
           "spending": null,
           "spending_from_traditional": 0.0,
           "spending_from_roth": 0.0,
@@ -8472,7 +8472,7 @@
           "year": 2029,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 16400,
+          "conversion": 16400.0,
           "spending": 41794.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8494,7 +8494,7 @@
           "year": 2030,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 14000,
+          "conversion": 14000.0,
           "spending": 41794.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8516,7 +8516,7 @@
           "year": 2031,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 19200,
+          "conversion": 19200.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8538,7 +8538,7 @@
           "year": 2032,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8560,7 +8560,7 @@
           "year": 2033,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8582,7 +8582,7 @@
           "year": 2034,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 19900,
+          "conversion": 19900.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8604,7 +8604,7 @@
           "year": 2035,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8626,7 +8626,7 @@
           "year": 2036,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8648,7 +8648,7 @@
           "year": 2037,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8670,7 +8670,7 @@
           "year": 2038,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8692,7 +8692,7 @@
           "year": 2039,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8714,7 +8714,7 @@
           "year": 2040,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 19900,
+          "conversion": 19900.0,
           "spending": 42124.34,
           "spending_from_traditional": 43227.82,
           "spending_from_roth": 0.0,
@@ -8736,7 +8736,7 @@
           "year": 2041,
           "income": 0.0,
           "rmd": 28842.82,
-          "conversion": 18200,
+          "conversion": 18200.0,
           "spending": 42124.34,
           "spending_from_traditional": 14385.0,
           "spending_from_roth": 0.0,
@@ -8758,7 +8758,7 @@
           "year": 2042,
           "income": 0.0,
           "rmd": 28546.79,
-          "conversion": 17500,
+          "conversion": 17500.0,
           "spending": 42124.34,
           "spending_from_traditional": 14681.03,
           "spending_from_roth": 0.0,
@@ -8780,7 +8780,7 @@
           "year": 2043,
           "income": 0.0,
           "rmd": 28072.82,
-          "conversion": 17500,
+          "conversion": 17500.0,
           "spending": 42124.34,
           "spending_from_traditional": 15155.0,
           "spending_from_roth": 0.0,
@@ -8802,7 +8802,7 @@
           "year": 2044,
           "income": 0.0,
           "rmd": 27622.59,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 15605.23,
           "spending_from_roth": 0.0,
@@ -8824,7 +8824,7 @@
           "year": 2045,
           "income": 0.0,
           "rmd": 27095.42,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 16132.4,
           "spending_from_roth": 0.0,
@@ -8846,7 +8846,7 @@
           "year": 2046,
           "income": 0.0,
           "rmd": 26443.05,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 16784.77,
           "spending_from_roth": 0.0,
@@ -8868,7 +8868,7 @@
           "year": 2047,
           "income": 0.0,
           "rmd": 25512.22,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 17715.6,
           "spending_from_roth": 0.0,
@@ -8890,7 +8890,7 @@
           "year": 2048,
           "income": 0.0,
           "rmd": 24540.69,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 18687.13,
           "spending_from_roth": 0.0,
@@ -8912,7 +8912,7 @@
           "year": 2049,
           "income": 0.0,
           "rmd": 23235.67,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 19992.15,
           "spending_from_roth": 0.0,
@@ -8934,7 +8934,7 @@
           "year": 2050,
           "income": 0.0,
           "rmd": 21825.24,
-          "conversion": 16400,
+          "conversion": 16400.0,
           "spending": 42124.34,
           "spending_from_traditional": 21402.58,
           "spending_from_roth": 0.0,
@@ -8956,7 +8956,7 @@
           "year": 2051,
           "income": 0.0,
           "rmd": 20032.24,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 23195.58,
           "spending_from_roth": 0.0,
@@ -8978,7 +8978,7 @@
           "year": 2052,
           "income": 0.0,
           "rmd": 17889.74,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "spending": 42124.34,
           "spending_from_traditional": 25338.08,
           "spending_from_roth": 0.0,
@@ -9000,7 +9000,7 @@
           "year": 2053,
           "income": 0.0,
           "rmd": 15361.04,
-          "conversion": 15400,
+          "conversion": 15400.0,
           "spending": 42124.34,
           "spending_from_traditional": 27866.78,
           "spending_from_roth": 0.0,
@@ -9022,7 +9022,7 @@
           "year": 2054,
           "income": 0.0,
           "rmd": 12387.48,
-          "conversion": 15400,
+          "conversion": 15400.0,
           "spending": 42124.34,
           "spending_from_traditional": 30840.34,
           "spending_from_roth": 0.0,
@@ -9044,7 +9044,7 @@
           "year": 2055,
           "income": 0.0,
           "rmd": 8988.94,
-          "conversion": 15400,
+          "conversion": 15400.0,
           "spending": 42124.34,
           "spending_from_traditional": 34238.88,
           "spending_from_roth": 0.0,
@@ -9066,7 +9066,7 @@
           "year": 2056,
           "income": 0.0,
           "rmd": 4905.45,
-          "conversion": 23300,
+          "conversion": 23300.0,
           "spending": 42124.34,
           "spending_from_traditional": 31640.99,
           "spending_from_roth": 5846.21,
@@ -10068,7 +10068,7 @@
           "year": 2027,
           "income": 60000.0,
           "rmd": 0.0,
-          "conversion": 1400,
+          "conversion": 1400.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10088,7 +10088,7 @@
           "year": 2029,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 16400,
+          "conversion": 16400.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10098,7 +10098,7 @@
           "year": 2030,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 14000,
+          "conversion": 14000.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10108,7 +10108,7 @@
           "year": 2031,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 19200,
+          "conversion": 19200.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10118,7 +10118,7 @@
           "year": 2032,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10128,7 +10128,7 @@
           "year": 2033,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10138,7 +10138,7 @@
           "year": 2034,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 19900,
+          "conversion": 19900.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10148,7 +10148,7 @@
           "year": 2035,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10158,7 +10158,7 @@
           "year": 2036,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10168,7 +10168,7 @@
           "year": 2037,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10178,7 +10178,7 @@
           "year": 2038,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10188,7 +10188,7 @@
           "year": 2039,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 20600,
+          "conversion": 20600.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10198,7 +10198,7 @@
           "year": 2040,
           "income": 0.0,
           "rmd": 0.0,
-          "conversion": 19900,
+          "conversion": 19900.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10208,7 +10208,7 @@
           "year": 2041,
           "income": 0.0,
           "rmd": 28842.82,
-          "conversion": 18200,
+          "conversion": 18200.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10218,7 +10218,7 @@
           "year": 2042,
           "income": 0.0,
           "rmd": 28546.79,
-          "conversion": 17500,
+          "conversion": 17500.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10228,7 +10228,7 @@
           "year": 2043,
           "income": 0.0,
           "rmd": 28072.82,
-          "conversion": 17500,
+          "conversion": 17500.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10238,7 +10238,7 @@
           "year": 2044,
           "income": 0.0,
           "rmd": 27622.59,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10248,7 +10248,7 @@
           "year": 2045,
           "income": 0.0,
           "rmd": 27095.42,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10258,7 +10258,7 @@
           "year": 2046,
           "income": 0.0,
           "rmd": 26443.05,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10268,7 +10268,7 @@
           "year": 2047,
           "income": 0.0,
           "rmd": 25512.22,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10278,7 +10278,7 @@
           "year": 2048,
           "income": 0.0,
           "rmd": 24540.69,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10288,7 +10288,7 @@
           "year": 2049,
           "income": 0.0,
           "rmd": 23235.67,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10298,7 +10298,7 @@
           "year": 2050,
           "income": 0.0,
           "rmd": 21825.24,
-          "conversion": 16400,
+          "conversion": 16400.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10308,7 +10308,7 @@
           "year": 2051,
           "income": 0.0,
           "rmd": 20032.24,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10318,7 +10318,7 @@
           "year": 2052,
           "income": 0.0,
           "rmd": 17889.74,
-          "conversion": 16800,
+          "conversion": 16800.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10328,7 +10328,7 @@
           "year": 2053,
           "income": 0.0,
           "rmd": 15361.04,
-          "conversion": 15400,
+          "conversion": 15400.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10338,7 +10338,7 @@
           "year": 2054,
           "income": 0.0,
           "rmd": 12387.48,
-          "conversion": 15400,
+          "conversion": 15400.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10348,7 +10348,7 @@
           "year": 2055,
           "income": 0.0,
           "rmd": 8988.94,
-          "conversion": 15400,
+          "conversion": 15400.0,
           "bracket_boundaries": [
             24800.0,
             100800.0
@@ -10358,7 +10358,7 @@
           "year": 2056,
           "income": 0.0,
           "rmd": 4905.45,
-          "conversion": 23300,
+          "conversion": 23300.0,
           "bracket_boundaries": [
             24800.0,
             100800.0

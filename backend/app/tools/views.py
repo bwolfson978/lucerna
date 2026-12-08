@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 from app.engine.tax import BRACKETS, STANDARD_DEDUCTION
-from app.engine.types import OptimizationResult, ScenarioInput
+from app.engine.types import OptimizationResult, ScenarioInput, YearDetail
 from app.engine.year_tax import year_tax
 from app.tools import core
 
@@ -26,7 +26,7 @@ def _round(value: float) -> int:
 
 
 def _bar(
-    scenario: ScenarioInput, t: int, detail: dict, rmd: float, conversion: float
+    scenario: ScenarioInput, t: int, detail: YearDetail, rmd: float, conversion: float
 ) -> dict[str, float]:
     """One year's bar in the bracket chart: what the engine taxes that year, by where it
     comes from, so the bar ends at the engine's taxable income plus the standard deduction.
@@ -40,7 +40,7 @@ def _bar(
     """
     year = year_tax(scenario, t)
     income = scenario.timeline[t].gross_income
-    withdrawal = detail.get("spending_from_traditional", 0.0)
+    withdrawal = detail.spending_from_traditional
     untaxed_benefits, extra_deduction = year.federal_adjustments(
         income + rmd + withdrawal + conversion
     )
@@ -65,9 +65,8 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
     )
     years = []
     for i, plan_year in enumerate(result.input.timeline):
-        fill = result.yearly_bracket_fill[i] if i < len(result.yearly_bracket_fill) else []
         conversion = result.yearly_conversions[i] if i < len(result.yearly_conversions) else 0
-        detail = result.yearly_detail[i] if i < len(result.yearly_detail) else {}
+        detail = result.yearly_detail[i]
         rmd = rmd_by_year.get(plan_year.year, 0)
         bar = _bar(result.input, i, detail, rmd, conversion)
         years.append(
@@ -80,8 +79,8 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
                 "taxable_social_security": _round(bar["taxable_social_security"]),
                 "conversion": _round(conversion),
                 "extra_deduction": _round(bar["extra_deduction"]),
-                "tax": _round(_year_tax(detail, fill)),
-                **_tax_from(detail, result.input.conversion_tax_source),
+                "tax": _round(detail.tax_cost),
+                "tax_from": str(result.input.conversion_tax_source),
             }
         )
     filing_status = result.input.filing_status
@@ -98,26 +97,6 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
         "brackets": brackets,
         "standard_deduction": _round(STANDARD_DEDUCTION[filing_status]),
     }
-
-
-def _tax_from(detail: dict, source: str) -> dict:
-    """What pays a year's conversion tax: savings outside the accounts, or the accounts.
-    A result saved before the scenario said which has income pay it while the household
-    is working and the accounts after that; one saved before the engine recorded a
-    year's spending has nothing."""
-    if "tax_paid_from_savings" in detail:
-        return {"tax_from": str(source)}
-    if "spending" not in detail:
-        return {}
-    return {"tax_from": "income" if detail["spending"] is None else "accounts"}
-
-
-def _year_tax(detail: dict, fill: list) -> float:
-    """The tax a year's conversion adds: the engine's figure (federal and state), or for a
-    result without one, the federal tax from the bracket fill."""
-    if "tax_cost" in detail:
-        return detail["tax_cost"]
-    return sum(b.bracket_rate * b.filled_by_conversion for b in fill)
 
 
 # Points the result card's slider gets from the conversion curve (about 200 points).
@@ -168,7 +147,7 @@ def curve_view(result: OptimizationResult) -> dict | None:
                 "withdrawals": [_round(b["withdrawal"]) for b in bars],
                 "taxable_social_security": [_round(b["taxable_social_security"]) for b in bars],
                 "extra_deductions": [_round(b["extra_deduction"]) for b in bars],
-                "taxes": [_round(d.get("tax_cost", 0)) for d in p.yearly_detail],
+                "taxes": [_round(d.tax_cost) for d in p.yearly_detail],
             }
         )
     return {"points": view}

@@ -28,12 +28,16 @@ from app.engine.tax_cost import (
 )
 from app.engine.types import (
     AcaSubsidyDetail,
+    AcaSummary,
     BracketFillResult,
     ConversionTaxSource,
+    CostAndBenefit,
+    CostOfConvertingMore,
     FilingStatus,
     NPVCurvePoint,
     ReasoningTrace,
     ScenarioInput,
+    SummaryPoints,
 )
 from app.engine.year_tax import year_tax
 
@@ -210,7 +214,7 @@ def _cost_of_converting_more(
     scenario: ScenarioInput,
     conversions: list[float],
     bases: list[float] | None = None,
-) -> dict:
+) -> CostOfConvertingMore:
     """What converting $1,000 more in the first conversion year would cost, bracket by bracket.
 
     The extra $1,000 often straddles a bracket edge, because schedules tend to stop
@@ -290,7 +294,7 @@ def _cost_of_converting_more(
             " deduction."
         )
     out["explanation"] = text
-    return out
+    return CostOfConvertingMore(**out)
 
 
 def _cost_and_benefit_of_conversions(
@@ -299,7 +303,7 @@ def _cost_and_benefit_of_conversions(
     lifetime_savings: float,
     conversion_cost_today: float | None,
     bases: list[float] | None = None,
-) -> dict:
+) -> CostAndBenefit:
     """What the conversions cost now and avoid later, in today's dollars.
 
     ``average_tax_rate`` is the average federal + state rate on the conversions.
@@ -324,14 +328,16 @@ def _cost_and_benefit_of_conversions(
     avg_rate = total_tax_paid / total_conversion if total_conversion > 0 else 0.0
     paid_now = total_tax_paid if conversion_cost_today is None else conversion_cost_today
 
-    return {
-        "average_tax_rate": round(avg_rate, 4),
-        "tax_paid": round(paid_now, 2),
-        "future_tax_avoided": round(paid_now + lifetime_savings, 2),
-        "dollars": "today's dollars (the schedule adds up each year's tax as paid)"
-        if conversion_cost_today is not None
-        else "each year's tax as paid",
-    }
+    return CostAndBenefit(
+        **{
+            "average_tax_rate": round(avg_rate, 4),
+            "tax_paid": round(paid_now, 2),
+            "future_tax_avoided": round(paid_now + lifetime_savings, 2),
+            "dollars": "today's dollars (the schedule adds up each year's tax as paid)"
+            if conversion_cost_today is not None
+            else "each year's tax as paid",
+        }
+    )
 
 
 def _year_span(years: list[int]) -> str:
@@ -467,7 +473,7 @@ def _build_aca_summary(
     scenario: ScenarioInput,
     aca_details: list[AcaSubsidyDetail],
     conversions: list[float],
-) -> dict:
+) -> AcaSummary:
     """Build a human-readable summary of the ACA subsidy impact."""
     total_subsidy_lost = sum(d.subsidy_lost for d in aca_details)
     # federal_tax_cost on each year holds federal + state tax on the conversion
@@ -533,14 +539,14 @@ def _build_aca_summary(
             f"{worst_year.combined_marginal_rate:.0%} (tax + subsidy reduction)"
         )
 
-    return summary
+    return AcaSummary(**summary)
 
 
 def _build_summary_points(
     scenario: ScenarioInput,
     conversions: list[float],
     lifetime_savings: float,
-) -> dict:
+) -> SummaryPoints:
     """Build the summary explanation points."""
     total = sum(conversions)
     n_years = len(conversions)
@@ -574,9 +580,9 @@ def _build_summary_points(
         "Converting more enters higher brackets where the cost exceeds the benefit."
     )
 
-    return {
-        "what_to_convert": what,
-        "why_this_amount": why,
-        "how_much_you_save": how_much,
-        "key_tradeoff": key_tradeoff,
-    }
+    return SummaryPoints(
+        what_to_convert=what,
+        why_this_amount=why,
+        how_much_you_save=how_much,
+        key_tradeoff=key_tradeoff,
+    )

@@ -24,6 +24,7 @@ from app.engine.types import (
     HealthcareInput,
     PlanYear,
     ScenarioInput,
+    YearDetail,
 )
 from app.engine.year_tax import YearTax, year_tax
 
@@ -189,24 +190,19 @@ class TestFlatRate:
             assert plan.outside_discount(t) > 0.8 * plan.discount(t)
 
 
-def _after_tax_spending(scenario: ScenarioInput, detail: dict, t: int) -> float:
+def _after_tax_spending(scenario: ScenarioInput, detail: YearDetail, t: int) -> float:
     """What the household has left to spend in year ``t``: income and withdrawals,
     less the year's whole tax bill (conversion included) and any penalty, plus the
     part of that bill savings outside the accounts paid."""
-    taxed = (
-        detail["income"]
-        + detail["rmd"]
-        + detail["conversion"]
-        + detail["spending_from_traditional"]
-    )
+    taxed = detail.income + detail.rmd + detail.conversion + detail.spending_from_traditional
     return (
-        detail["income"]
-        + detail["rmd"]
-        + detail["spending_from_traditional"]
-        + detail["spending_from_roth"]
-        - detail["early_withdrawal_penalty"]
+        detail.income
+        + detail.rmd
+        + detail.spending_from_traditional
+        + detail.spending_from_roth
+        - detail.early_withdrawal_penalty
         - year_tax(scenario, t).total(taxed)
-        + detail["tax_paid_from_savings"]
+        + detail.tax_paid_from_savings
     )
 
 
@@ -250,13 +246,13 @@ class TestSpendingIsAfterTax:
         ]
         assert converting
         for point in converting[::10]:
-            assert sum(d["conversion"] for d in point.yearly_detail) > 0
+            assert sum(d.conversion for d in point.yearly_detail) > 0
             for t, detail in enumerate(point.yearly_detail):
-                assert detail.get("spending_shortfall", 0) == 0
+                assert detail.spending_shortfall == 0
                 assert _after_tax_spending(scenario, detail, t) == pytest.approx(BUDGET, abs=2.0)
-                paid = detail["tax_paid_from_savings"]
+                paid = detail.tax_paid_from_savings
                 if scenario.conversion_tax_source == ConversionTaxSource.SAVINGS:
-                    assert paid == pytest.approx(detail["tax_cost"], abs=1.0)
+                    assert paid == pytest.approx(detail.tax_cost, abs=1.0)
                 else:
                     assert paid == 0
 
@@ -279,11 +275,11 @@ def test_no_withdrawal_is_larger_than_its_account():
     optimized = optimize(scenario)
     trad, roth = scenario.traditional_ira_balance, scenario.roth_ira_balance
     for detail in optimized.yearly_detail:
-        out_of_trad = detail["rmd"] + detail["conversion"] + detail["spending_from_traditional"]
+        out_of_trad = detail.rmd + detail.conversion + detail.spending_from_traditional
         assert out_of_trad <= trad + 0.01
         trad = (trad - out_of_trad) * (1 + scenario.real_growth_rate)
-        assert detail["spending_from_roth"] <= roth + detail["conversion"] + 0.01
-        roth = (roth + detail["conversion"] - detail["spending_from_roth"]) * (
+        assert detail.spending_from_roth <= roth + detail.conversion + 0.01
+        roth = (roth + detail.conversion - detail.spending_from_roth) * (
             1 + scenario.real_growth_rate
         )
 

@@ -12,7 +12,7 @@ from app.engine.dp import dp_optimize
 from app.engine.heuristic import _global_bracket_fill_for_cap, bracket_fill_curve
 from app.engine.optimizer import _build_year_detail, calculate_npv, optimize
 from app.engine.retirement import fundable_conversions, resolve_states
-from app.engine.types import FilingStatus, PlanYear, ScenarioInput
+from app.engine.types import FilingStatus, PlanYear, ScenarioInput, YearDetail
 
 # ── Fixtures ──────────────────────────────────────────────────────────
 
@@ -143,13 +143,10 @@ class TestBuildCurvePoint:
         pt = build_curve_point(scenario, 10_000, conversions)
         assert len(pt.yearly_detail) == 3
         d = pt.yearly_detail[0]
-        assert "year" in d
-        assert "income" in d
-        assert "rmd" in d
-        assert "conversion" in d
-        assert "tax_cost" in d
-        assert "effective_rate" in d
-        assert "marginal_bracket" in d
+        assert isinstance(d, YearDetail)
+        assert d.year == 2026
+        assert d.conversion == 10_000
+        assert d.marginal_bracket == "12%"
 
     def test_rmd_amounts_match_optimizer_detail(self):
         """build_curve_point must agree with _build_year_detail on tax cost and
@@ -175,9 +172,9 @@ class TestBuildCurvePoint:
         detail, bracket_fill, _, _ = _build_year_detail(scenario, conversions)
 
         for i in range(len(scenario.timeline)):
-            assert abs(pt.yearly_detail[i]["tax_cost"] - detail[i]["tax_cost"]) < 1, (
-                f"Year {i} tax_cost mismatch: curve={pt.yearly_detail[i]['tax_cost']} "
-                f"vs optimizer={detail[i]['tax_cost']}"
+            assert abs(pt.yearly_detail[i].tax_cost - detail[i].tax_cost) < 1, (
+                f"Year {i} tax_cost mismatch: curve={pt.yearly_detail[i].tax_cost} "
+                f"vs optimizer={detail[i].tax_cost}"
             )
             assert pt.yearly_bracket_fill[i] == bracket_fill[i], f"Year {i} bracket fill mismatch"
 
@@ -209,7 +206,7 @@ class TestBuildCurvePoint:
         pt_no = build_curve_point(scenario_no_rmd, 50_000, conversion)
 
         # With RMD: income + RMD (~$19.6k) + $50k conversion lands higher in brackets
-        assert pt_rmd.yearly_detail[0]["tax_cost"] > pt_no.yearly_detail[0]["tax_cost"], (
+        assert pt_rmd.yearly_detail[0].tax_cost > pt_no.yearly_detail[0].tax_cost, (
             "Expected higher tax cost when RMD pushes income into higher bracket"
         )
         assert pt_rmd.yearly_rmd_amounts[0] > 0

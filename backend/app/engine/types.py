@@ -302,6 +302,157 @@ class IrmaaProjection(BaseModel):
     peak_irmaa_amount: float
 
 
+def _only_when_set(**kwargs):
+    """A field the server leaves out of a row or summary when it has nothing to say."""
+    return Field(default=None, exclude_if=lambda value: value is None, **kwargs)
+
+
+class YearDetail(BaseModel):
+    """One year of a conversion schedule, as the engine works it out."""
+
+    year: int
+    income: float
+    rmd: float
+    conversion: float
+    # After-tax spending the household funds this year (None while working), and the
+    # withdrawals that pay for it and for the year's tax
+    spending: float | None
+    spending_from_traditional: float
+    spending_from_roth: float
+    spending_shortfall: float
+    early_withdrawal_penalty: float
+    # The year's whole income tax bill, and the conversion's part of it
+    total_tax: float
+    tax_cost: float
+    federal_tax_cost: float
+    state_tax_cost: float
+    tax_paid_from_savings: float
+    effective_rate: float
+    # What the federal brackets apply to, conversion and withdrawals included
+    taxable_income: float
+    # Under the standard deduction the conversion is not taxed federally at all ("0%")
+    marginal_bracket: str
+    state_marginal_rate: float
+    irmaa_cost: float
+    irmaa_tier: int
+    # Marketplace years only
+    subsidy_lost: float | None = _only_when_set()
+    combined_cost: float | None = _only_when_set()
+    combined_rate: float | None = _only_when_set()
+
+
+class TimelineChartRow(BaseModel):
+    """A year of the income timeline chart: income, RMD and conversion stacked, with the
+    year's bracket tops."""
+
+    year: int
+    income: float
+    rmd: float
+    conversion: float
+    bracket_boundaries: list[float]
+
+
+class BracketTaxed(BaseModel):
+    bracket: str
+    amount_taxed: int
+    tax: int
+
+
+class CostOfConvertingMore(BaseModel):
+    """What $1,000 more would cost in the first conversion year, bracket by bracket.
+    Every rate in it is a real federal bracket, never a blend."""
+
+    year: int
+    extra_conversion: int
+    additional_tax: int
+    federal_tax_by_bracket: list[BracketTaxed]
+    state_tax: int | None = _only_when_set()
+    schedule_stops_in_bracket: str | None = _only_when_set()
+    room_left_in_that_bracket: int | None = _only_when_set()
+    next_bracket: str | None = _only_when_set()
+    taxable_income_added: int | None = _only_when_set()
+    explanation: str
+
+
+class CostAndBenefit(BaseModel):
+    """What the conversions cost now and avoid later; avoided minus paid is the savings."""
+
+    average_tax_rate: float
+    tax_paid: float
+    future_tax_avoided: float
+    dollars: str
+
+
+class SummaryPoints(BaseModel):
+    what_to_convert: str
+    why_this_amount: str
+    how_much_you_save: str
+    key_tradeoff: str
+
+
+class AcaSummary(BaseModel):
+    total_subsidy_lost: float
+    tax_on_conversions_in_marketplace_years: float
+    total_combined_cost: float
+    effective_combined_rate: float
+    years_with_subsidy_loss: int
+    years_hitting_cliff: int
+    explanation: str
+    worst_year_note: str | None = _only_when_set()
+
+
+class RmdSummary(BaseModel):
+    """RMDs with and without the conversions. Each side's figures are there only when
+    that side has RMDs."""
+
+    rmd_start_age: int | None = _only_when_set()
+    rmd_start_year: int | None = _only_when_set()
+    total_rmd_taxes_no_conversion: float | None = _only_when_set()
+    peak_rmd_no_conversion: float | None = _only_when_set()
+    peak_rmd_year_no_conversion: int | None = _only_when_set()
+    total_rmd_taxes_with_conversion: float | None = _only_when_set()
+    peak_rmd_with_conversion: float | None = _only_when_set()
+    rmd_tax_savings: float | None = _only_when_set()
+    peak_rmd_reduction: float | None = _only_when_set()
+    explanation: str | None = _only_when_set()
+
+
+class IrmaaSummary(BaseModel):
+    """Medicare surcharges with and without the conversions."""
+
+    total_irmaa_no_conversion: float | None = _only_when_set()
+    peak_irmaa_no_conversion: float | None = _only_when_set()
+    total_irmaa_with_conversion: float | None = _only_when_set()
+    peak_irmaa_with_conversion: float | None = _only_when_set()
+    irmaa_additional_cost: float | None = _only_when_set()
+    explanation: str
+
+
+class YearAmount(BaseModel):
+    year: int
+    amount: float
+
+
+class YearPenalty(BaseModel):
+    year: int
+    penalty: float
+
+
+class EarlyWithdrawalSummary(BaseModel):
+    """When 59½ is reached and what spending before then pays in penalties."""
+
+    age_59_half_year: int
+    # None when the birth month isn't known
+    age_59_half_month: int | None
+    penalty_rate: float
+    total_penalty_with_conversion: float
+    total_penalty_no_conversion: float
+    penalty_by_year: list[YearPenalty]
+    penalty_free_roth_by_year: list[YearAmount]
+    not_modeled: list[str]
+    explanation: str
+
+
 class ReasoningTrace(WrittenWhole):
     """Structured explanation of WHY the optimal amount is what it is.
     This feeds the AI explanation layer."""
@@ -309,28 +460,25 @@ class ReasoningTrace(WrittenWhole):
     binding_constraint: str
     marginal_benefit_at_optimal: float
 
-    # What $1,000 more would cost in the first conversion year, bracket by bracket.
-    # Every rate in it is a real federal bracket, never a blend.
-    cost_of_converting_more: dict
-    # average_tax_rate, tax_paid, future_tax_avoided for the whole schedule
-    cost_and_benefit_of_conversions: dict
+    cost_of_converting_more: CostOfConvertingMore
+    cost_and_benefit_of_conversions: CostAndBenefit
 
     sensitivity_notes: list[str]
 
-    summary_points: dict  # whatToConvert, whyThisAmount, howMuchYouSave, keyTradeoff
+    summary_points: SummaryPoints
 
     # ACA subsidy impact (populated when healthcare inputs are provided)
     aca_impact: list[AcaSubsidyDetail] | None = None
-    aca_summary: dict | None = None
+    aca_summary: AcaSummary | None = None
 
     # RMD impact analysis
-    rmd_summary: dict | None = None
+    rmd_summary: RmdSummary | None = None
 
     # IRMAA impact analysis
-    irmaa_summary: dict | None = None
+    irmaa_summary: IrmaaSummary | None = None
 
     # Withdrawals before 59½ (populated when the plan spends from the accounts before then)
-    early_withdrawal_summary: dict | None = None
+    early_withdrawal_summary: EarlyWithdrawalSummary | None = None
 
 
 class RmdYearDetail(BaseModel):
@@ -368,7 +516,7 @@ class ConversionCurvePoint(WrittenWhole):
     total_cap: float
     yearly_conversions: list[float]
     yearly_bracket_fill: list[list[BracketFillResult]]
-    yearly_detail: list[dict]
+    yearly_detail: list[YearDetail]
     total_tax: float
     npv: float
     yearly_rmd_amounts: list[float] = Field(default_factory=list)
@@ -392,9 +540,7 @@ class OptimizationResult(WrittenWhole):
     conversion_cost_today: float = 0.0
 
     # Per-year detail
-    yearly_detail: list[
-        dict
-    ]  # Per year: {income, conversion, tax_cost, effective_rate, marginal_bracket}
+    yearly_detail: list[YearDetail]
 
     # Bracket visualization data (per year)
     yearly_bracket_fill: list[list[BracketFillResult]]
@@ -410,7 +556,7 @@ class OptimizationResult(WrittenWhole):
     roth_at_retirement: float
 
     # Income timeline chart data (income + conversion stacked bars with bracket lines)
-    timeline_chart: list[dict]  # Per year: {year, income, conversion, bracket_boundaries}
+    timeline_chart: list[TimelineChartRow]
 
     # Pre-computed conversion curve for interactive slider
     conversion_curve: list["ConversionCurvePoint"] = Field(default_factory=list)

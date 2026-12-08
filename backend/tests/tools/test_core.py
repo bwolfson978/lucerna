@@ -99,7 +99,7 @@ def test_retiree_with_no_work_income_is_ready_and_runs():
     assert scenario.timeline[0].gross_income == 0
     # With no other income the first year has the most low-bracket room to convert.
     first = result.yearly_detail[0]
-    assert first["conversion"] > 0
+    assert first.conversion > 0
     assert result.reasoning_trace is not None
 
     # The stateless scenario round-trips without turning every $0 year into an income change.
