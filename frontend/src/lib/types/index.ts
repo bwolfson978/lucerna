@@ -1,137 +1,44 @@
-import type { ResultCardData, ResultDetails } from "@lucerna/ui";
+import type {
+  ConversionCurvePoint as ServerConversionCurvePoint,
+  FilingStatus,
+  OptimizationResult as ServerOptimizationResult,
+  ReasoningTrace as ServerReasoningTrace,
+  ResultCardData,
+  ResultDetails,
+  ScenarioInput,
+} from "@lucerna/ui";
 import type { ScenarioDraft } from "@/lib/scenario/draft";
-export type FilingStatus = "single" | "married_filing_jointly";
 
-export interface PlanYear {
-  year: number;
-  gross_income: number;
-  drawdown?: number | null;
-  /** Social Security included in gross_income; only its taxable part is taxed. */
-  social_security?: number | null;
-  notes?: string;
-  state?: string | null;
-}
+// The scenario and the result are defined once, by the backend's Pydantic models.
+// These are generated from them (ui/src/schema.gen.ts); nothing here is a hand copy.
+export type {
+  AcaSubsidyDetail,
+  BracketFillResult,
+  ConversionPreferences,
+  ConversionTaxSource,
+  FilingStatus,
+  HealthcareInput,
+  IrmaaProjection,
+  IrmaaYearDetail,
+  PlanYear,
+  RmdProjection,
+  RmdYearDetail,
+  ScenarioComparison,
+  ScenarioInput,
+} from "@lucerna/ui";
 
-// Backward-compat alias
-export type YearlyIncome = PlanYear;
+// The parts below have no model on the server yet (it builds them as plain dicts), so
+// their shapes are still written here.
 
-export interface ConversionPreferences {
-  max_annual_tax_cost?: number | null;
-  min_conversion_years?: number | null;
-  max_conversion_per_year?: number | null;
-  max_conversion_total?: number | null;
-}
+type UntypedReasoning =
+  | "cost_of_converting_more"
+  | "cost_and_benefit_of_conversions"
+  | "summary_points"
+  | "aca_summary"
+  | "rmd_summary"
+  | "irmaa_summary";
 
-export interface HealthcareInput {
-  household_size?: number;
-  monthly_slcsp_premium?: number;
-  aca_coverage_years?: number[] | null;
-  has_employer_coverage_after?: number | null;
-}
-
-/** What pays the tax on conversions: savings outside the retirement accounts, or the accounts. */
-export type ConversionTaxSource = "savings" | "accounts";
-
-export interface ScenarioInput {
-  /** Age the user turns in the plan's first year. */
-  age: number;
-  filing_status: FilingStatus;
-  /** Spouse's age in the plan's first year (joint filers). Null: same as `age`. */
-  spouse_age?: number | null;
-  /** Month the owner was born (1-12), for the year they reach 59½. */
-  birth_month?: number | null;
-  timeline: PlanYear[]; // was income_timeline
-  traditional_ira_balance: number;
-  roth_ira_balance?: number;
-  drawdown_start_age?: number; // was retirement_age
-  default_drawdown?: number | null; // was annual_retirement_spending
-  /** Omitted means savings. */
-  conversion_tax_source?: ConversionTaxSource;
-  planning_horizon_age?: number; // was years_in_retirement (now absolute age)
-  annual_growth_rate?: number;
-  /** Yearly inflation; every amount is in today's dollars. Omitted means none. */
-  inflation_rate?: number;
-  conversion_preferences?: ConversionPreferences | null;
-  healthcare?: HealthcareInput | null;
-  state?: string | null;
-  retirement_state?: string | null;
-  custom_state_rate?: number | null;
-}
-
-export interface BracketFillResult {
-  bracket_rate: number;
-  bracket_min: number;
-  bracket_max: number;
-  bracket_capacity: number;
-  filled_by_income: number;
-  filled_by_conversion: number;
-  remaining_capacity: number;
-  tax_in_bracket: number;
-}
-
-export interface ScenarioComparison {
-  label: string;
-  conversion_amount: number;
-  npv: number;
-  tax_on_conversion: number;
-  difference_from_optimal: number;
-  estimated_savings?: number;
-  yearly_conversions?: number[];
-  years?: number[];
-}
-
-export interface AcaSubsidyDetail {
-  year: number;
-  magi_without_conversion: number;
-  magi_with_conversion: number;
-  subsidy_without_conversion: number;
-  subsidy_with_conversion: number;
-  subsidy_lost: number;
-  federal_tax_cost: number;
-  combined_cost: number;
-  combined_marginal_rate: number;
-  income_pct_fpl: number;
-  hits_cliff: boolean;
-}
-
-export interface RmdYearDetail {
-  year: number;
-  age: number;
-  trad_balance_start: number;
-  rmd_amount: number;
-  actual_distribution: number;
-  tax_on_distribution: number;
-  effective_rate: number;
-}
-
-export interface RmdProjection {
-  rmd_start_age: number;
-  rmd_start_year: number;
-  yearly_detail: RmdYearDetail[];
-  total_rmd_taxes: number;
-  peak_rmd_amount: number;
-  peak_rmd_year: number;
-}
-
-export interface IrmaaYearDetail {
-  conversion_year: number;
-  surcharge_year: number;
-  surcharge_age: number;
-  magi: number;
-  irmaa_annual_cost: number;
-  irmaa_tier: number;
-}
-
-export interface IrmaaProjection {
-  yearly_detail: IrmaaYearDetail[];
-  total_irmaa_cost: number;
-  peak_irmaa_year: number;
-  peak_irmaa_amount: number;
-}
-
-export interface ReasoningTrace {
-  binding_constraint: string;
-  marginal_benefit_at_optimal: number;
+export interface ReasoningTrace extends Omit<ServerReasoningTrace, UntypedReasoning> {
   /** What $1,000 more would cost in the first conversion year, bracket by bracket. */
   cost_of_converting_more: {
     year: number;
@@ -151,14 +58,12 @@ export interface ReasoningTrace {
     future_tax_avoided: number;
     dollars?: string;
   };
-  sensitivity_notes: string[];
   summary_points: {
     whatToConvert: string;
     whyThisAmount: string;
     howMuchYouSave: string;
     keyTradeoff: string;
   };
-  aca_impact?: AcaSubsidyDetail[] | null;
   aca_summary?: {
     total_subsidy_lost: number;
     tax_on_conversions_in_marketplace_years: number;
@@ -214,46 +119,19 @@ export interface TimelineChartPoint {
   bracket_boundaries: number[];
 }
 
-export interface ConversionCurvePoint {
-  total_cap: number;
-  yearly_conversions: number[];
-  yearly_bracket_fill: BracketFillResult[][];
+export interface ConversionCurvePoint extends Omit<ServerConversionCurvePoint, "yearly_detail"> {
   yearly_detail: YearlyDetail[];
-  total_tax: number;
-  npv: number;
-  yearly_rmd_amounts: number[];
 }
 
-export interface OptimizationResult {
-  yearly_conversions: number[];
-  total_conversion: number;
-  total_tax_on_conversions: number;
-  overall_effective_rate: number;
-  estimated_lifetime_tax_savings: number;
-  npv_at_optimal: number;
-  npv_at_zero: number;
-  /** Tax, lost ACA subsidy and IRMAA the conversions cost, in today's value. */
-  conversion_cost_today?: number;
+export interface OptimizationResult extends Omit<
+  ServerOptimizationResult,
+  "yearly_detail" | "timeline_chart" | "reasoning_trace" | "conversion_curve"
+> {
   yearly_detail: YearlyDetail[];
-  yearly_bracket_fill: BracketFillResult[][];
-  scenarios: ScenarioComparison[];
   reasoning_trace: ReasoningTrace;
-  traditional_at_retirement: number;
-  roth_at_retirement: number;
   timeline_chart: TimelineChartPoint[];
   /** Empty in the browser: the slider's points are in `display`. */
   conversion_curve: ConversionCurvePoint[];
-  unconstrained_npv?: number | null;
-  unconstrained_conversions?: number[] | null;
-  aca_subsidy_impact?: AcaSubsidyDetail[] | null;
-  total_subsidy_lost?: number | null;
-  subsidy_cliff_income?: number | null;
-  npv_without_aca?: number | null;
-  rmd_projection?: RmdProjection | null;
-  rmd_projection_no_conversion?: RmdProjection | null;
-  irmaa_projection?: IrmaaProjection | null;
-  irmaa_projection_no_conversion?: IrmaaProjection | null;
-  input: ScenarioInput;
   /** What the result card and results page show, built by the server (backend
    * app/tools/views.py result_display). Absent only on results stored by an older tab. */
   display?: { card: ResultCardData; view: ResultDetails };
