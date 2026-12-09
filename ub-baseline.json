@@ -23,8 +23,6 @@
       "app.engine.optimizer._with_conversion_ladder": 11.0,
       "app.engine.optimizer._with_optimal_schedule": 10.0,
       "app.engine.optimizer.optimize": 15.0,
-      "app.engine.state_tax._load_tax_data": 11.8,
-      "app.engine.state_tax.get_all_states": 17.0,
       "app.engine.state_tax.get_state_marginal_rate": 11.7,
       "app.engine.state_tax.retirement_exclusion": 11.0,
       "app.engine.trace._build_aca_summary": 10.0,
@@ -46,8 +44,7 @@
     "duplicates": {
       "app/agent/demo.py | app/agent/offline.py": 1,
       "app/engine/early_withdrawal.py | app/engine/retirement.py": 2,
-      "app/engine/retirement.py | app/engine/retirement.py": 1,
-      "app/engine/tax.py | app/engine/tax.py": 1
+      "app/engine/retirement.py | app/engine/retirement.py": 1
     }
   },
   "frontend": {
