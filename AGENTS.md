@@ -84,8 +84,9 @@ The AI conversation layer must use educational framing (legal requirement):
 - **A draft becomes engine input on the server only.** The scenario draft (`app/tools/draft.py`) mirrors the calculator form, and `build_scenario_input` there is the one place its values turn into a `ScenarioInput`: the tools, shared links and the web app's run (`POST /api/optimize/draft`, which takes the draft the form holds) all go through it. Don't build engine input in TypeScript. The browser keeps only what the page shows before any request: the projected income by year and what is still missing (`frontend/src/lib/scenario/draft.ts`), held equal to the server's by the shared cases in `shared/fixtures/` (regenerate with `python -m scripts.generate_draft_fixtures`)
 - Methodology copy lives in `backend/app/content/methodology.json` with an identical copy at `frontend/src/content/methodology.json`
 - The reasoning trace (`app/engine/report/trace.py`) is the contract between engine and AI — keep it structured and complete
-- **Multi-year optimizer** is the only engine mode. `optimize()` in `optimizer.py` runs the dynamic programming search (`dp.py`), switches to `scipy.optimize.minimize` (SLSQP) when the user sets conversion limits, and checks the result against the bracket-fill curve (`curve_strategy.py`). No separate single-year path; a 1-year timeline is just `len(timeline) == 1`.
-- Engine files: `types.py` → `tax.py` / `state_tax.py` / `irmaa.py` / `aca.py` / `rmd.py` / `early_withdrawal.py` → `cashflow.py` → `heuristic.py` → `dp.py` → `optimizer.py` → `report/` (the result: one module per topic, plus `trace.py`) → `demo.py`
+- **Multi-year optimizer** is the only engine mode. `optimize()` in `optimizer.py` calls `search()` (`app/engine/search/`), then `build_result()` (`app/engine/report/`). The search runs the dynamic programming grid (`dp.py`), switches to `scipy.optimize.minimize` (SLSQP) when the user sets conversion limits, and otherwise runs the steps listed in `STEPS` (the bracket-fill curve check, the conversion ladder, settling between grid points). No separate single-year path; a 1-year timeline is just `len(timeline) == 1`.
+- **Engine layers import one way:** report → search → `cashflow.py` → the rule modules (tax, state tax, IRMAA, ACA, RMD, early withdrawal and the rest). import-linter checks it in CI (`[tool.importlinter]` in `backend/pyproject.toml`).
+- Engine files: `types.py` → `tax.py` / `state_tax.py` / `irmaa.py` / `aca.py` / `rmd.py` / `early_withdrawal.py` → `cashflow.py` → `search/` (`dp.py`, `heuristic.py`, `steps.py`) → `report/` (the result: one module per topic, plus `trace.py` and the slider's `curve.py`) → `optimizer.py` → `demo.py`
 - **One year step.** `app/engine/cashflow.py` works out a year of the plan (RMD, conversion, the withdrawals that leave the household its after-tax spending, what pays the tax) and the plan's value. The optimizer, the projections and the year-by-year detail all go through it. The search (`dp.py`) works out many conversions at once with its own copy of the step (`_year_cash`), which `TestSearchUsesTheSameYear` holds equal to it, so a rule about money moving in a year is changed in those two places and nowhere else. `formal/lean/Lucerna/TaxPayment.lean` states what the step must keep true.
 
 ## Conversation tracing (Langfuse)
@@ -184,8 +185,8 @@ lucerna/
 │   │   ├── engine/        # Optimization engine (deterministic)
 │   │   │   ├── types.py   # Pydantic models (ScenarioInput, OptimizationResult)
 │   │   │   ├── tax.py     # Federal tax bracket calculator
-│   │   │   ├── heuristic.py # Greedy bracket-fill initialization
-│   │   │   ├── optimizer.py # Multi-year NPV + scipy SLSQP optimizer
+│   │   │   ├── search/    # Finds the schedule: DP grid, bracket fill, constrained solver, improvement steps
+│   │   │   ├── optimizer.py # optimize(): search, then report
 │   │   │   ├── report/    # The result for a chosen schedule: yearly detail, RMD, IRMAA, early withdrawal, comparisons, reasoning trace
 │   │   │   └── demo.py    # Alex 3-year demo scenario
 │   │   ├── api/           # FastAPI route handlers

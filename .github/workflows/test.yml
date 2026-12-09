@@ -31,6 +31,8 @@ jobs:
         run: ruff check .
       - name: Ruff format check
         run: ruff format --check .
+      - name: Engine layers import one way
+        run: lint-imports
       - run: python -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=lcov:coverage/lcov.info
       # The ub-mode gate (see "Engineering discipline (ub-mode)" in AGENTS.md): crapper
       # and dryer over the backend, read against ub-baseline.json. It scores with the

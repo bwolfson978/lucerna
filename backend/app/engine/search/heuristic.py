@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
+from app.engine.cashflow import calculate_npv, fundable_conversions
 from app.engine.constants import RETIREMENT_SPENDING_RATE, round_to_resolution
 from app.engine.rmd import calculate_rmd, rmd_start_age
 from app.engine.rules import plan_rules
 from app.engine.state_tax import get_state_marginal_rate
 from app.engine.tax import get_marginal_rate
-from app.engine.types import ConversionCurvePoint, ScenarioInput
+from app.engine.types import ScenarioInput
 
 
 def _estimate_retirement_rate(scenario: ScenarioInput) -> float:
@@ -192,40 +195,53 @@ def _global_bracket_fill_for_cap(
     return conversions
 
 
-def bracket_fill_curve(
+@dataclass(frozen=True)
+class Candidate:
+    """A schedule the bracket fill proposes for one total: what the account can fund of
+    it, the total that comes to, and its value."""
+
+    total_cap: float
+    conversions: list[float]
+    npv: float
+
+
+def candidate(scenario: ScenarioInput, cap: float, conversions: list[float]) -> Candidate:
+    """The schedule as the account can fund it. Its total is what it converts when the
+    account runs out first."""
+    asked = sum(conversions)
+    conversions = fundable_conversions(scenario, conversions)
+    if asked - sum(conversions) > 1.0:
+        cap = round(sum(conversions), 2)
+    return Candidate(cap, conversions, round(calculate_npv(scenario, conversions), 2))
+
+
+def curve_candidates(
     scenario: ScenarioInput,
     *,
     n_curve_points: int = 200,
     curve_max: float | None = None,
-) -> list[ConversionCurvePoint]:
-    """Build a conversion curve using the global bracket-fill heuristic.
+) -> list[Candidate]:
+    """One bracket-fill schedule per total, from nothing to the balance (or ``curve_max``
+    if higher), lowest total first.
 
-    For each total-conversion cap, fills cheapest bracket slots first
-    across all years (sorted by rate, then year).  Complexity is
-    O(points × years × brackets) — much cheaper than the 3D DP approach.
-
-    Signature conforms to the :class:`CurveStrategy` protocol.
+    For each total, fills the cheapest bracket slots first across all years (sorted by
+    rate, then year). Totals past what the account can fund all come down to about the
+    same schedule; the best of those that land on the same dollar is kept.
     """
-    from app.engine.curve_strategy import build_curve_point  # lazy — avoid circular
-
     balance = scenario.traditional_ira_balance
     n_years = len(scenario.timeline)
-
     if balance <= 0 or n_years == 0:
         return []
 
-    upper = max(balance, curve_max or balance)
-    output_caps = np.linspace(0, upper, n_curve_points)
-    points: list[ConversionCurvePoint] = []
-
-    for cap in output_caps:
+    best: dict[int, Candidate] = {}
+    for cap in np.linspace(0, max(balance, curve_max or balance), n_curve_points):
         cap_rounded = round_to_resolution(float(cap))
-
         if cap_rounded <= 0:
-            yearly_conv = [0.0] * n_years
+            conversions = [0.0] * n_years
         else:
-            yearly_conv = _global_bracket_fill_for_cap(scenario, cap_rounded)
-
-        points.append(build_curve_point(scenario, cap_rounded, yearly_conv))
-
-    return points
+            conversions = _global_bracket_fill_for_cap(scenario, cap_rounded)
+        found = candidate(scenario, cap_rounded, conversions)
+        key = round(found.total_cap)
+        if key not in best or found.npv > best[key].npv:
+            best[key] = found
+    return [best[key] for key in sorted(best)]
