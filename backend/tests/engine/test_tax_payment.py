@@ -18,6 +18,7 @@ from app.engine.aca import calculate_aca_subsidy
 from app.engine.cashflow import plan_for
 from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, calculate_irmaa
 from app.engine.optimizer import calculate_npv, optimize
+from app.engine.rules import rules_for
 from app.engine.types import (
     ConversionTaxSource,
     FilingStatus,
@@ -27,6 +28,9 @@ from app.engine.types import (
     YearDetail,
 )
 from app.engine.year_tax import YearTax, year_tax
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
 
 FLAT_RATE = 0.20
 
@@ -365,7 +369,7 @@ class TestOneYearByHand:
         flow, _ = plan.step(on_marketplace, 800_000.0, 0.0, 0.0, 0.0)
         assert flow.subsidy > 0
         assert flow.subsidy == calculate_aca_subsidy(
-            flow.taxed_income, cover.household_size, cover.monthly_slcsp_premium
+            RULES.aca, flow.taxed_income, cover.household_size, cover.monthly_slcsp_premium
         )
         assert plan.step(on_medicare, 800_000.0, 0.0, 0.0, 0.0)[0].subsidy == 0
 
@@ -374,7 +378,11 @@ class TestOneYearByHand:
         flow, _ = plan.step(rule, 1_000_000.0, 0.0, 0.0, 300_000.0)
         assert flow.irmaa > 0
         assert flow.irmaa == calculate_irmaa(
-            rule.tax.agi(flow.taxed_income), FilingStatus.SINGLE, rule.tax.irmaa_scale, 1
+            RULES.irmaa,
+            rule.tax.agi(flow.taxed_income),
+            FilingStatus.SINGLE,
+            rule.tax.irmaa_scale,
+            1,
         )
 
     def test_spending_the_accounts_could_not_cover_counts_in_full(self):

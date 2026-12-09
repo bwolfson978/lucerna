@@ -8,6 +8,7 @@ the planning horizon is valued at the household's marginal rate in the final pla
 year (``Plan.terminal_rate`` in ``app.engine.cashflow``).
 """
 
+from app.engine.rules import plan_rules
 from app.engine.types import ScenarioInput
 from app.engine.year_tax import YearTax
 
@@ -23,6 +24,7 @@ def post_timeline_tax(scenario: ScenarioInput, t: float = 0) -> YearTax:
     account withdrawals, with no other income. The state's retirement exclusion is
     taken at the age the phase starts."""
     return YearTax(
+        rules=plan_rules(scenario),
         filing_status=scenario.filing_status,
         state=scenario.retirement_state or scenario.state,
         custom_state_rate=scenario.custom_state_rate,

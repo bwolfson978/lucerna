@@ -18,7 +18,7 @@ from pathlib import Path
 from app.engine.constants import OUTSIDE_TAX_DRAG
 from app.engine.inflation import nominal_scale
 from app.engine.optimizer import optimize
-from app.engine.rules import RULES, Bracket, RetirementIncome, RetirementTier
+from app.engine.rules import Bracket, RetirementIncome, RetirementTier, TaxRules
 from app.engine.types import (
     ConversionTaxSource,
     FilingStatus,
@@ -527,18 +527,18 @@ def _retirement_income(rule: RetirementIncome | None, filing_status: FilingStatu
     }
 
 
-def tax_brackets(filing_status: FilingStatus, state: str | None = None) -> dict:
+def tax_brackets(rules: TaxRules, filing_status: FilingStatus, state: str | None = None) -> dict:
     out = {
-        "tax_year": RULES.year,
+        "tax_year": rules.year,
         "filing_status": filing_status.value,
         "federal": {
-            "standard_deduction": RULES.federal.standard_deduction[filing_status],
-            "brackets_on_taxable_income": _brackets(RULES.federal.brackets[filing_status]),
+            "standard_deduction": rules.federal.standard_deduction[filing_status],
+            "brackets_on_taxable_income": _brackets(rules.federal.brackets[filing_status]),
         },
     }
     if state:
         code = state.upper()
-        data = RULES.states.get(code)
+        data = rules.states.get(code)
         if data is None:
             raise ToolError(f"Unknown state '{state}'. Use a two-letter code.")
         if not data.has_income_tax:

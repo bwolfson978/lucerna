@@ -12,8 +12,13 @@ from app.engine.dp import (
 )
 from app.engine.optimizer import calculate_npv, optimize
 from app.engine.rmd import calculate_rmd
+from app.engine.rules import rules_for
 from app.engine.tax import calculate_federal_tax, vectorized_federal_tax
 from app.engine.types import ConversionTaxSource, FilingStatus, PlanYear, ScenarioInput
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
+
 
 # ── Fixtures ──────────────────────────────────────────────────────────
 
@@ -46,18 +51,18 @@ class TestVectorizedTax:
     def test_matches_scalar(self):
         """Vectorized tax must match scalar for every test value."""
         incomes = np.array([0, 10_000, 50_000, 100_000, 200_000, 500_000])
-        vec_taxes = vectorized_federal_tax(incomes, FilingStatus.SINGLE)
+        vec_taxes = vectorized_federal_tax(RULES.federal, incomes, FilingStatus.SINGLE)
         for i, inc in enumerate(incomes):
-            scalar = calculate_federal_tax(float(inc), FilingStatus.SINGLE)
+            scalar = calculate_federal_tax(RULES.federal, float(inc), FilingStatus.SINGLE)
             assert abs(vec_taxes[i] - scalar) < 0.01, (
                 f"Mismatch at income={inc}: vec={vec_taxes[i]}, scalar={scalar}"
             )
 
     def test_mfj(self):
         incomes = np.array([0, 50_000, 200_000, 500_000])
-        vec_taxes = vectorized_federal_tax(incomes, FilingStatus.MFJ)
+        vec_taxes = vectorized_federal_tax(RULES.federal, incomes, FilingStatus.MFJ)
         for i, inc in enumerate(incomes):
-            scalar = calculate_federal_tax(float(inc), FilingStatus.MFJ)
+            scalar = calculate_federal_tax(RULES.federal, float(inc), FilingStatus.MFJ)
             assert abs(vec_taxes[i] - scalar) < 0.01
 
 

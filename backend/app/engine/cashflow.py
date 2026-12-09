@@ -232,11 +232,12 @@ class Plan:
         hc = self.scenario.healthcare
         if rule.aca and hc is not None:
             subsidy = calculate_aca_subsidy(
-                taxed_income, hc.household_size, hc.monthly_slcsp_premium
+                rule.tax.rules.aca, taxed_income, hc.household_size, hc.monthly_slcsp_premium
             )
         irmaa = 0.0
         if rule.tax.medicare_people > 0:
             irmaa = calculate_irmaa(
+                rule.tax.rules.irmaa,
                 rule.tax.agi(taxed_income),
                 self.scenario.filing_status,
                 rule.tax.irmaa_scale,

@@ -20,7 +20,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from app.engine.rules import RULES
+from app.engine.rules import TaxRules, rules_for
 from app.engine.types import (
     ConversionTaxSource,
     FilingStatus,
@@ -29,9 +29,6 @@ from app.engine.types import (
     ScenarioInput,
     WrittenWhole,
 )
-
-# Valid state codes come from the same data file the engine uses.
-VALID_STATES: frozenset[str] = frozenset(RULES.states) | {"custom"}
 
 # Shown with missing birth fields, so the user knows why we ask.
 BIRTH_REASON = "Some parts of the analysis depend on the month and year you were born."
@@ -53,6 +50,15 @@ DEFAULT_PLANNING_HORIZON_AGE = 90
 
 def current_year() -> int:
     return datetime.date.today().year
+
+
+def current_rules() -> TaxRules:
+    """The rules a plan starting this year uses."""
+    return rules_for(current_year())
+
+
+# Valid state codes come from the same data file the engine uses.
+VALID_STATES: frozenset[str] = frozenset(current_rules().states) | {"custom"}
 
 
 IncomeKind = Literal["social_security", "pension", "other"]

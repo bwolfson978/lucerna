@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from app.engine.constants import NUMERIC_INFINITY
-from app.engine.rules import RULES, Bracket, RetirementIncome, StateRules
+from app.engine.rules import Bracket, RetirementIncome, StateRules, TaxRules
 from app.engine.types import FilingStatus
 
 __all__ = [
@@ -26,14 +26,14 @@ __all__ = [
 _DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 
 
-def _get_state_data(state: str) -> StateRules | None:
+def _get_state_data(rules: TaxRules, state: str) -> StateRules | None:
     """The state's rules, or None if it has no entry."""
-    return RULES.states.get(state)
+    return rules.states.get(state)
 
 
-def state_name(state: str) -> str:
+def state_name(rules: TaxRules, state: str) -> str:
     """The state's full name, or the code itself when it has no entry."""
-    data = _get_state_data(state)
+    data = _get_state_data(rules, state)
     return data.name if data else state
 
 
@@ -52,44 +52,44 @@ def _indexed(state: str, part: str) -> bool:
     return bool(_INDEXING.get(state, {}).get(part))
 
 
-def _get_deduction(state: str, filing_status: FilingStatus, fixed_scale: float = 1.0) -> float:
+def _get_deduction(
+    rules: TaxRules, state: str, filing_status: FilingStatus, fixed_scale: float = 1.0
+) -> float:
     """Get the standard deduction for a state, in today's dollars.
 
     A deduction fixed in law is worth ``fixed_scale`` of its face value
     (see ``app.engine.inflation``).
     """
-    deduction = RULES.states[state].standard_deduction[filing_status]
+    deduction = rules.states[state].standard_deduction[filing_status]
     return deduction if _indexed(state, "deduction") else deduction * fixed_scale
 
 
-def _get_federal_deduction(filing_status: FilingStatus) -> float:
-    """Get the federal standard deduction from loaded data."""
-    return RULES.federal.standard_deduction[filing_status]
+def _get_federal_deduction(rules: TaxRules, filing_status: FilingStatus) -> float:
+    return rules.federal.standard_deduction[filing_status]
 
 
 def _get_brackets(
-    state: str, filing_status: FilingStatus, fixed_scale: float = 1.0
-) -> list[Bracket] | None:
+    rules: TaxRules, state: str, filing_status: FilingStatus, fixed_scale: float = 1.0
+) -> list[Bracket] | tuple[Bracket, ...] | None:
     """Get the bracket list for a state and filing status, in today's dollars.
 
     Thresholds fixed in law are worth ``fixed_scale`` of their face value.
     """
-    state_data = _get_state_data(state)
+    state_data = _get_state_data(rules, state)
     if not state_data or not state_data.has_income_tax:
         return None
     bracket_list = state_data.brackets[filing_status]
     if fixed_scale == 1.0 or _indexed(state, "brackets"):
         return bracket_list
-    return _scaled_brackets(state, filing_status, fixed_scale)
+    return _scaled_brackets(tuple(bracket_list), fixed_scale)
 
 
 @lru_cache(maxsize=4096)
-def _scaled_brackets(state: str, filing_status: FilingStatus, fixed_scale: float) -> list[Bracket]:
-    """A state's bracket thresholds multiplied by ``fixed_scale``."""
-    return [
-        Bracket(min=b.min * fixed_scale, max=b.max * fixed_scale, rate=b.rate)
-        for b in RULES.states[state].brackets[filing_status]
-    ]
+def _scaled_brackets(brackets: tuple[Bracket, ...], fixed_scale: float) -> tuple[Bracket, ...]:
+    """Bracket thresholds multiplied by ``fixed_scale``."""
+    return tuple(
+        Bracket(min=b.min * fixed_scale, max=b.max * fixed_scale, rate=b.rate) for b in brackets
+    )
 
 
 # ==============================================
@@ -109,6 +109,7 @@ def resolve_state_for_year(
 
 
 def calculate_state_tax(
+    rules: TaxRules,
     gross_income: float,
     state: str,
     filing_status: FilingStatus = FilingStatus.SINGLE,
@@ -128,15 +129,15 @@ def calculate_state_tax(
     if state == "custom":
         if custom_rate is None or custom_rate <= 0:
             return 0.0
-        deduction = _get_federal_deduction(filing_status)
+        deduction = _get_federal_deduction(rules, filing_status)
         taxable = max(0.0, gross_income - deduction)
         return taxable * custom_rate
 
-    brackets = _get_brackets(state, filing_status, fixed_scale)
+    brackets = _get_brackets(rules, state, filing_status, fixed_scale)
     if brackets is None:
         return 0.0
 
-    deduction = _get_deduction(state, filing_status, fixed_scale)
+    deduction = _get_deduction(rules, state, filing_status, fixed_scale)
     taxable_income = max(0.0, gross_income - deduction)
 
     tax = 0.0
@@ -150,6 +151,7 @@ def calculate_state_tax(
 
 
 def get_state_marginal_rate(
+    rules: TaxRules,
     gross_income: float,
     state: str,
     filing_status: FilingStatus = FilingStatus.SINGLE,
@@ -163,14 +165,14 @@ def get_state_marginal_rate(
     if state == "custom":
         if custom_rate is None or custom_rate <= 0:
             return 0.0
-        deduction = _get_federal_deduction(filing_status)
+        deduction = _get_federal_deduction(rules, filing_status)
         return custom_rate if gross_income > deduction else 0.0
 
-    brackets = _get_brackets(state, filing_status, fixed_scale)
+    brackets = _get_brackets(rules, state, filing_status, fixed_scale)
     if brackets is None:
         return 0.0
 
-    deduction = _get_deduction(state, filing_status, fixed_scale)
+    deduction = _get_deduction(rules, state, filing_status, fixed_scale)
     taxable_income = max(0.0, gross_income - deduction)
 
     for bracket in brackets:
@@ -181,6 +183,7 @@ def get_state_marginal_rate(
 
 
 def vectorized_state_tax(
+    rules: TaxRules,
     gross_incomes: np.ndarray,
     state: str,
     filing_status: FilingStatus = FilingStatus.SINGLE,
@@ -197,15 +200,15 @@ def vectorized_state_tax(
     if state == "custom":
         if custom_rate is None or custom_rate <= 0:
             return np.zeros_like(gross_incomes)
-        deduction = _get_federal_deduction(filing_status)
+        deduction = _get_federal_deduction(rules, filing_status)
         taxable = np.maximum(0.0, gross_incomes - deduction)
         return taxable * custom_rate
 
-    brackets = _get_brackets(state, filing_status, fixed_scale)
+    brackets = _get_brackets(rules, state, filing_status, fixed_scale)
     if brackets is None:
         return np.zeros_like(gross_incomes)
 
-    deduction = _get_deduction(state, filing_status, fixed_scale)
+    deduction = _get_deduction(rules, state, filing_status, fixed_scale)
     taxable = np.maximum(0.0, gross_incomes - deduction)
 
     tax = np.zeros_like(taxable)
@@ -240,13 +243,14 @@ def vectorized_state_tax(
 # the account owner, since the engine tracks one combined traditional balance.
 
 
-def retirement_rule(state: str | None) -> RetirementIncome | None:
+def retirement_rule(rules: TaxRules, state: str | None) -> RetirementIncome | None:
     """The state's retirement income rule, or None when IRA money is fully taxed."""
-    data = _get_state_data(state) if state else None
+    data = _get_state_data(rules, state) if state else None
     return data.retirement_income if data else None
 
 
 def retirement_exclusion(
+    rules: TaxRules,
     state: str | None,
     filing_status: FilingStatus,
     age: float,
@@ -261,7 +265,7 @@ def retirement_exclusion(
     ``fixed_scale`` is today's value of a dollar fixed in law that year: amounts
     of a rule that isn't ``indexed`` shrink by it as prices rise.
     """
-    rule = retirement_rule(state)
+    rule = retirement_rule(rules, state)
     scalar = not np.ndim(ira_income)
     if rule is None:
         return 0.0 if scalar else np.zeros_like(np.asarray(ira_income, dtype=float))

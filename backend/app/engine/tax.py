@@ -3,23 +3,19 @@
 import numpy as np
 
 from app.engine.constants import DISPLAY_BRACKET_CAP, NUMERIC_INFINITY
-from app.engine.rules import RULES
+from app.engine.rules import FederalRules
 from app.engine.types import BracketFillResult, FilingStatus
 
 __all__ = [
-    "BRACKETS",
-    "STANDARD_DEDUCTION",
     "calculate_federal_tax",
     "get_marginal_rate",
     "vectorized_federal_tax",
     "analyze_bracket_fill",
 ]
 
-BRACKETS = RULES.federal.brackets
-STANDARD_DEDUCTION = RULES.federal.standard_deduction
-
 
 def calculate_federal_tax(
+    federal: FederalRules,
     gross_income: float,
     filing_status: FilingStatus = FilingStatus.SINGLE,
 ) -> float:
@@ -27,9 +23,9 @@ def calculate_federal_tax(
 
     Takes gross income and subtracts the standard deduction internally.
     """
-    deduction = STANDARD_DEDUCTION[filing_status]
+    deduction = federal.standard_deduction[filing_status]
     taxable_income = max(0, gross_income - deduction)
-    brackets = BRACKETS[filing_status]
+    brackets = federal.brackets[filing_status]
 
     tax = 0.0
     for bracket in brackets:
@@ -42,13 +38,14 @@ def calculate_federal_tax(
 
 
 def get_marginal_rate(
+    federal: FederalRules,
     gross_income: float,
     filing_status: FilingStatus = FilingStatus.SINGLE,
 ) -> float:
     """Get the marginal tax rate at a given gross income level."""
-    deduction = STANDARD_DEDUCTION[filing_status]
+    deduction = federal.standard_deduction[filing_status]
     taxable_income = max(0, gross_income - deduction)
-    brackets = BRACKETS[filing_status]
+    brackets = federal.brackets[filing_status]
 
     for bracket in brackets:
         if taxable_income >= bracket.min and taxable_income < bracket.max:
@@ -58,6 +55,7 @@ def get_marginal_rate(
 
 
 def vectorized_federal_tax(
+    federal: FederalRules,
     gross_incomes: np.ndarray,
     filing_status: FilingStatus = FilingStatus.SINGLE,
 ) -> np.ndarray:
@@ -65,9 +63,9 @@ def vectorized_federal_tax(
 
     Vectorized equivalent of calculate_federal_tax for numpy arrays.
     """
-    deduction = STANDARD_DEDUCTION[filing_status]
+    deduction = federal.standard_deduction[filing_status]
     taxable = np.maximum(0.0, gross_incomes - deduction)
-    brackets = BRACKETS[filing_status]
+    brackets = federal.brackets[filing_status]
 
     tax = np.zeros_like(taxable)
     for bracket in brackets:
@@ -83,15 +81,16 @@ def vectorized_federal_tax(
 
 
 def analyze_bracket_fill(
+    federal: FederalRules,
     base_income: float,
     conversion_amount: float,
     filing_status: FilingStatus = FilingStatus.SINGLE,
 ) -> list[BracketFillResult]:
     """Generate bracket fill analysis for the bracket visualization."""
-    deduction = STANDARD_DEDUCTION[filing_status]
+    deduction = federal.standard_deduction[filing_status]
     base_taxable = max(0, base_income - deduction)
     total_taxable = max(0, base_income + conversion_amount - deduction)
-    brackets = BRACKETS[filing_status]
+    brackets = federal.brackets[filing_status]
 
     results = []
     for bracket in brackets:

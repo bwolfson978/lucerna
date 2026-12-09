@@ -12,8 +12,8 @@ The poverty line and the applicable percentages are in the year's rules
 import numpy as np
 
 from app.engine.irmaa import MEDICARE_START_AGE
-from app.engine.rules import RULES
-from app.engine.types import FilingStatus, ScenarioInput
+from app.engine.rules import AcaRules, plan_rules
+from app.engine.types import ScenarioInput
 
 __all__ = [
     "aca_coverage_years",
@@ -22,17 +22,16 @@ __all__ = [
     "calculate_subsidy_loss",
     "vectorized_subsidy_loss",
     "find_subsidy_cliff_income",
-    "calculate_combined_marginal_rate",
 ]
 
 
-def federal_poverty_level(household_size: int) -> float:
+def federal_poverty_level(aca: AcaRules, household_size: int) -> float:
     """Return the 100% FPL for a given household size (48 contiguous states)."""
-    line = RULES.aca.poverty_line
+    line = aca.poverty_line
     return line.first_person + line.each_additional_person * max(0, household_size - 1)
 
 
-def _applicable_percentage(income_as_pct_fpl: float) -> float | None:
+def _applicable_percentage(aca: AcaRules, income_as_pct_fpl: float) -> float | None:
     """Return the applicable contribution percentage for a given FPL%.
 
     Returns None if the household is above 400% FPL (no subsidy) or
@@ -41,7 +40,7 @@ def _applicable_percentage(income_as_pct_fpl: float) -> float | None:
     if income_as_pct_fpl < 100 or income_as_pct_fpl > 400:
         return None
 
-    for band in RULES.aca.applicable_percentages:
+    for band in aca.applicable_percentages:
         if income_as_pct_fpl <= band.to_percent_of_poverty:
             # Linear interpolation within the band
             fpl_min = band.from_percent_of_poverty
@@ -52,6 +51,7 @@ def _applicable_percentage(income_as_pct_fpl: float) -> float | None:
 
 
 def calculate_aca_subsidy(
+    aca: AcaRules,
     magi: float,
     household_size: int,
     monthly_slcsp_premium: float,
@@ -70,10 +70,10 @@ def calculate_aca_subsidy(
         Annual premium tax credit (subsidy). Zero if income is above 400% FPL
         or below 100% FPL, or if the expected contribution exceeds the premium.
     """
-    fpl = federal_poverty_level(household_size)
+    fpl = federal_poverty_level(aca, household_size)
     income_pct_fpl = (magi / fpl) * 100
 
-    applicable_pct = _applicable_percentage(income_pct_fpl)
+    applicable_pct = _applicable_percentage(aca, income_pct_fpl)
     if applicable_pct is None:
         return 0.0
 
@@ -85,6 +85,7 @@ def calculate_aca_subsidy(
 
 
 def calculate_subsidy_loss(
+    aca: AcaRules,
     base_income: float,
     conversion_amount: float,
     household_size: int,
@@ -100,11 +101,13 @@ def calculate_subsidy_loss(
         The dollar amount of annual subsidy lost (>= 0).
     """
     subsidy_without = calculate_aca_subsidy(
+        aca,
         base_income,
         household_size,
         monthly_slcsp_premium,
     )
     subsidy_with = calculate_aca_subsidy(
+        aca,
         base_income + conversion_amount,
         household_size,
         monthly_slcsp_premium,
@@ -113,18 +116,19 @@ def calculate_subsidy_loss(
 
 
 def vectorized_aca_subsidy(
+    aca: AcaRules,
     magis: np.ndarray,
     household_size: int,
     monthly_slcsp_premium: float,
 ) -> np.ndarray:
     """``calculate_aca_subsidy`` for an array of incomes."""
-    fpl = federal_poverty_level(household_size)
+    fpl = federal_poverty_level(aca, household_size)
     annual_slcsp = monthly_slcsp_premium * 12
     magis = np.asarray(magis, dtype=float)
     pct_fpls = (magis / fpl) * 100
     subsidies = np.zeros_like(magis)
 
-    for band in reversed(RULES.aca.applicable_percentages):
+    for band in reversed(aca.applicable_percentages):
         # Reversed, so an income on a band boundary takes the lower band, as the
         # scalar version does
         fpl_min, fpl_max = band.from_percent_of_poverty, band.to_percent_of_poverty
@@ -141,6 +145,7 @@ def vectorized_aca_subsidy(
 
 
 def vectorized_subsidy_loss(
+    aca: AcaRules,
     base_income: float,
     conversion_amounts: np.ndarray,
     household_size: int,
@@ -151,8 +156,9 @@ def vectorized_subsidy_loss(
     Computes subsidy loss for a single base_income across many conversion
     amounts simultaneously.
     """
-    sub_without = calculate_aca_subsidy(base_income, household_size, monthly_slcsp_premium)
+    sub_without = calculate_aca_subsidy(aca, base_income, household_size, monthly_slcsp_premium)
     subs_with = vectorized_aca_subsidy(
+        aca,
         base_income + np.asarray(conversion_amounts, dtype=float),
         household_size,
         monthly_slcsp_premium,
@@ -161,44 +167,11 @@ def vectorized_subsidy_loss(
 
 
 def find_subsidy_cliff_income(
+    aca: AcaRules,
     household_size: int,
 ) -> float:
     """Return the income at which ACA subsidies drop to zero (400% FPL)."""
-    return federal_poverty_level(household_size) * 4.0
-
-
-def calculate_combined_marginal_rate(
-    base_income: float,
-    conversion_amount: float,
-    household_size: int,
-    monthly_slcsp_premium: float,
-    filing_status: FilingStatus,
-) -> float:
-    """Calculate the combined marginal rate including federal tax + ACA subsidy loss.
-
-    This is the ACA-specific "true cost" as a percentage of the conversion
-    amount: (federal_tax + subsidy_loss) / conversion_amount.
-
-    Note: This differs from ``tax_cost.combined_marginal_rate`` which computes
-    federal + state marginal rates (without ACA). Use this function when you
-    need the ACA-aware cost; use ``tax_cost.combined_marginal_rate`` when you
-    need the federal + state marginal rate.
-    """
-    if conversion_amount <= 0:
-        return 0.0
-
-    from app.engine.tax_cost import federal_tax_on_conversion
-
-    fed_cost = federal_tax_on_conversion(base_income, conversion_amount, filing_status)
-
-    subsidy_loss = calculate_subsidy_loss(
-        base_income,
-        conversion_amount,
-        household_size,
-        monthly_slcsp_premium,
-    )
-
-    return (fed_cost + subsidy_loss) / conversion_amount
+    return federal_poverty_level(aca, household_size) * 4.0
 
 
 def aca_coverage_years(scenario: ScenarioInput) -> set[int]:
@@ -223,7 +196,7 @@ def aca_coverage_years(scenario: ScenarioInput) -> set[int]:
         return set(hc.aca_coverage_years) & before_medicare
     if hc.has_employer_coverage_after is not None:
         return {y for y in before_medicare if y < hc.has_employer_coverage_after}
-    cliff = find_subsidy_cliff_income(hc.household_size)
+    cliff = find_subsidy_cliff_income(plan_rules(scenario).aca, hc.household_size)
     return {
         y.year for y in scenario.timeline if y.year in before_medicare and y.gross_income <= cliff
     }

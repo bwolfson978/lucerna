@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from app.engine.rules import RULES
+from app.engine.rules import newest_rules_file
 from scripts.update_state_tax_data import (
     NO_TAX_STATES,
     build_scaffold,
@@ -19,7 +19,7 @@ class TestLoadCurrentData:
         assert "metadata" in data
         assert "federal" in data
         assert "states" in data
-        assert data["metadata"]["tax_year"] == RULES.year
+        assert data["metadata"]["tax_year"] == int(newest_rules_file().stem)
 
     def test_has_all_states(self):
         data = load_current_data()

@@ -2,9 +2,9 @@
 
 import pytest
 
-from app.engine.irmaa import IRMAA_TIERS
 from app.engine.optimizer import optimize
-from app.engine.tax import BRACKETS, STANDARD_DEDUCTION, analyze_bracket_fill
+from app.engine.rules import rules_for
+from app.engine.tax import analyze_bracket_fill
 from app.engine.trace import (
     _cost_of_converting_more,
     _find_binding_constraint,
@@ -18,6 +18,9 @@ from app.engine.types import (
     ReasoningTrace,
     ScenarioInput,
 )
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
 
 
 class TestGenerateReasoningTrace:
@@ -35,7 +38,7 @@ class TestGenerateReasoningTrace:
     def test_returns_reasoning_trace(self):
         scenario = self._make_scenario()
         conversions = [30000.0]
-        bracket_fill = [analyze_bracket_fill(50000, 30000, FilingStatus.SINGLE)]
+        bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
         npv_curve = [
             NPVCurvePoint(conversion_amount=0, npv=100000),
             NPVCurvePoint(conversion_amount=30000, npv=110000),
@@ -46,7 +49,7 @@ class TestGenerateReasoningTrace:
     def test_trace_has_binding_constraint(self):
         scenario = self._make_scenario()
         conversions = [30000.0]
-        bracket_fill = [analyze_bracket_fill(50000, 30000, FilingStatus.SINGLE)]
+        bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
         npv_curve = [
             NPVCurvePoint(conversion_amount=0, npv=100000),
             NPVCurvePoint(conversion_amount=30000, npv=110000),
@@ -57,7 +60,7 @@ class TestGenerateReasoningTrace:
     def test_trace_has_summary_points(self):
         scenario = self._make_scenario()
         conversions = [30000.0]
-        bracket_fill = [analyze_bracket_fill(50000, 30000, FilingStatus.SINGLE)]
+        bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
         npv_curve = [
             NPVCurvePoint(conversion_amount=0, npv=100000),
             NPVCurvePoint(conversion_amount=30000, npv=110000),
@@ -70,7 +73,7 @@ class TestGenerateReasoningTrace:
     def test_trace_sensitivity_notes_not_empty(self):
         scenario = self._make_scenario()
         conversions = [30000.0]
-        bracket_fill = [analyze_bracket_fill(50000, 30000, FilingStatus.SINGLE)]
+        bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
         npv_curve = [
             NPVCurvePoint(conversion_amount=0, npv=100000),
             NPVCurvePoint(conversion_amount=30000, npv=110000),
@@ -93,7 +96,7 @@ class TestLifetimeSavings:
         trace = generate_reasoning_trace(
             scenario,
             [30000.0],
-            [analyze_bracket_fill(50000, 30000, FilingStatus.SINGLE)],
+            [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)],
             npv_curve,
             lifetime_savings=42_000,
         )
@@ -131,36 +134,36 @@ class TestBindingConstraint:
         )
 
     def _top_of_bracket_gross(self, filing_status, rate):
-        bracket = next(b for b in BRACKETS[filing_status] if b.rate == rate)
-        return bracket.max + STANDARD_DEDUCTION[filing_status]
+        bracket = next(b for b in RULES.federal.brackets[filing_status] if b.rate == rate)
+        return bracket.max + RULES.federal.standard_deduction[filing_status]
 
     def test_stopping_mid_bracket_names_that_bracket(self):
         # Fills 12% completely, then stops partway into 22%. The old label said "Top of 12%".
         scenario = self._scenario(income=20000, years=3)
         gross = self._top_of_bracket_gross(FilingStatus.SINGLE, 0.12) + 20_000
         conversion = gross - 20000
-        fills = [analyze_bracket_fill(20000, conversion, FilingStatus.SINGLE)] * 3
+        fills = [analyze_bracket_fill(RULES.federal, 20000, conversion, FilingStatus.SINGLE)] * 3
         label = _find_binding_constraint(scenario, [conversion] * 3, fills)
         assert label.startswith("Partway into 22% bracket in 3 years")
 
     def test_stopping_at_bracket_edge(self):
         scenario = self._scenario(income=20000)
         conversion = self._top_of_bracket_gross(FilingStatus.SINGLE, 0.12) - 20000
-        fills = [analyze_bracket_fill(20000, conversion, FilingStatus.SINGLE)]
+        fills = [analyze_bracket_fill(RULES.federal, 20000, conversion, FilingStatus.SINGLE)]
         assert _find_binding_constraint(scenario, [conversion], fills) == "Top of 12% bracket"
 
     def test_stopping_under_irmaa_threshold(self):
         scenario = self._scenario(age=64, filing_status=FilingStatus.MFJ, income=20000)
-        first_tier = IRMAA_TIERS[0].mfj_max
+        first_tier = RULES.irmaa.tiers[0].mfj_max
         conversion = first_tier - 20000 - 1_000
-        fills = [analyze_bracket_fill(20000, conversion, FilingStatus.MFJ)]
+        fills = [analyze_bracket_fill(RULES.federal, 20000, conversion, FilingStatus.MFJ)]
         label = _find_binding_constraint(scenario, [conversion], fills)
         assert label == "Just under the Medicare surcharge (IRMAA) threshold"
 
     def test_irmaa_ignored_before_lookback_age(self):
         scenario = self._scenario(age=50, filing_status=FilingStatus.MFJ, income=20000)
-        conversion = IRMAA_TIERS[0].mfj_max - 20000 - 1_000
-        fills = [analyze_bracket_fill(20000, conversion, FilingStatus.MFJ)]
+        conversion = RULES.irmaa.tiers[0].mfj_max - 20000 - 1_000
+        fills = [analyze_bracket_fill(RULES.federal, 20000, conversion, FilingStatus.MFJ)]
         label = _find_binding_constraint(scenario, [conversion], fills)
         assert "Medicare" not in label
 
@@ -171,7 +174,9 @@ class TestBindingConstraint:
             update={"traditional_ira_balance": 100_000, "annual_growth_rate": 0.07}
         )
         conversions = [40_000.0, 40_000.0, 20_000.0]
-        fills = [analyze_bracket_fill(20000, c, FilingStatus.SINGLE) for c in conversions]
+        fills = [
+            analyze_bracket_fill(RULES.federal, 20000, c, FilingStatus.SINGLE) for c in conversions
+        ]
         label = _find_binding_constraint(scenario, conversions, fills)
         assert label != "Traditional IRA balance fully converted"
 
@@ -180,7 +185,9 @@ class TestBindingConstraint:
             update={"traditional_ira_balance": 100_000, "annual_growth_rate": 0.07}
         )
         conversions = [50_000.0, 53_500.0]
-        fills = [analyze_bracket_fill(20000, c, FilingStatus.SINGLE) for c in conversions]
+        fills = [
+            analyze_bracket_fill(RULES.federal, 20000, c, FilingStatus.SINGLE) for c in conversions
+        ]
         label = _find_binding_constraint(scenario, conversions, fills)
         assert label == "Converts nearly all of the traditional balance by 2027"
 
@@ -188,7 +195,7 @@ class TestBindingConstraint:
         # A conversion rounded to $100 can land a few dollars into the next bracket.
         scenario = self._scenario(income=20000)
         conversion = self._top_of_bracket_gross(FilingStatus.SINGLE, 0.12) - 20000 + 40
-        fills = [analyze_bracket_fill(20000, conversion, FilingStatus.SINGLE)]
+        fills = [analyze_bracket_fill(RULES.federal, 20000, conversion, FilingStatus.SINGLE)]
         assert _find_binding_constraint(scenario, [conversion], fills) == "Top of 12% bracket"
 
 
@@ -219,7 +226,10 @@ class TestCostOfConvertingMore:
         # MFJ 24% bracket ends at $403,550 taxable; put $650 of the extra $1,000 below it.
         # It used to report the blend ($188 on $1,000) as "the 19% rate", which reads
         # like a tax bracket and is not one.
-        edge = BRACKETS[FilingStatus.MFJ][3].max + STANDARD_DEDUCTION[FilingStatus.MFJ]
+        edge = (
+            RULES.federal.brackets[FilingStatus.MFJ][3].max
+            + RULES.federal.standard_deduction[FilingStatus.MFJ]
+        )
         scenario = ScenarioInput(
             age=58,
             filing_status=FilingStatus.MFJ,
@@ -238,7 +248,10 @@ class TestCostOfConvertingMore:
         assert "$650 in the 24% bracket and $350 in the 32% bracket" in cost.explanation
 
     def test_a_schedule_that_fills_a_bracket_prices_the_next_one(self):
-        edge = BRACKETS[FilingStatus.SINGLE][1].max + STANDARD_DEDUCTION[FilingStatus.SINGLE]
+        edge = (
+            RULES.federal.brackets[FilingStatus.SINGLE][1].max
+            + RULES.federal.standard_deduction[FilingStatus.SINGLE]
+        )
         scenario = ScenarioInput(
             age=62,
             filing_status=FilingStatus.SINGLE,
@@ -260,7 +273,7 @@ class TestCostOfConvertingMore:
             timeline=[PlanYear(year=2026, gross_income=0)],
             traditional_ira_balance=500_000,
         )
-        deduction = STANDARD_DEDUCTION[FilingStatus.SINGLE]
+        deduction = RULES.federal.standard_deduction[FilingStatus.SINGLE]
         cost = _cost_of_converting_more(scenario, [deduction - 400])
         assert cost.federal_tax_by_bracket == [
             BracketTaxed(bracket="10%", amount_taxed=600, tax=60)
@@ -301,7 +314,7 @@ class TestNothingCalledABracketIsABlend:
     """The assistant repeats what the reasoning says. A blended or average rate under a
     bracket's name becomes a tax bracket that does not exist ("the 17% bracket")."""
 
-    FEDERAL = {f"{b.rate:.0%}" for brackets in BRACKETS.values() for b in brackets}
+    FEDERAL = {f"{b.rate:.0%}" for brackets in RULES.federal.brackets.values() for b in brackets}
 
     @pytest.mark.parametrize(
         ("filing_status", "income", "balance", "retire_at"),
@@ -504,5 +517,7 @@ class TestZeroBracketLabel:
         )
         result = optimize(scenario)
         first = result.yearly_detail[0]
-        assert first.conversion + first.income <= STANDARD_DEDUCTION[FilingStatus.SINGLE]
+        assert (
+            first.conversion + first.income <= RULES.federal.standard_deduction[FilingStatus.SINGLE]
+        )
         assert first.marginal_bracket == "0%"

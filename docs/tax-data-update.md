@@ -2,11 +2,11 @@
 
 Every tax figure the engine uses for a year lives in one file, `backend/data/rules/<year>.json`: federal and state brackets and standard deductions, the 65+ deductions, the Social Security thresholds, Medicare IRMAA tiers, and the ACA poverty line and applicable percentages. `TaxRules` in `backend/app/engine/rules.py` checks the file when the backend starts, and the engine, the tool results, the MCP instructions and the `get_tax_brackets` tool all read it from there. Nothing in code names a year.
 
-The engine uses the newest file. Amounts are in today's dollars (see `app/engine/inflation.py`), so the newest figures stand for every later year of a plan.
+A plan uses the file for the year it starts in, or the newest one before it (`rules_for` in `app/engine/rules.py`), and every engine function takes those rules as a parameter. Amounts are in today's dollars (see `app/engine/inflation.py`), so the first year's figures stand for every later year of the plan.
 
 ## When
 
-Add next year's file once its figures are out, and **merge it on or after January 1** of that year. Before then, conversions are still taxed under the current year's rules, and the engine would apply the new ones.
+Add next year's file as soon as its figures are out. Plans starting this year keep this year's rules; plans start using the new file on January 1.
 
 | What | Where it comes from | Published |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Add next year's file once its figures are out, and **merge it on or after Januar
 
 The Social Security thresholds and the senior deduction ($6,000, 2025 to 2028) are fixed in law; carry them over unless the law changes. Which states index their brackets is in `backend/data/state_inflation_indexing.json`.
 
-State figures often arrive after January 1. It is fine to merge the year's file with the new federal, IRMAA and ACA figures and last year's state figures, note that in `metadata.notes`, and update the states in a later PR.
+State figures often arrive late. It is fine to merge the year's file with the new federal, IRMAA and ACA figures and last year's state figures, note that in `metadata.notes`, and update the states in a later PR.
 
 ## Steps
 

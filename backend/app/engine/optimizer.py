@@ -21,17 +21,14 @@ from app.engine.early_withdrawal import (
 from app.engine.heuristic import greedy_bracket_fill
 from app.engine.irmaa import (
     IRMAA_LOOKBACK_YEARS,
-    IRMAA_TIERS,
     calculate_irmaa,
     irmaa_tier_index,
 )
 from app.engine.retirement import fundable_conversions, post_timeline_start, resolve_states
 from app.engine.rmd import rmd_start_age
+from app.engine.rules import IrmaaRules, plan_rules
 from app.engine.state_tax import resolve_state_for_year
-from app.engine.tax import (
-    STANDARD_DEDUCTION,
-    analyze_bracket_fill,
-)
+from app.engine.tax import analyze_bracket_fill
 from app.engine.tax_cost import (
     combined_marginal_rate,
     federal_tax_on_conversion,
@@ -70,7 +67,9 @@ def _subsidy_lost(plan: Plan, flow: YearFlow) -> tuple[float, float]:
     hc = plan.scenario.healthcare
     if not flow.rule.aca or hc is None:
         return 0.0, 0.0
-    without = calculate_aca_subsidy(flow.base_income, hc.household_size, hc.monthly_slcsp_premium)
+    without = calculate_aca_subsidy(
+        flow.rule.tax.rules.aca, flow.base_income, hc.household_size, hc.monthly_slcsp_premium
+    )
     return without, flow.subsidy
 
 
@@ -80,6 +79,7 @@ def _irmaa_added(plan: Plan, flow: YearFlow) -> float:
     if tax.medicare_people <= 0 or flow.conversion <= 0:
         return 0.0
     without = calculate_irmaa(
+        tax.rules.irmaa,
         tax.agi(flow.base_income),
         plan.scenario.filing_status,
         tax.irmaa_scale,
@@ -307,7 +307,7 @@ def _build_year_detail(
         irmaa_tier = 0
         if yt.medicare_people > 0:
             irmaa_tier = irmaa_tier_index(
-                yt.agi(base + added), scenario.filing_status, yt.irmaa_scale
+                yt.rules.irmaa, yt.agi(base + added), scenario.filing_status, yt.irmaa_scale
             )
 
         detail: dict = {
@@ -333,7 +333,9 @@ def _build_year_detail(
             "taxable_income": round(yt.taxable_income(base + added), 2),
             # Under the standard deduction the conversion is not taxed federally at all
             "marginal_bracket": "0%"
-            if yt.under_standard_deduction(base + added, STANDARD_DEDUCTION[scenario.filing_status])
+            if yt.under_standard_deduction(
+                base + added, yt.rules.federal.standard_deduction[scenario.filing_status]
+            )
             else f"{fed_marginal:.0%}",
             "state_marginal_rate": round(
                 marginal - fed_marginal,
@@ -348,7 +350,7 @@ def _build_year_detail(
             subsidy_lost = max(0.0, subsidy_without - subsidy_with)
             combined_cost_val = tax_cost + subsidy_lost
             combined_rate_val = combined_cost_val / added if added > 0 else 0.0
-            fpl = federal_poverty_level(hc.household_size)
+            fpl = federal_poverty_level(yt.rules.aca, hc.household_size)
             income_pct_fpl = ((base + added) / fpl) * 100
             # The conversion pushes income over 400% FPL and wipes out a subsidy
             # the household would otherwise get
@@ -375,7 +377,9 @@ def _build_year_detail(
             )
 
         yearly_detail.append(YearDetail(**detail))
-        yearly_bracket_fill.append(analyze_bracket_fill(base, added, scenario.filing_status))
+        yearly_bracket_fill.append(
+            analyze_bracket_fill(yt.rules.federal, base, added, scenario.filing_status)
+        )
 
     return yearly_detail, yearly_bracket_fill, total_tax, aca_details
 
@@ -399,7 +403,9 @@ def _build_irmaa_projection(
                 surcharge_age=rule.age + IRMAA_LOOKBACK_YEARS,
                 magi=round(magi, 2),
                 irmaa_annual_cost=round(flow.irmaa, 2),
-                irmaa_tier=irmaa_tier_index(magi, scenario.filing_status, rule.tax.irmaa_scale),
+                irmaa_tier=irmaa_tier_index(
+                    rule.tax.rules.irmaa, magi, scenario.filing_status, rule.tax.irmaa_scale
+                ),
             )
         )
 
@@ -589,6 +595,7 @@ def _year_runs(years: list[int]) -> str:
 
 
 def _build_irmaa_summary(
+    irmaa: IrmaaRules,
     with_conversion: IrmaaProjection | None,
     without_conversion: IrmaaProjection | None,
     just_under: list[int] | None,
@@ -618,7 +625,7 @@ def _build_irmaa_summary(
         summary["irmaa_additional_cost"] = round(additional, 2)
 
     summary["explanation"] = _irmaa_explanation(
-        with_conversion, just_under, _thresholds_passed(with_conversion, without_conversion)
+        irmaa, with_conversion, just_under, _thresholds_passed(with_conversion, without_conversion)
     )
     return IrmaaSummary(**summary)
 
@@ -664,6 +671,7 @@ def _passed_sentences(passed: dict[int, list[IrmaaYearDetail]], just_under: list
 
 
 def _irmaa_explanation(
+    irmaa: IrmaaRules,
     with_conversion: IrmaaProjection | None,
     just_under: list[int] | None,
     passed: dict[int, list[IrmaaYearDetail]],
@@ -672,8 +680,8 @@ def _irmaa_explanation(
     if with_conversion:
         explanation = (
             f"Medicare surcharges (IRMAA) are triggered when income exceeds "
-            f"${IRMAA_TIERS[0].mfj_max:,.0f} (MFJ) "
-            f"or ${IRMAA_TIERS[0].single_max:,.0f} (single). The recommended conversions are projected to incur "
+            f"${irmaa.tiers[0].mfj_max:,.0f} (MFJ) "
+            f"or ${irmaa.tiers[0].single_max:,.0f} (single). The recommended conversions are projected to incur "
             f"${with_conversion.total_irmaa_cost:,.0f} in total IRMAA surcharges, "
             f"factored into the optimization."
         )
@@ -1171,7 +1179,10 @@ def optimize(scenario: ScenarioInput) -> OptimizationResult:
         scenario_no_aca = scenario.model_copy(update={"healthcare": None})
         npv_without_aca = round(calculate_npv(scenario_no_aca, final_conversions), 2)
         total_subsidy_lost = round(sum(d.subsidy_lost for d in aca_details), 2)
-        cliff_income = round(find_subsidy_cliff_income(scenario.healthcare.household_size), 2)
+        cliff_income = round(
+            find_subsidy_cliff_income(plan_rules(scenario).aca, scenario.healthcare.household_size),
+            2,
+        )
 
     rmd_projection = _build_rmd_projection(scenario, final_conversions)
     rmd_projection_no_conv = _build_rmd_projection(scenario, [0.0] * n_years)
@@ -1181,7 +1192,10 @@ def optimize(scenario: ScenarioInput) -> OptimizationResult:
     irmaa_projection = _build_irmaa_projection(scenario, final_conversions)
     irmaa_projection_no_conv = _build_irmaa_projection(scenario, [0.0] * n_years)
     reasoning.irmaa_summary = _build_irmaa_summary(
-        irmaa_projection, irmaa_projection_no_conv, _irmaa_watch(scenario, final_conversions)
+        plan_rules(scenario).irmaa,
+        irmaa_projection,
+        irmaa_projection_no_conv,
+        _irmaa_watch(scenario, final_conversions),
     )
     reasoning.early_withdrawal_summary = _build_early_withdrawal_summary(
         scenario, yearly_detail, final_conversions

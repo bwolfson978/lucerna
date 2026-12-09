@@ -16,7 +16,7 @@ from pathlib import Path
 
 from app.engine.demo import DEMO_SCENARIO
 from app.engine.optimizer import optimize
-from app.engine.tax import BRACKETS
+from app.engine.rules import plan_rules
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 
 OUTPUT = Path(__file__).resolve().parents[2] / "shared" / "fixtures" / "landing-situations.json"
@@ -70,10 +70,10 @@ SITUATIONS: dict[str, ScenarioInput] = {
 SHOWN_BRACKETS = (0.10, 0.12, 0.22)
 
 
-def _bracket_tops(filing_status: FilingStatus) -> list[dict]:
+def _bracket_tops(scenario: ScenarioInput) -> list[dict]:
     return [
         {"rate": round(b.rate * 100), "top": round(b.max)}
-        for b in BRACKETS[filing_status]
+        for b in plan_rules(scenario).federal.brackets[scenario.filing_status]
         if b.rate in SHOWN_BRACKETS
     ]
 
@@ -97,7 +97,7 @@ def build() -> dict:
             # hero can stack the conversion on top of the household's other income.
             "taxable_by_year": [round(y.taxable_income) for y in result.yearly_detail],
             "converted_by_year": [round(y.conversion) for y in result.yearly_detail],
-            "bracket_tops": _bracket_tops(scenario.filing_status),
+            "bracket_tops": _bracket_tops(scenario),
         }
     return out
 

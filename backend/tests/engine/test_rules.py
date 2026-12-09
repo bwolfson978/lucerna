@@ -5,10 +5,21 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from app.engine.rules import RULES, RULES_DIR, TaxRules, load_rules, newest_rules_file
+import app.engine.rules as rules
+from app.engine.demo import DEMO_SCENARIO
+from app.engine.rules import (
+    RULES_DIR,
+    TaxRules,
+    load_all_rules,
+    load_rules,
+    newest_rules_file,
+    plan_rules,
+    rules_for,
+)
 from app.engine.types import FilingStatus
 
 DATA = json.loads((RULES_DIR / "2026.json").read_text())
+RULES = rules_for(2026)
 
 
 def _broken(change) -> dict:
@@ -17,10 +28,42 @@ def _broken(change) -> dict:
     return data
 
 
-class TestTheFile:
-    def test_the_engine_uses_the_newest_year(self):
-        assert RULES.year == int(newest_rules_file().stem)
+class TestWhichYear:
+    @pytest.fixture
+    def years(self, monkeypatch):
+        """Two years of rules, told apart by their year."""
+        by_year = {
+            2026: RULES,
+            2028: RULES.model_copy(
+                update={"metadata": RULES.metadata.model_copy(update={"tax_year": 2028})}
+            ),
+        }
+        monkeypatch.setattr(rules, "_BY_YEAR", by_year)
 
+    @pytest.mark.parametrize(
+        ("start", "used"),
+        [(2026, 2026), (2027, 2026), (2028, 2028), (2040, 2028), (2020, 2026)],
+    )
+    def test_the_year_or_the_newest_before_it(self, years, start, used):
+        assert rules_for(start).year == used
+
+    def test_a_plan_uses_its_first_year(self, years):
+        # Starts in 2027, so 2026's rules, even though 2028's exist from its second year
+        timeline = [
+            y.model_copy(update={"year": 2027 + t}) for t, y in enumerate(DEMO_SCENARIO.timeline)
+        ]
+        assert plan_rules(DEMO_SCENARIO.model_copy(update={"timeline": timeline})).year == 2026
+        assert plan_rules(DEMO_SCENARIO).year == 2026
+
+    def test_every_file_loads(self, tmp_path):
+        for year in (2026, 2027):
+            data = json.loads(json.dumps(DATA))
+            data["metadata"]["tax_year"] = year
+            (tmp_path / f"{year}.json").write_text(json.dumps(data))
+        assert {y: r.year for y, r in load_all_rules(tmp_path).items()} == {2026: 2026, 2027: 2027}
+
+
+class TestTheFile:
     def test_every_state_and_dc(self):
         assert len(RULES.states) == 51
         assert sum(s.has_income_tax for s in RULES.states.values()) == 42
@@ -33,9 +76,9 @@ class TestTheFile:
 
 class TestNewestFile:
     def test_picks_the_highest_year_and_skips_other_names(self, tmp_path):
-        for name in ("2026.json", "2027.json", "draft.json"):
+        for name in ("2026.json", "2028.json", "2027.json", "draft.json"):
             (tmp_path / name).write_text("{}")
-        assert newest_rules_file(tmp_path).name == "2027.json"
+        assert newest_rules_file(tmp_path).name == "2028.json"
 
     def test_an_empty_folder_stops_startup(self, tmp_path):
         with pytest.raises(RuntimeError, match="No tax rules"):

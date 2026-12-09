@@ -22,9 +22,17 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.engine.types import FilingStatus
+from app.engine.types import FilingStatus, ScenarioInput
 
-__all__ = ["RULES", "RULES_DIR", "Bracket", "TaxRules", "load_rules", "newest_rules_file"]
+__all__ = [
+    "RULES_DIR",
+    "Bracket",
+    "TaxRules",
+    "load_rules",
+    "newest_rules_file",
+    "plan_rules",
+    "rules_for",
+]
 
 RULES_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "rules"
 
@@ -211,11 +219,36 @@ def load_rules(path: Path) -> TaxRules:
     return rules
 
 
-def newest_rules_file(directory: Path = RULES_DIR) -> Path:
-    files = [p for p in directory.glob("*.json") if p.stem.isdigit()]
+def _rules_files(directory: Path) -> list[Path]:
+    files = sorted(
+        (p for p in directory.glob("*.json") if p.stem.isdigit()), key=lambda p: int(p.stem)
+    )
     if not files:
         raise RuntimeError(f"No tax rules in {directory}")
-    return max(files, key=lambda p: int(p.stem))
+    return files
 
 
-RULES = load_rules(newest_rules_file())
+def newest_rules_file(directory: Path = RULES_DIR) -> Path:
+    return _rules_files(directory)[-1]
+
+
+def load_all_rules(directory: Path = RULES_DIR) -> dict[int, TaxRules]:
+    return {int(p.stem): load_rules(p) for p in _rules_files(directory)}
+
+
+_BY_YEAR = load_all_rules()
+
+
+def rules_for(year: int) -> TaxRules:
+    """The rules a plan starting in ``year`` uses for every year it covers.
+
+    That year's file, or else the newest one before it (or the first, for a year
+    before any file). Amounts are in today's dollars, so a plan's first year's
+    figures stand for its later years too.
+    """
+    return _BY_YEAR[max((y for y in _BY_YEAR if y <= year), default=min(_BY_YEAR))]
+
+
+def plan_rules(scenario: ScenarioInput) -> TaxRules:
+    """The rules for ``scenario``: those of its first year (see ``rules_for``)."""
+    return rules_for(scenario.timeline[0].year)

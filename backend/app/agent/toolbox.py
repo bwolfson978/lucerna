@@ -43,6 +43,7 @@ from app.agent.events import (
     ScenarioSummaryPart,
 )
 from app.config import settings
+from app.engine.rules import rules_for
 from app.engine.state_tax import state_name
 from app.mcp.auth import ACCOUNT_TOOLS
 from app.mcp.server import APP_MIME_TYPE, RESULTS_META_KEY, UI_META_KEY
@@ -114,7 +115,7 @@ def _running_brackets(arguments: dict, _start_year: int) -> str | None:
     if filers is None:
         return None
     code = _text(arguments, "state").upper()
-    state = state_name(code)  # the code itself when the state is unknown
+    state = state_name(rules_for(_start_year), code)  # the code itself when the state is unknown
     return f"Looking up tax brackets for {filers}" + (f" in {state}" if state != code else "")
 
 
