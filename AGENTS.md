@@ -62,7 +62,7 @@ The AI conversation layer must use educational framing (legal requirement):
 ## Backend guidelines
 
 - All API inputs and outputs use Pydantic models
-- **Settings:** the backend reads environment variables only through `app/config.py` (one typed `Settings` class, listed in `backend/.env.example`); the frontend gets the backend and site URLs from `src/lib/utils/constants.ts` (`API_URL`, `SITE_URL`). Add new backend settings to `Settings`, not as `os.environ` reads elsewhere.
+- **Settings:** the backend reads environment variables only through `app/config.py` (one typed `Settings` class, listed in `backend/.env.example`); the frontend gets the backend and site URLs from `src/lib/utils/constants.ts` (`API_URL`, `SITE_URL`). Add new backend settings to `Settings`, not as `os.environ` reads elsewhere. Values come from Doppler, which syncs them to Railway, Vercel and GitHub Actions; add or change a value in Doppler, never on a host (`docs/secrets.md`).
 - Engine code lives in `app/engine/`, API routes in `app/api/`, tools in `app/tools/`, the agent harness in `app/agent/`, the MCP server in `app/mcp/`
 - **The MCP server is the single tool surface** (`app/mcp/server.py`, logic in `app/tools/`). The web agent (`POST /api/agent`) is an MCP client of it (`app/agent/toolbox.py`), so Claude, ChatGPT and the web app all use the same tools. Add a capability as an MCP tool; the web app gets it automatically. Only display concerns (the `show` tool, UI payloads via `_meta`) live in the web toolbox.
 - **What models read is pinned.** `tests/mcp/test_model_visible.py` holds the tool list and the exact text of each tool's result, and `tests/agent/test_turn_pinned.py` holds two scripted website turns (what the model is sent and every event the browser gets), as snapshots in `__snapshots__/` beside them. Key order and left-out keys are part of that text. A change that only restructures code leaves them untouched. A change that means to alter what a model reads reruns that file with `--snapshot-update`, and the snapshot diff in the PR is the review of the new text. The result text snapshots exist to carry the data model refactor (replacing hand-built dicts with typed models) and go once it has landed, when the models fix the shape and the engine tests cover the numbers. The tool list and the scripted turns stay.
@@ -217,6 +217,7 @@ lucerna/
 │   ├── agent-and-mcp.md       # Website assistant, MCP server, MCP Apps, limits, analytics
 │   ├── design-aesthetic.md    # Visual language, colors, typography, components
 │   ├── storybook.md           # Component catalog
+│   ├── secrets.md             # Doppler as the source of truth: syncs, adding and rotating values
 │   ├── tax-data-update.md     # Yearly tax data update
 │   └── research/              # Market research, competitive analysis
 ├── .github/workflows/test.yml # CI: backend → frontend → e2e, formal models

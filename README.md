@@ -108,7 +108,7 @@ Pre-commit hooks (husky and lint-staged) fix staged files and block commits with
 | Storybook | Vercel | Preview builds for PRs that change components. |
 | Backend and MCP server | Railway | A push to `master` touches `backend/` (`deploy-backend.yml`), after tests pass. |
 
-Production secrets live in Doppler, the source of truth for the values set in Railway and Vercel. Never commit secrets; add a new backend setting to `Settings` in `app/config.py` and to `backend/.env.example`.
+Secrets and settings live in Doppler, which syncs them to Railway, Vercel and GitHub Actions; change values there, never on the hosts. [docs/secrets.md](docs/secrets.md) maps each Doppler config to where it goes and lists the workflows for adding and rotating values. Never commit secrets; add a new backend setting to `Settings` in `app/config.py` and to `backend/.env.example`.
 
 Tax data (federal and state brackets in `backend/data/`) is updated once a year with the `Update Tax Data` workflow. See [docs/tax-data-update.md](docs/tax-data-update.md).
 
