@@ -16,6 +16,7 @@ from pathlib import Path
 
 from app.engine.demo import DEMO_SCENARIO
 from app.engine.optimizer import optimize
+from app.engine.tax import BRACKETS
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 
 OUTPUT = Path(__file__).resolve().parents[2] / "shared" / "fixtures" / "landing-situations.json"
@@ -65,6 +66,18 @@ SITUATIONS: dict[str, ScenarioInput] = {
 }
 
 
+# The hero draws dashed lines where these brackets end, under its taxable-income scale.
+SHOWN_BRACKETS = (0.10, 0.12, 0.22)
+
+
+def _bracket_tops(filing_status: FilingStatus) -> list[dict]:
+    return [
+        {"rate": round(b["rate"] * 100), "top": round(b["max"])}
+        for b in BRACKETS[filing_status]
+        if b["rate"] in SHOWN_BRACKETS
+    ]
+
+
 def build() -> dict:
     out = {}
     for key, scenario in SITUATIONS.items():
@@ -80,6 +93,11 @@ def build() -> dict:
             "total_converted": round(result.total_conversion),
             "average_tax_rate": round(result.overall_effective_rate, 3),
             "conversions_by_year": conversions,
+            # Each year's federal taxable income and the conversion inside it, so the
+            # hero can stack the conversion on top of the household's other income.
+            "taxable_by_year": [round(y.taxable_income) for y in result.yearly_detail],
+            "converted_by_year": [round(y.conversion) for y in result.yearly_detail],
+            "bracket_tops": _bracket_tops(scenario.filing_status),
         }
     return out
 

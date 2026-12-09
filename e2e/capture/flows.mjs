@@ -254,9 +254,8 @@ export const flows = {
     ],
     async run(page, shot) {
       await page.goto('/')
-      const strip = page.getByText('For the in-between years', { exact: true }).locator('..')
-      await strip.scrollIntoViewIfNeeded()
-      await shot('landing-strip', 'Landing page: in-between years strip', { element: strip })
+      const heading = page.getByRole('heading', { level: 1 })
+      await shot('landing-heading', 'Landing page: in-between years headline', { element: heading })
       await page.goto('/about')
       const about = page.locator('p', { hasText: 'in-between' }).first()
       await about.scrollIntoViewIfNeeded()
