@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from app.engine.optimizer import _build_year_detail, optimize
-from app.engine.retirement import withdrawal_tax
+from app.engine.retirement import post_timeline_tax
 from app.engine.state_tax import calculate_state_tax, retirement_exclusion, retirement_rule
 from app.engine.tax import calculate_federal_tax
 from app.engine.tax_cost import combined_marginal_rate, state_tax_on_conversion
@@ -122,11 +122,11 @@ class TestOtherRules:
             state="CA",
             retirement_state="IL",
         )
-        assert withdrawal_tax(scenario, 80_000) == pytest.approx(
+        assert post_timeline_tax(scenario).total(80_000) == pytest.approx(
             calculate_federal_tax(80_000, SINGLE)
         )
         ny = scenario.model_copy(update={"retirement_state": "NY"})
-        assert withdrawal_tax(ny, 80_000) == pytest.approx(
+        assert post_timeline_tax(ny).total(80_000) == pytest.approx(
             calculate_federal_tax(80_000, SINGLE) + calculate_state_tax(60_000, "NY", SINGLE)
         )
 
