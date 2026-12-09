@@ -4,6 +4,7 @@ import pytest
 from opentelemetry import trace as otel_trace
 
 from app.agent import tracing
+from app.agent.events import wire
 from app.agent.loop import run_turn
 from app.agent.observability import TurnTrace
 from app.tools.draft import ScenarioDraft
@@ -47,7 +48,7 @@ def langfuse(monkeypatch):
 
 async def run(client, trace, text_in="hello"):
     return [
-        event
+        wire(event)
         async for event in run_turn(
             client=client,
             history=[],

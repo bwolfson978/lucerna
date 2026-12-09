@@ -31,7 +31,7 @@ import { ScenariosApiError, createScenariosApi } from "@/lib/api/scenarios";
 import { fetchDemoConversation } from "@/lib/agent/client";
 import type { DemoTour } from "@/lib/demo/tour";
 import { loadConversation, latestResultId } from "@/lib/agent/conversation";
-import type { AgentErrorCode, AgentEvent, DemoConversation } from "@/lib/agent/types";
+import type { AgentErrorCode, ConversationEvent, DemoConversation } from "@/lib/agent/types";
 import type { OptimizationResult, ScenarioInput } from "@/lib/types";
 import {
   EMPTY_DRAFT,
@@ -340,7 +340,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   const pendingRun = useRef(false);
 
   const handleResult = useCallback(
-    (event: Extract<AgentEvent, { type: "result" }>) => {
+    (event: Extract<ConversationEvent, { type: "result" }>) => {
       if (event.draft) return; // a what-if, not the scenario itself
       // The assistant records the scenario before running it, so this is what ran.
       markRan(draftRef.current);

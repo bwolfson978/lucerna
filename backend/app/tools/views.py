@@ -17,6 +17,7 @@ from app.tools import core
 from app.tools.outputs import (
     BracketFill,
     BracketFillYear,
+    BrowserResult,
     ConversionCurve,
     CurvePoint,
     ResultDisplay,
@@ -26,7 +27,6 @@ from app.tools.outputs import (
 
 VIEW_META_KEY = "lucerna/view"
 # Key on a full result handed to the web app, holding its ``result_display``.
-DISPLAY_KEY = "display"
 
 
 def _round(value: float) -> int:
@@ -174,12 +174,11 @@ def result_display(result: OptimizationResult, result_id: str) -> ResultDisplay:
     return ResultDisplay(card=core.summarize_result(result, result_id), view=result_view(result))
 
 
-def browser_result(result: OptimizationResult, result_id: str) -> dict:
+def browser_result(result: OptimizationResult, result_id: str) -> BrowserResult:
     """A full engine result as the web app receives it: the result plus its display data,
     without the conversion curve. The curve is megabytes; the slider reads the few points
     in the display data instead."""
-    return {
-        **result.model_dump(mode="json", exclude={"conversion_curve"}),
-        "conversion_curve": [],
-        DISPLAY_KEY: result_display(result, result_id).model_dump(mode="json"),
-    }
+    return BrowserResult(
+        **{**dict(result), "conversion_curve": []},
+        display=result_display(result, result_id),
+    )

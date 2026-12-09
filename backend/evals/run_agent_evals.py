@@ -41,6 +41,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.agent import tracing
+from app.agent.events import (
+    DoneEvent,
+    DraftEvent,
+    ErrorEvent,
+    PartEvent,
+    TextDeltaEvent,
+    ToolStartEvent,
+)
 from app.agent.limits import estimate_cost
 from app.agent.loop import run_turn
 from app.agent.model import ModelClient
@@ -257,29 +265,30 @@ async def run_case(case: dict, client: ModelClient) -> CaseResult:
             on_usage=on_usage,
             trace=trace,
         ):
-            kind = event["type"]
-            if kind == "text_delta":
-                record.text += event["text"]
-            elif kind == "tool_start":
-                record.tools.append(event["name"])
-                # Text after a tool call starts a new paragraph, as it does on screen.
-                if record.text.strip():
-                    record.text = record.text.rstrip() + "\n\n"
-            elif kind == "part":
-                record.parts.append(event["part"]["kind"])
-            elif kind == "draft":
-                draft = ScenarioDraft.model_validate(event["draft"])
-            elif kind == "error":
-                record.errors.append(event["code"])
-            elif kind == "done":
-                for message in event["messages"]:
-                    if message["role"] == "user" and isinstance(message["content"], list):
-                        record.tool_results += [
-                            b["content"]
-                            for b in message["content"]
-                            if b.get("type") == "tool_result" and isinstance(b.get("content"), str)
-                        ]
-                history.extend(event["messages"])
+            match event:
+                case TextDeltaEvent(text=text):
+                    record.text += text
+                case ToolStartEvent(name=name):
+                    record.tools.append(name)
+                    # Text after a tool call starts a new paragraph, as it does on screen.
+                    if record.text.strip():
+                        record.text = record.text.rstrip() + "\n\n"
+                case PartEvent(part=part):
+                    record.parts.append(part.kind)
+                case DraftEvent():
+                    draft = event.draft
+                case ErrorEvent(code=code):
+                    record.errors.append(code)
+                case DoneEvent(messages=messages):
+                    for message in messages:
+                        if message["role"] == "user" and isinstance(message["content"], list):
+                            record.tool_results += [
+                                b["content"]
+                                for b in message["content"]
+                                if b.get("type") == "tool_result"
+                                and isinstance(b.get("content"), str)
+                            ]
+                    history.extend(messages)
         record.text = record.text.rstrip()
         turns.append(record)
 

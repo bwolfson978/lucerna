@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from app.agent import demo as demo_conversation
 from app.agent import feedback as reply_feedback
+from app.agent.events import DoneEvent, ErrorCode, ErrorEvent, Event, wire
 from app.agent.limits import Turn, estimate_cost, limiter
 from app.agent.loop import ERROR_MESSAGES, count_user_messages, run_turn
 from app.agent.model import ModelUnavailable, get_model_client
@@ -39,13 +40,13 @@ class AgentRequest(BaseModel):
     draft: ScenarioDraft = Field(default_factory=ScenarioDraft)
 
 
-def _sse(event: dict) -> str:
-    return f"data: {json.dumps(event, separators=(',', ':'))}\n\n"
+def _sse(event: Event) -> str:
+    return f"data: {json.dumps(wire(event), separators=(',', ':'))}\n\n"
 
 
-async def _single_error(code: str) -> AsyncIterator[str]:
-    yield _sse({"type": "error", "code": code, "message": ERROR_MESSAGES[code]})
-    yield _sse({"type": "done", "messages": []})
+async def _single_error(code: ErrorCode) -> AsyncIterator[str]:
+    yield _sse(ErrorEvent(code=code, message=ERROR_MESSAGES[code]))
+    yield _sse(DoneEvent(messages=[]))
 
 
 def _stream(events: AsyncIterator[str]) -> StreamingResponse:
@@ -87,9 +88,9 @@ async def agent(body: AgentRequest, request: Request):
                 on_usage=on_usage,
                 trace=trace,
             ):
-                if event["type"] == "done" and event["messages"]:
+                if isinstance(event, DoneEvent) and event.messages:
                     # The reply's id, so the page can attach a rating to it.
-                    event = {**event, "trace_id": trace.trace_id}
+                    event = event.model_copy(update={"trace_id": trace.trace_id})
                 yield _sse(event)
         finally:
             turn.release()
