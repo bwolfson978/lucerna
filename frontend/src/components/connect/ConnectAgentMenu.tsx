@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { IconTile } from "@lucerna/ui";
 import { cn } from "@/lib/utils";
 import { AgentLogos, Chevron, ConnectAgentChooser } from "./ConnectAgent";
@@ -92,25 +93,28 @@ export function ConnectAgentSheetButton({ defaultOpen = false }: { defaultOpen?:
         </span>
         <AgentLogos agents={HEADER_AGENTS} size={20} />
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-[60] bg-ink/30" aria-hidden="true" />
-          <div
-            ref={ref}
-            id="connect-agent-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label={LABEL}
-            className="fixed inset-x-0 bottom-0 z-[61] max-h-[85vh] overflow-y-auto rounded-t-[24px] bg-white px-4 pb-7 pt-2.5"
-          >
-            <span
-              className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border"
-              aria-hidden="true"
-            />
-            <ConnectAgentChooser surface="menu" />
-          </div>
-        </>
-      )}
+      {open &&
+        createPortal(
+          <>
+            <div className="fixed inset-0 z-[60] bg-ink/30" aria-hidden="true" />
+            <div
+              ref={ref}
+              id="connect-agent-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={LABEL}
+              className="fixed inset-x-0 bottom-0 z-[61] max-h-[85vh] overflow-y-auto rounded-t-[24px] bg-white px-4 pb-7 pt-2.5"
+            >
+              <span
+                className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border"
+                aria-hidden="true"
+              />
+              <ConnectAgentChooser surface="menu" />
+            </div>
+          </>,
+          // On <body>, so the menu's own stacking and blur don't cover the sheet.
+          document.body
+        )}
     </>
   );
 }
