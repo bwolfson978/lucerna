@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The website's canonical origin. The bare domain only redirects here.
@@ -23,7 +24,10 @@ def _csv(value: str) -> list[str]:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        str_strip_whitespace=True, env_ignore_empty=True, extra="ignore"
+        str_strip_whitespace=True,
+        env_ignore_empty=True,
+        extra="ignore",
+        hide_input_in_errors=True,  # an error must not print the keys
     )
 
     # --- Website ----------------------------------------------------------------
@@ -57,9 +61,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     lucerna_anthropic_api_key: str = ""  # used when ANTHROPIC_API_KEY is taken
     anthropic_auth_token: str = ""
-    agent_model: str = "claude-sonnet-5-5"
+    # The models are named only in Doppler (one value per environment), never here.
+    # Required once a key is set, unless the assistant is offline.
+    agent_model: str = ""
     agent_effort: str = "medium"
-    agent_task_model: str = "claude-haiku-5-5"  # small model for follow-up questions
+    agent_task_model: str = ""  # small model for follow-up questions
     agent_offline: bool = False  # scripted replies, no model calls
     agent_mcp_url: str = ""  # empty: tools run in process
     agent_cache_dir: Path = Path(__file__).resolve().parents[1] / ".cache"
@@ -85,6 +91,18 @@ class Settings(BaseSettings):
     langfuse_secret_key: str = ""
     langfuse_base_url: str = "https://us.cloud.langfuse.com"
     langfuse_tracing_environment: str = "dev"  # production, ci or dev
+
+    @model_validator(mode="after")
+    def _models_named_when_a_key_is(self) -> Settings:
+        has_key = (
+            self.anthropic_api_key or self.lucerna_anthropic_api_key or self.anthropic_auth_token
+        )
+        if has_key and not self.agent_offline and not (self.agent_model and self.agent_task_model):
+            raise ValueError(
+                "AGENT_MODEL and AGENT_TASK_MODEL must be set when an Anthropic key is"
+                " (they live in Doppler), or set AGENT_OFFLINE=1"
+            )
+        return self
 
     @property
     def site_origin(self) -> str:

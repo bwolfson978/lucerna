@@ -46,7 +46,7 @@ jobs:
           case "$reason" in
             401*) fix="Anthropic rejected the key: it has expired, was deleted or is mistyped. Create a new key in the Claude Console and set it as ANTHROPIC_API_KEY in Doppler (prd) and in Railway." ;;
             402*) fix="Anthropic reports a billing problem. Check the credit balance and payment method in the Claude Console." ;;
-            403*|404*) fix="The key is accepted but may not use the assistant's model. Check the key's workspace and the model named by AGENT_MODEL." ;;
+            403*|404*) fix="The key is accepted but may not use the assistant's model. Check the key's workspace and the models named by AGENT_MODEL and AGENT_TASK_MODEL in Doppler (roth-conversions-optimizer, prd)." ;;
             "No Anthropic credentials configured") fix="ANTHROPIC_API_KEY is not set on the Railway service." ;;
             "") reason="no answer from the backend (HTTP status: $status)"
                 fix="The backend may be down, or /health/assistant is not deployed." ;;
