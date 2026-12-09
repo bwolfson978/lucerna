@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { IconTile } from "@lucerna/ui";
 import { ConfirmDialog, DialogList, TrashIcon } from "@/components/common/ConfirmDialog";
 import type { SavedScenario } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -388,6 +389,9 @@ export function SavedScenariosTable({ scenarios, onDelete }: SavedScenariosTable
 
         {rows.length === 0 && (
           <div className="flex flex-col items-center gap-2.5 border-t border-border px-6 py-10 text-center">
+            <span className="mb-1.5">
+              <IconTile glyph="search" seal="draft" />
+            </span>
             <p className="m-0 font-semibold text-text-primary">No scenarios match your search</p>
             <button
               type="button"

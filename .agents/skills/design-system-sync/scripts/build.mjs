@@ -31,7 +31,7 @@ const NAMESPACE = "LucernaUI";
 const COMPONENTS = [
   "Stat", "MetricCard", "ResultCard", "ConversionSlider", "MostSavingsNote", "ConversionStrip",
   "BracketChart", "BracketFillChart", "ScenarioCompareCard", "PaidVsAvoided", "ScenarioSummary",
-  "Steps", "Button", "Card", "Input", "Label", "Select", "Switch", "Tooltip", "Skeleton", "Collapsible",
+  "Steps", "IconTile", "Button", "Card", "Input", "Label", "Select", "Switch", "Tooltip", "Skeleton", "Collapsible",
 ];
 const KIT = ["button", "card", "input", "label", "select", "switch", "tooltip", "skeleton", "collapsible"];
 

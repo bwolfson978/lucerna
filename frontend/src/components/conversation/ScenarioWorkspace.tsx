@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { RUN_MESSAGE } from "@lucerna/ui";
+import { IconTile, RUN_MESSAGE } from "@lucerna/ui";
 import { AUTH_ENABLED, SignInButton, useAuth, useUser } from "@/lib/auth";
 import { Header } from "@/components/common/Header";
 import { PageFooter } from "@/components/common/PageFooter";
@@ -894,6 +894,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
         )}
         {savedNeedsSignIn && (
           <SignInRequired
+            icon={<IconTile glyph="scenario" seal="lock" />}
             title="Sign in to open this saved scenario"
             description="It will load here once you're signed in."
             signInButton={

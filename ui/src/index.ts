@@ -98,3 +98,4 @@ export type {
 } from "./schema.gen";
 export { RUN_MESSAGE, applyWhatIfMessage } from "./messages";
 export { Steps, type Step } from "./Steps";
+export { IconTile, type IconGlyph, type IconSeal } from "./IconTile";

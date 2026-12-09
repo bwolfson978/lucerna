@@ -411,7 +411,7 @@
         "total_irmaa_with_conversion": 29858.4,
         "peak_irmaa_with_conversion": 1148.4,
         "irmaa_additional_cost": -32984.4,
-        "explanation": "Medicare surcharges (IRMAA) are triggered when income exceeds $218,000 (MFJ) or $109,000 (single). The recommended conversions are projected to incur $29,858 in total IRMAA surcharges, factored into the optimization."
+        "explanation": "Medicare surcharges (IRMAA) are triggered when income exceeds $218,000 (MFJ) or $109,000 (single). The recommended conversions are projected to incur $29,858 in total IRMAA surcharges, factored into the optimization. Income in 2029 to 2033, 2036 to 2049 and 2051 to 2056 stays just under a surcharge threshold."
       },
       "aca_summary": {
         "total_subsidy_lost": 27632.02,

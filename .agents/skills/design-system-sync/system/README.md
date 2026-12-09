@@ -64,7 +64,7 @@ Motion explains how something works. Hovers 180–300ms; reveals 800ms `cubic-be
 
 ## Logos and icons
 
-The mark is a rounded pine-deep square with three rising bars in pine-mid, sage and pine-haze, and a fourth bar for the year still to come: a dashed sage outline in `logo.svg`, a 45% pine-mid fill in `icon.svg`. Use `assets/Logos/logo.svg` for the brand mark and `icon.svg` for app icons and favicons; `icon-512.png` and `apple-touch-icon.png` are raster renderings. The wordmark is set in type (Playfair 700, pine period), not drawn. There is no icon set: the UI uses a few inline SVG strokes (chevrons, arrows, a spinner) in `currentColor`.
+The mark is a rounded pine-deep square with three rising bars in pine-mid, sage and pine-haze, and a fourth bar for the year still to come: a dashed sage outline in `logo.svg`, a 45% pine-mid fill in `icon.svg`. Use `assets/Logos/logo.svg` for the brand mark and `icon.svg` for app icons and favicons; `icon-512.png` and `apple-touch-icon.png` are raster renderings. The wordmark is set in type (Playfair 700, pine period), not drawn. Icons are IconTile: a white tile with a glyph for what something is and a round seal on its corner for the state it is in. Glyphs are drawn from the results' own marks (conversion bars in pine-mid, income bars in stone, the dashed bar of a year still to come); seals reuse marks the product already has (the slider's diamond for most savings, the dashed outline for not yet, a check for done, a lock for sign in). Controls still use a few inline SVG strokes (chevrons, arrows, a spinner) in `currentColor`.
 
 ## Mobile
 
