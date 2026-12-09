@@ -17,7 +17,8 @@ var tiles=[
  {glyph:'optimizer',seal:'best',name:'Optimize'},
  {glyph:'scenario',seal:'done',name:'Keep'},
  {glyph:'scenario',seal:'lock',name:'Sign in'},
- {glyph:'search',seal:'draft',name:'No match'}];
+ {glyph:'search',seal:'draft',name:'No match'},
+ {glyph:'agent',seal:'draft',name:'Agent'}];
 function Row(size){return h('div',{key:size,className:'flex flex-wrap items-start gap-6'},tiles.map(function(t){
  return h('div',{key:t.name,className:'flex w-20 flex-col items-center gap-3'},h(U.IconTile,{glyph:t.glyph,seal:t.seal,size:size}),h('span',{className:'eyebrow'},t.name));}));}
 function App(){return h('div',{className:'card flex flex-col gap-6'},Row(56),Row(32));}
