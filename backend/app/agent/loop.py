@@ -110,13 +110,13 @@ def build_user_turn(
     """The user's message, prefixed with the scenario if it changed outside the conversation."""
     blocks: list[dict] = []
     described = core.describe_draft(draft, start_year or current_year())
-    has_values = bool(described["scenario"].keys() - _DEFAULT_ONLY_KEYS) or described["timeline"]
-    if has_values and last_seen_draft_hash(history) != described["draft_hash"]:
+    has_values = bool(described.scenario.keys() - _DEFAULT_ONLY_KEYS) or described.timeline
+    if has_values and last_seen_draft_hash(history) != described.draft_hash:
         blocks.append(
             {
                 "type": "text",
                 "text": "<scenario_state>\n"
-                + json.dumps(described, separators=(",", ":"))
+                + json.dumps(described.model_dump(mode="json"), separators=(",", ":"))
                 + "\n</scenario_state>",
             }
         )
@@ -350,7 +350,7 @@ async def _follow_up_questions(
     start = time.monotonic()
     offer = await suggestions.write(
         client,
-        scenario=core.describe_draft(ctx.draft, ctx.start_year)["scenario"],
+        scenario=core.describe_draft(ctx.draft, ctx.start_year).scenario,
         history=history,
         turn=turn,
     )

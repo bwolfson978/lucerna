@@ -14,6 +14,15 @@ from app.engine.tax import BRACKETS, STANDARD_DEDUCTION
 from app.engine.types import OptimizationResult, ScenarioInput, YearDetail
 from app.engine.year_tax import year_tax
 from app.tools import core
+from app.tools.outputs import (
+    BracketFill,
+    BracketFillYear,
+    ConversionCurve,
+    CurvePoint,
+    ResultDisplay,
+    ResultView,
+    TaxBracketLine,
+)
 
 VIEW_META_KEY = "lucerna/view"
 # Key on a full result handed to the web app, holding its ``result_display``.
@@ -52,7 +61,7 @@ def _bar(
     }
 
 
-def bracket_fill_view(result: OptimizationResult) -> dict:
+def bracket_fill_view(result: OptimizationResult) -> BracketFill:
     """The tax bracket chart (ui/src/BracketChart.tsx) as the results page draws it at the
     optimal schedule: per year, what is taxed by where it comes from (see ``_bar``), the
     conversion, all the tax it adds (federal and state, as the engine counts it), what
@@ -70,33 +79,33 @@ def bracket_fill_view(result: OptimizationResult) -> dict:
         rmd = rmd_by_year.get(plan_year.year, 0)
         bar = _bar(result.input, i, detail, rmd, conversion)
         years.append(
-            {
-                "year": plan_year.year,
-                "age": result.input.age + i,
-                "income": _round(bar["income"]),
-                "rmd": _round(rmd),
-                "withdrawal": _round(bar["withdrawal"]),
-                "taxable_social_security": _round(bar["taxable_social_security"]),
-                "conversion": _round(conversion),
-                "extra_deduction": _round(bar["extra_deduction"]),
-                "tax": _round(detail.tax_cost),
-                "tax_from": str(result.input.conversion_tax_source),
-            }
+            BracketFillYear(
+                year=plan_year.year,
+                age=result.input.age + i,
+                income=_round(bar["income"]),
+                rmd=_round(rmd),
+                withdrawal=_round(bar["withdrawal"]),
+                taxable_social_security=_round(bar["taxable_social_security"]),
+                conversion=_round(conversion),
+                extra_deduction=_round(bar["extra_deduction"]),
+                tax=_round(detail.tax_cost),
+                tax_from=result.input.conversion_tax_source.value,
+            )
         )
     filing_status = result.input.filing_status
     brackets = [
-        {
-            "rate": b["rate"],
-            "min": _round(b["min"]),
-            "max": None if b["max"] == float("inf") else _round(b["max"]),
-        }
+        TaxBracketLine(
+            rate=b["rate"],
+            min=_round(b["min"]),
+            max=None if b["max"] == float("inf") else _round(b["max"]),
+        )
         for b in BRACKETS[filing_status]
     ]
-    return {
-        "years": years,
-        "brackets": brackets,
-        "standard_deduction": _round(STANDARD_DEDUCTION[filing_status]),
-    }
+    return BracketFill(
+        years=years,
+        brackets=brackets,
+        standard_deduction=_round(STANDARD_DEDUCTION[filing_status]),
+    )
 
 
 # Points the result card's slider gets from the conversion curve (about 200 points).
@@ -120,7 +129,7 @@ def curve_points(result: OptimizationResult) -> list:
     return [points[i] for i in sorted(chosen)]
 
 
-def curve_view(result: OptimizationResult) -> dict | None:
+def curve_view(result: OptimizationResult) -> ConversionCurve | None:
     """What the card's slider needs to move off the optimal schedule: per point, the
     total converted, estimated savings (today's dollars, as the headline), total tax,
     and each year's conversion, required withdrawal and tax (federal and state, adding up
@@ -138,35 +147,31 @@ def curve_view(result: OptimizationResult) -> dict | None:
             )
         ]
         view.append(
-            {
-                "total": _round(p.total_cap),
-                "savings": _round(p.npv - result.npv_at_zero),
-                "tax": _round(p.total_tax),
-                "conversions": [_round(c) for c in p.yearly_conversions],
-                "rmds": [_round(r) for r in p.yearly_rmd_amounts],
-                "withdrawals": [_round(b["withdrawal"]) for b in bars],
-                "taxable_social_security": [_round(b["taxable_social_security"]) for b in bars],
-                "extra_deductions": [_round(b["extra_deduction"]) for b in bars],
-                "taxes": [_round(d.tax_cost) for d in p.yearly_detail],
-            }
+            CurvePoint(
+                total=_round(p.total_cap),
+                savings=_round(p.npv - result.npv_at_zero),
+                tax=_round(p.total_tax),
+                conversions=[_round(c) for c in p.yearly_conversions],
+                rmds=[_round(r) for r in p.yearly_rmd_amounts],
+                withdrawals=[_round(b["withdrawal"]) for b in bars],
+                taxable_social_security=[_round(b["taxable_social_security"]) for b in bars],
+                extra_deductions=[_round(b["extra_deduction"]) for b in bars],
+                taxes=[_round(d.tax_cost) for d in p.yearly_detail],
+            )
         )
-    return {"points": view}
+    return ConversionCurve(points=view)
 
 
-def result_view(result: OptimizationResult) -> dict:
-    view = {"bracket_fill": bracket_fill_view(result)}
-    curve = curve_view(result)
-    if curve:
-        view["curve"] = curve
-    return view
+def result_view(result: OptimizationResult) -> ResultView:
+    return ResultView(bracket_fill=bracket_fill_view(result), curve=curve_view(result))
 
 
-def result_display(result: OptimizationResult, result_id: str) -> dict:
+def result_display(result: OptimizationResult, result_id: str) -> ResultDisplay:
     """What the shared result card shows for a result: the analyze tool's
     structuredContent (``card``) and View ``_meta`` (``view``), built here once. The web
     app gets it with every full result (``browser_result``) and renders its own cards and
     results page from it, so it never rebuilds this data in the browser."""
-    return {"card": core.summarize_result(result, result_id), "view": result_view(result)}
+    return ResultDisplay(card=core.summarize_result(result, result_id), view=result_view(result))
 
 
 def browser_result(result: OptimizationResult, result_id: str) -> dict:
@@ -176,5 +181,5 @@ def browser_result(result: OptimizationResult, result_id: str) -> dict:
     return {
         **result.model_dump(mode="json", exclude={"conversion_curve"}),
         "conversion_curve": [],
-        DISPLAY_KEY: result_display(result, result_id),
+        DISPLAY_KEY: result_display(result, result_id).model_dump(mode="json"),
     }

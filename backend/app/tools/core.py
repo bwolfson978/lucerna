@@ -39,6 +39,22 @@ from app.tools.draft import (
     validation_errors,
 )
 from app.tools.models import ScenarioUpdate
+from app.tools.outputs import (
+    Alternative,
+    AmountCompared,
+    Assumptions,
+    Balances,
+    Comparison,
+    ResultReasoning,
+    ResultSummary,
+    SavingsCompared,
+    ScenarioDescription,
+    ScheduleYear,
+    TaxBreakdown,
+    TaxBreakdownCompared,
+    TimelineYear,
+    YearCompared,
+)
 
 _ENGINE_DIR = Path(__file__).resolve().parent.parent / "engine"
 _CONTENT_FILE = Path(__file__).resolve().parent.parent / "content" / "methodology.json"
@@ -233,28 +249,23 @@ def draft_from_scenario(scenario: ScenarioUpdate, start_year: int) -> ScenarioDr
     return apply_update(ScenarioDraft(), scenario, start_year)
 
 
-def describe_draft(draft: ScenarioDraft, start_year: int) -> dict:
+def describe_draft(draft: ScenarioDraft, start_year: int) -> ScenarioDescription:
     """What a model needs about a scenario: the values to pass to the next tool call, the
     projected timeline, and what is still missing."""
-    timeline = [
-        {
-            "year": row.year,
-            "gross_income": row.gross_income,
-            **({"note": row.notes} if row.notes else {}),
-        }
-        for row in draft.timeline
-    ]
     missing = missing_fields(draft)
     errors = validation_errors(draft)
-    return {
-        "scenario": scenario_from_draft(draft, start_year),
-        "timeline": timeline,
-        "missing_required": missing,
-        **({"why_birth_date": BIRTH_REASON} if any("birth" in m for m in missing) else {}),
-        "problems": errors,
-        "ready_to_run": not missing and not errors,
-        "draft_hash": draft_hash(draft),
-    }
+    return ScenarioDescription(
+        scenario=scenario_from_draft(draft, start_year),
+        timeline=[
+            TimelineYear(year=row.year, gross_income=row.gross_income, note=row.notes or None)
+            for row in draft.timeline
+        ],
+        missing_required=missing,
+        why_birth_date=BIRTH_REASON if any("birth" in m for m in missing) else None,
+        problems=errors,
+        ready_to_run=not missing and not errors,
+        draft_hash=draft_hash(draft),
+    )
 
 
 # --------------------------------------------------------------------------
@@ -333,100 +344,98 @@ def run_draft(draft: ScenarioDraft) -> tuple[ScenarioInput, OptimizationResult]:
     return scenario, run_optimization(scenario)
 
 
-def _in_that_years_dollars(result: OptimizationResult, t: int, amount: float) -> dict:
+def _in_that_years_dollars(result: OptimizationResult, t: int, amount: float) -> int | None:
     """The amount in plan year ``t``'s own dollars, when inflation makes it differ."""
     scale = nominal_scale(result.input.inflation_rate, t)
     if scale == 1.0 or not amount:
-        return {}
-    return {"conversion_in_that_years_dollars": round(amount * scale)}
+        return None
+    return round(amount * scale)
 
 
-def summarize_result(result: OptimizationResult, result_id: str) -> dict:
+def _whole_or_none(amount: float) -> int | None:
+    """A whole-dollar amount, or None for nothing (the text leaves it out)."""
+    return round(amount) if amount else None
+
+
+def summarize_result(result: OptimizationResult, result_id: str) -> ResultSummary:
     """Everything a model needs to explain a result, without the chart payloads.
 
     Amounts are in today's dollars; each later conversion also comes in that
     year's own dollars, the amount that would actually be converted then.
     """
     trace = result.reasoning_trace
-    schedule = [
-        {
-            "year": d.year,
-            "income": round(d.income),
-            "conversion": round(d.conversion),
-            **_in_that_years_dollars(result, t, d.conversion),
-            "tax_on_conversion": round(d.tax_cost),
-            "taxable_income": round(d.taxable_income),
-            "marginal_bracket": d.marginal_bracket,
-            **({"rmd": round(d.rmd)} if d.rmd else {}),
-            **(
-                {"spending_from_traditional": round(d.spending_from_traditional)}
-                if d.spending_from_traditional
-                else {}
-            ),
-            **({"spending_from_roth": round(d.spending_from_roth)} if d.spending_from_roth else {}),
-        }
-        for t, d in enumerate(result.yearly_detail)
-    ]
-    summary = {
-        "result_id": result_id,
-        "estimated_lifetime_tax_savings_todays_dollars": round(
-            result.estimated_lifetime_tax_savings
+    return ResultSummary(
+        result_id=result_id,
+        estimated_lifetime_tax_savings_todays_dollars=round(result.estimated_lifetime_tax_savings),
+        total_conversion=round(result.total_conversion),
+        total_tax_on_conversions=round(result.total_tax_on_conversions),
+        average_tax_rate_on_conversions=round(result.overall_effective_rate, 4),
+        years_with_conversions=sum(1 for c in result.yearly_conversions if c > 0),
+        schedule_by_year=[
+            ScheduleYear(
+                year=d.year,
+                income=round(d.income),
+                conversion=round(d.conversion),
+                conversion_in_that_years_dollars=_in_that_years_dollars(result, t, d.conversion),
+                tax_on_conversion=round(d.tax_cost),
+                taxable_income=round(d.taxable_income),
+                marginal_bracket=d.marginal_bracket,
+                rmd=_whole_or_none(d.rmd),
+                spending_from_traditional=_whole_or_none(d.spending_from_traditional),
+                spending_from_roth=_whole_or_none(d.spending_from_roth),
+            )
+            for t, d in enumerate(result.yearly_detail)
+        ],
+        balances_at_retirement=Balances(
+            traditional=round(result.traditional_at_retirement),
+            roth=round(result.roth_at_retirement),
         ),
-        "total_conversion": round(result.total_conversion),
-        "total_tax_on_conversions": round(result.total_tax_on_conversions),
-        "average_tax_rate_on_conversions": round(result.overall_effective_rate, 4),
-        "years_with_conversions": sum(1 for c in result.yearly_conversions if c > 0),
-        "schedule_by_year": schedule,
-        "balances_at_retirement": {
-            "traditional": round(result.traditional_at_retirement),
-            "roth": round(result.roth_at_retirement),
-        },
-        "alternatives": [
-            {
-                "label": s.label,
-                "total_conversion": round(s.conversion_amount),
-                "estimated_lifetime_tax_savings": round(s.estimated_savings),
-            }
+        alternatives=[
+            Alternative(
+                label=s.label,
+                total_conversion=round(s.conversion_amount),
+                estimated_lifetime_tax_savings=round(s.estimated_savings),
+            )
             for s in result.scenarios
         ],
-        "reasoning": {
-            "binding_constraint": trace.binding_constraint,
-            "cost_of_converting_more": trace.cost_of_converting_more.model_dump(),
-            "cost_and_benefit_of_conversions": trace.cost_and_benefit_of_conversions.model_dump(),
-            "summary_points": trace.summary_points.model_dump(),
-            "sensitivity_notes": trace.sensitivity_notes,
-        },
-        "assumptions": {
-            "amounts_in": "today's dollars",
-            "investment_return": result.input.annual_growth_rate,
-            "inflation": result.input.inflation_rate,
-            "planning_horizon_age": result.input.planning_horizon_age,
-            "retirement_spending": result.input.default_drawdown or "4% rule",
-            "spending_is": "after tax: withdrawals cover it and each year's whole tax bill",
-            "conversion_tax_paid_from": (
-                "savings outside the retirement accounts (income, cash or other savings)"
-                if result.input.conversion_tax_source == ConversionTaxSource.SAVINGS
-                else "the retirement accounts, with a larger withdrawal in conversion years"
-            ),
-            "savings_outside_the_accounts": (
-                "not an input: the plan does not check that the household has them. They "
-                "are taken to earn the investment return less "
-                f"{OUTSIDE_TAX_DRAG:.1%} a year for tax on their returns"
-            ),
-            "later_amounts_valued_today_at": "the investment return after inflation",
-            "state": result.input.state or "federal only",
-            "retirement_state": result.input.retirement_state
-            or result.input.state
-            or "federal only",
-        },
-    }
-    for key in ("rmd_summary", "irmaa_summary", "aca_summary", "early_withdrawal_summary"):
-        value = getattr(trace, key)
-        if value is not None:
-            summary["reasoning"][key] = value.model_dump()
-    if result.total_subsidy_lost:
-        summary["aca_total_subsidy_lost"] = round(result.total_subsidy_lost)
-    return summary
+        reasoning=ResultReasoning(
+            binding_constraint=trace.binding_constraint,
+            cost_of_converting_more=trace.cost_of_converting_more,
+            cost_and_benefit_of_conversions=trace.cost_and_benefit_of_conversions,
+            summary_points=trace.summary_points,
+            sensitivity_notes=trace.sensitivity_notes,
+            rmd_summary=trace.rmd_summary,
+            irmaa_summary=trace.irmaa_summary,
+            aca_summary=trace.aca_summary,
+            early_withdrawal_summary=trace.early_withdrawal_summary,
+        ),
+        assumptions=_assumptions(result.input),
+        aca_total_subsidy_lost=_whole_or_none(result.total_subsidy_lost),
+    )
+
+
+def _assumptions(scenario: ScenarioInput) -> Assumptions:
+    return Assumptions(
+        amounts_in="today's dollars",
+        investment_return=scenario.annual_growth_rate,
+        inflation=scenario.inflation_rate,
+        planning_horizon_age=scenario.planning_horizon_age,
+        retirement_spending=scenario.default_drawdown or "4% rule",
+        spending_is="after tax: withdrawals cover it and each year's whole tax bill",
+        conversion_tax_paid_from=(
+            "savings outside the retirement accounts (income, cash or other savings)"
+            if scenario.conversion_tax_source == ConversionTaxSource.SAVINGS
+            else "the retirement accounts, with a larger withdrawal in conversion years"
+        ),
+        savings_outside_the_accounts=(
+            "not an input: the plan does not check that the household has them. They "
+            "are taken to earn the investment return less "
+            f"{OUTSIDE_TAX_DRAG:.1%} a year for tax on their returns"
+        ),
+        later_amounts_valued_today_at="the investment return after inflation",
+        state=scenario.state or "federal only",
+        retirement_state=scenario.retirement_state or scenario.state or "federal only",
+    )
 
 
 def _half_up(value: float) -> int:
@@ -435,54 +444,51 @@ def _half_up(value: float) -> int:
     return math.floor(value + 0.5)
 
 
-def _tax_breakdown(result: OptimizationResult) -> dict:
+def _tax_breakdown(result: OptimizationResult) -> TaxBreakdown:
     """Savings split into what the conversions cost and what they avoid, today's dollars."""
     paid = _half_up(result.conversion_cost_today)
-    return {
-        "paid_now": paid,
-        "avoided_later": paid + _half_up(result.estimated_lifetime_tax_savings),
-    }
+    return TaxBreakdown(
+        paid_now=paid, avoided_later=paid + _half_up(result.estimated_lifetime_tax_savings)
+    )
 
 
 def compare_results(
     base: OptimizationResult, variant: OptimizationResult, base_id: str, variant_id: str, label: str
-) -> dict:
+) -> Comparison:
     years = sorted({d.year for d in base.yearly_detail} | {d.year for d in variant.yearly_detail})
     by_year_base = {d.year: d.conversion for d in base.yearly_detail}
     by_year_variant = {d.year: d.conversion for d in variant.yearly_detail}
-    return {
-        "label": label,
-        "base_result_id": base_id,
-        "variant_result_id": variant_id,
-        "estimated_lifetime_tax_savings": {
-            "current": _half_up(base.estimated_lifetime_tax_savings),
-            "what_if": _half_up(variant.estimated_lifetime_tax_savings),
-            "difference": _half_up(
+    return Comparison(
+        label=label,
+        base_result_id=base_id,
+        variant_result_id=variant_id,
+        estimated_lifetime_tax_savings=SavingsCompared(
+            current=_half_up(base.estimated_lifetime_tax_savings),
+            what_if=_half_up(variant.estimated_lifetime_tax_savings),
+            difference=_half_up(
                 variant.estimated_lifetime_tax_savings - base.estimated_lifetime_tax_savings
             ),
-        },
-        "tax_breakdown": {
-            "current": _tax_breakdown(base),
-            "what_if": _tax_breakdown(variant),
-        },
-        "total_conversion": {
-            "current": _half_up(base.total_conversion),
-            "what_if": _half_up(variant.total_conversion),
-        },
-        "total_tax_on_conversions": {
-            "current": _half_up(base.total_tax_on_conversions),
-            "what_if": _half_up(variant.total_tax_on_conversions),
-        },
-        "conversions_by_year": [
-            {
-                "year": y,
-                "current": _half_up(by_year_base.get(y, 0)),
-                "what_if": _half_up(by_year_variant.get(y, 0)),
-            }
+        ),
+        tax_breakdown=TaxBreakdownCompared(
+            current=_tax_breakdown(base), what_if=_tax_breakdown(variant)
+        ),
+        total_conversion=AmountCompared(
+            current=_half_up(base.total_conversion), what_if=_half_up(variant.total_conversion)
+        ),
+        total_tax_on_conversions=AmountCompared(
+            current=_half_up(base.total_tax_on_conversions),
+            what_if=_half_up(variant.total_tax_on_conversions),
+        ),
+        conversions_by_year=[
+            YearCompared(
+                year=y,
+                current=_half_up(by_year_base.get(y, 0)),
+                what_if=_half_up(by_year_variant.get(y, 0)),
+            )
             for y in years
         ],
-        "what_if_reasoning": variant.reasoning_trace.summary_points.model_dump(),
-    }
+        what_if_reasoning=variant.reasoning_trace.summary_points,
+    )
 
 
 # --------------------------------------------------------------------------

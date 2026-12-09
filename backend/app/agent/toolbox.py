@@ -350,9 +350,7 @@ def _set_draft(scenario: dict | None, ctx: ToolContext) -> ScenarioDraft | None:
     if draft != ctx.draft:
         ctx.draft = draft
         described = core.describe_draft(draft, ctx.start_year)
-        ctx.emit(
-            "draft", draft=draft.model_dump(mode="json"), missing=described["missing_required"]
-        )
+        ctx.emit("draft", draft=draft.model_dump(mode="json"), missing=described.missing_required)
     return draft
 
 

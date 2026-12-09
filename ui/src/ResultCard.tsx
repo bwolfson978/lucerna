@@ -7,21 +7,21 @@ import { MostSavingsNote } from "./MostSavingsNote";
 import type { ConversionCurveData } from "./curve";
 import { formatCompactCurrency, formatCurrency, formatSavings } from "./format";
 import { Stat } from "./Stat";
+import type { ResultSummary } from "./schema.gen";
 import { useResultSlider } from "./useResultSlider";
 
 /**
- * What the result card shows. This is the `structuredContent` that
- * `analyze_roth_conversions` returns (backend/app/tools/core.py summarize_result);
- * the parity fixture shared/fixtures/view-data.json keeps the two aligned.
+ * What the result card shows: the parts of the `analyze_roth_conversions` result
+ * (backend app/tools/core.py summarize_result) it reads.
  */
-export interface ResultCardData {
-  result_id: string;
-  estimated_lifetime_tax_savings_todays_dollars: number;
-  total_conversion: number;
-  total_tax_on_conversions: number;
-  years_with_conversions: number;
-  schedule_by_year: ConversionYear[];
-}
+export type ResultCardData = Pick<
+  ResultSummary,
+  | "result_id"
+  | "estimated_lifetime_tax_savings_todays_dollars"
+  | "total_conversion"
+  | "total_tax_on_conversions"
+  | "years_with_conversions"
+> & { schedule_by_year: ConversionYear[] };
 
 export function isResultCardData(value: unknown): value is ResultCardData {
   const v = value as ResultCardData | undefined;
@@ -41,7 +41,7 @@ export function isResultCardData(value: unknown): value is ResultCardData {
 export interface ResultDetails {
   bracket_fill?: BracketFillData;
   /** Schedules for other totals, for the slider. Absent from older results. */
-  curve?: ConversionCurveData;
+  curve?: ConversionCurveData | null;
 }
 
 export function isResultDetails(value: unknown): value is ResultDetails {

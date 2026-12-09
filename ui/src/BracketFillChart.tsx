@@ -1,38 +1,23 @@
 "use client";
 
-import { BracketChart, type BracketChartYear, type TaxBracket } from "./BracketChart";
+import { BracketChart, type BracketChartYear } from "./BracketChart";
+import type { BracketFill, BracketFillYear } from "./schema.gen";
+
+/** Fields a year's bar lacks in data from earlier releases. */
+type AddedLater = "withdrawal" | "taxable_social_security" | "extra_deduction";
 
 /**
  * The tax bracket chart's data at the optimal schedule (backend app/tools/views.py
- * bracket_fill_view; the web app gets the same with each full result).
+ * bracket_fill_view; the web app gets the same with each full result). The chart also
+ * draws data from earlier releases, kept in saved scenarios and past conversations: a
+ * year there may lack the withdrawal, the taxable part of Social Security and the 65+
+ * deductions (drawn as none), and say "income" or nothing pays the tax.
  */
-export interface BracketFillData {
-  years: {
-    year: number;
-    age: number;
-    /** Income from outside the accounts (wages, pensions), without Social Security.
-     * Results from before `taxable_social_security` count the whole benefit here. */
-    income: number;
-    /** Required minimum distribution that year. */
-    rmd: number;
-    /** Traditional withdrawal that funds spending, beyond the required one. This and
-     * the two below are absent from older results, which then draw without them. */
-    withdrawal?: number;
-    /** The part of Social Security that is taxed at this year's income. */
-    taxable_social_security?: number;
-    conversion: number;
-    /** Deductions at 65 and over on top of the standard one. */
-    extra_deduction?: number;
-    /** Federal tax the conversion adds that year. */
-    tax: number;
-    /** What pays that tax: savings outside the retirement accounts, or the accounts.
-     * Results from before the scenario said which have "income" for working years and
-     * "accounts" after; older ones have nothing. */
-    tax_from?: "savings" | "income" | "accounts";
-  }[];
-  /** Federal brackets in taxable income, lowest first; `max` is null for the top one. */
-  brackets: TaxBracket[];
-  standard_deduction: number;
+export interface BracketFillData extends Omit<BracketFill, "years"> {
+  years: (Omit<BracketFillYear, AddedLater | "tax_from"> &
+    Partial<Pick<BracketFillYear, AddedLater>> & {
+      tax_from?: BracketFillYear["tax_from"] | "income";
+    })[];
 }
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);

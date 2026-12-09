@@ -58,13 +58,13 @@ def test_describe_reports_missing_and_ready():
         ScenarioUpdate(birth_year=1974, birth_month=6, filing_status="single"), 2026
     )
     described = core.describe_draft(partial, 2026)
-    assert described["missing_required"] == [
+    assert described.missing_required == [
         "current_income",
         "traditional_balance",
         "retirement_age",
     ]
-    assert described["ready_to_run"] is False
-    assert core.describe_draft(ready_draft(), 2026)["ready_to_run"] is True
+    assert described.ready_to_run is False
+    assert core.describe_draft(ready_draft(), 2026).ready_to_run is True
 
 
 RETIRED = ScenarioUpdate(
@@ -90,8 +90,8 @@ def test_retiree_with_no_work_income_is_ready_and_runs():
     """$0 income from work is a valid answer, not a missing one (bug review #5)."""
     draft = core.draft_from_scenario(RETIRED, 2026)
     described = core.describe_draft(draft, 2026)
-    assert described["missing_required"] == []
-    assert described["ready_to_run"] is True
+    assert described.missing_required == []
+    assert described.ready_to_run is True
     assert draft.timeline[0].gross_income == 0
     assert draft.timeline[1].social_security == 72_000
 
@@ -209,8 +209,8 @@ def test_website_input_saved_before_inflation_gets_the_default():
 def test_run_draft_and_summary():
     scenario, result = core.run_draft(ready_draft())
     summary = core.summarize_result(result, core.result_id_for(scenario))
-    assert summary["result_id"].startswith("r_")
-    assert summary["estimated_lifetime_tax_savings_todays_dollars"] > 0
+    assert summary.result_id.startswith("r_")
+    assert summary.estimated_lifetime_tax_savings_todays_dollars > 0
     with pytest.raises(core.ToolError, match="missing"):
         core.run_draft(ScenarioDraft())
 
@@ -237,8 +237,8 @@ def test_summary_says_what_pays_the_conversion_tax(source):
     assert scenario.conversion_tax_source == source
     assert core.scenario_from_draft(draft, 2026)["conversion_tax_source"] == source
     summary = core.summarize_result(result, core.result_id_for(scenario))
-    assert any(row["conversion"] for row in summary["schedule_by_year"])
-    paid_from = summary["assumptions"]["conversion_tax_paid_from"]
+    assert any(row.conversion for row in summary.schedule_by_year)
+    paid_from = summary.assumptions.conversion_tax_paid_from
     assert ("savings outside" if source == "savings" else "retirement accounts") in paid_from
 
 
@@ -256,16 +256,15 @@ def test_tax_source_defaults_to_savings_and_survives_a_round_trip():
 def test_summary_gives_later_conversions_in_that_years_dollars():
     scenario, result = core.run_draft(ready_draft())
     summary = core.summarize_result(result, core.result_id_for(scenario))
-    assert summary["assumptions"]["inflation"] == pytest.approx(0.025)
-    assert summary["assumptions"]["amounts_in"] == "today's dollars"
-    later = [
-        (t, row) for t, row in enumerate(summary["schedule_by_year"]) if t > 0 and row["conversion"]
-    ]
+    assert summary.assumptions.inflation == pytest.approx(0.025)
+    assert summary.assumptions.amounts_in == "today's dollars"
+    later = [(t, row) for t, row in enumerate(summary.schedule_by_year) if t > 0 and row.conversion]
     assert later
     for t, row in later:
         want = round(result.yearly_conversions[t] * 1.025**t)
-        assert row["conversion_in_that_years_dollars"] == want
-    assert "conversion_in_that_years_dollars" not in summary["schedule_by_year"][0]
+        assert row.conversion_in_that_years_dollars == want
+    assert summary.schedule_by_year[0].conversion_in_that_years_dollars is None
+    assert "conversion_in_that_years_dollars" not in summary.schedule_by_year[0].model_dump()
 
 
 def test_compare_results():
@@ -279,13 +278,15 @@ def test_compare_results():
         core.result_id_for(variant_input),
         "Retire at 58",
     )
-    assert comparison["base_result_id"] != comparison["variant_result_id"]
-    assert "difference" in comparison["estimated_lifetime_tax_savings"]
+    assert comparison.base_result_id != comparison.variant_result_id
+    assert comparison.estimated_lifetime_tax_savings.difference == pytest.approx(
+        variant.estimated_lifetime_tax_savings - base.estimated_lifetime_tax_savings, abs=1
+    )
     for side, result in (("current", base), ("what_if", variant)):
-        breakdown = comparison["tax_breakdown"][side]
-        assert breakdown["paid_now"] > 0
+        breakdown = getattr(comparison.tax_breakdown, side)
+        assert breakdown.paid_now > 0
         # The two bars net to the headline savings.
-        assert breakdown["avoided_later"] - breakdown["paid_now"] == round(
+        assert breakdown.avoided_later - breakdown.paid_now == round(
             result.estimated_lifetime_tax_savings
         )
 
@@ -302,3 +303,19 @@ def test_reference_data():
 def test_result_cache_returns_same_object(sample_single_input):
     scenario: ScenarioInput = sample_single_input()
     assert core.run_optimization(scenario) is core.run_optimization(scenario)
+
+
+def test_compare_shows_a_year_only_one_side_plans_as_no_conversion():
+    """A plan that runs further out has years the other doesn't: the shorter plan
+    converts nothing in them, whichever side it is on."""
+    short_input, short = core.run_draft(ready_draft())
+    longer = core.apply_update(ready_draft(), ScenarioUpdate(planning_horizon_age=95), 2026)
+    long_input, long = core.run_draft(longer)
+    ids = core.result_id_for(short_input), core.result_id_for(long_input)
+    planned = {d.year for d in short.yearly_detail}
+
+    forward = core.compare_results(short, long, *ids, "To 95").conversions_by_year
+    backward = core.compare_results(long, short, *reversed(ids), "To 90").conversions_by_year
+    later = [y for y in forward if y.year not in planned]
+    assert later and all(y.current == 0 for y in later)
+    assert all(y.what_if == 0 for y in backward if y.year not in planned)

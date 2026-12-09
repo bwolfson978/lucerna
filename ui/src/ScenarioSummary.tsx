@@ -6,7 +6,7 @@ import { formatCurrency } from "./format";
 import { incomeSourceAges, incomeSourceLabel, type IncomeSource } from "./income";
 import { FILING_STATUS_OPTIONS, STATE_OPTIONS, filingStatusLabel, stateName } from "./options";
 import { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "./fields.gen";
-import type { FilingStatus, ScenarioDraft } from "./schema.gen";
+import type { FilingStatus, ScenarioDescription, ScenarioDraft } from "./schema.gen";
 
 export type { FilingStatus };
 
@@ -16,11 +16,11 @@ export type ScenarioValues = Partial<Omit<ScenarioDraft, "income_sources" | "tim
   income_sources?: IncomeSource[];
 };
 
-export interface ScenarioSummaryData {
+/** What the scenario card shows: the `prepare_scenario` result's projected income by
+ * year (backend app/tools/core.py describe_draft), with the scenario's values. */
+export type ScenarioSummaryData = Pick<ScenarioDescription, "timeline"> & {
   scenario: ScenarioValues;
-  /** Projected income by year; `note` marks a year the user described. */
-  timeline: { year: number; gross_income: number; note?: string | null }[];
-}
+};
 
 export function isScenarioSummaryData(value: unknown): value is ScenarioSummaryData {
   const v = value as ScenarioSummaryData | undefined;
@@ -172,7 +172,10 @@ function buildRows(s: ScenarioValues): Row[] {
       unset: s.traditional_balance == null,
       edit: "traditional_balance",
     }),
-    row("roth", { value: formatCurrency(s.roth_balance ?? 0), edit: "roth_balance" }),
+    row("roth", {
+      value: formatCurrency(s.roth_balance ?? 0),
+      edit: "roth_balance",
+    }),
     row("retirement", {
       value: s.retirement_age != null ? String(s.retirement_age) : notSet,
       unset: s.retirement_age == null,
@@ -182,7 +185,10 @@ function buildRows(s: ScenarioValues): Row[] {
       value: s.retirement_spending ? `${formatCurrency(s.retirement_spending)} a year` : "4% rule",
       edit: "retirement_spending",
     }),
-    row("tax-source", { value: taxSourceLabel(s.conversion_tax_source), formOnly: true }),
+    row("tax-source", {
+      value: taxSourceLabel(s.conversion_tax_source),
+      formOnly: true,
+    }),
     row("state", {
       value:
         s.retirement_state && s.retirement_state !== s.state

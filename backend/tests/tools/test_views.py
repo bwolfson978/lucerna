@@ -7,6 +7,7 @@ from app.engine.types import YearDetail
 from app.tools import core
 from app.tools.draft import ScenarioDraft
 from app.tools.models import ScenarioUpdate
+from app.tools.outputs import BracketFillYear
 from app.tools.views import (
     CURVE_VIEW_POINTS,
     bracket_fill_view,
@@ -19,14 +20,14 @@ from app.tools.views import (
 def test_curve_view_has_the_slider_points(sample_single_input):
     result = optimize(sample_single_input())
     view = curve_view(result)
-    points = view["points"]
+    points = view.points
     assert len(points) <= CURVE_VIEW_POINTS + 2
-    assert [p["total"] for p in points] == sorted(p["total"] for p in points)
-    assert points[0]["total"] == 0 and points[0]["savings"] == 0
+    assert [p.total for p in points] == sorted(p.total for p in points)
+    assert points[0].total == 0 and points[0].savings == 0
     years = len(result.input.timeline)
-    assert all(len(p["conversions"]) == years and len(p["rmds"]) == years for p in points)
-    best = [p for p in points if p["total"] == round(result.total_conversion)]
-    assert best and best[0]["savings"] == round(result.estimated_lifetime_tax_savings)
+    assert all(len(p.conversions) == years and len(p.rmds) == years for p in points)
+    best = [p for p in points if p.total == round(result.total_conversion)]
+    assert best and best[0].savings == round(result.estimated_lifetime_tax_savings)
 
 
 def test_picking_points_again_returns_the_same_points(sample_single_input):
@@ -40,7 +41,7 @@ def test_picking_points_again_returns_the_same_points(sample_single_input):
 def test_no_curve_no_slider(sample_single_input):
     result = optimize(sample_single_input()).model_copy(update={"conversion_curve": []})
     assert curve_view(result) is None
-    assert "curve" not in result_view(result)
+    assert "curve" not in result_view(result).model_dump()
 
 
 # --------------------------------------------------------------------------
@@ -96,23 +97,25 @@ def bar_result(request):
     return result
 
 
-def _bar_top(year: dict) -> int:
+def _bar_top(year: BracketFillYear) -> int:
     """Where a year's bar ends: everything stacked in it, less the 65+ deductions."""
     return (
-        year["income"]
-        + year["rmd"]
-        + year.get("withdrawal", 0)
-        + year.get("taxable_social_security", 0)
-        + year["conversion"]
-        - year.get("extra_deduction", 0)
+        year.income
+        + year.rmd
+        + year.withdrawal
+        + year.taxable_social_security
+        + year.conversion
+        - year.extra_deduction
     )
 
 
-def _assert_bars_match(years: list[dict], details: list[YearDetail], deduction: int, where: str):
+def _assert_bars_match(
+    years: list[BracketFillYear], details: list[YearDetail], deduction: int, where: str
+):
     for year, detail in zip(years, details, strict=True):
         taxable = max(0, _bar_top(year) - deduction)
         assert abs(taxable - detail.taxable_income) <= ROUNDING, (
-            f"{where} {year['year']}: the bar ends at ${taxable:,} of taxable income, "
+            f"{where} {year.year}: the bar ends at ${taxable:,} of taxable income, "
             f"the engine taxes ${detail.taxable_income:,.0f}"
         )
 
@@ -122,33 +125,35 @@ def test_bars_end_at_the_engines_taxable_income(bar_result):
     deduction plus each bracket's top. So the bar has to end at the engine's taxable
     income plus the standard deduction, or the picture and the numbers disagree."""
     fill = bracket_fill_view(bar_result)
-    _assert_bars_match(
-        fill["years"], bar_result.yearly_detail, fill["standard_deduction"], "optimal"
-    )
+    _assert_bars_match(fill.years, bar_result.yearly_detail, fill.standard_deduction, "optimal")
+
+
+def test_each_bar_is_labelled_with_the_age_that_year(bar_result):
+    years = bracket_fill_view(bar_result).years
+    first = bar_result.input.age
+    assert [y.age for y in years] == list(range(first, first + len(years)))
 
 
 def test_bars_match_at_every_slider_point(bar_result):
     fill = bracket_fill_view(bar_result)
     view = curve_view(bar_result)
     points = curve_points(bar_result)
-    assert len(view["points"]) == len(points) > 2
-    for shown, point in zip(view["points"], points, strict=True):
+    assert len(view.points) == len(points) > 2
+    for shown, point in zip(view.points, points, strict=True):
         years = [
-            {
-                **year,
-                "rmd": shown["rmds"][t],
-                "conversion": shown["conversions"][t],
-                "withdrawal": shown.get("withdrawals", [0] * len(fill["years"]))[t],
-                "taxable_social_security": shown.get(
-                    "taxable_social_security",
-                    [year.get("taxable_social_security", 0)] * len(fill["years"]),
-                )[t],
-                "extra_deduction": shown.get("extra_deductions", [0] * len(fill["years"]))[t],
-            }
-            for t, year in enumerate(fill["years"])
+            year.model_copy(
+                update={
+                    "rmd": shown.rmds[t],
+                    "conversion": shown.conversions[t],
+                    "withdrawal": shown.withdrawals[t],
+                    "taxable_social_security": shown.taxable_social_security[t],
+                    "extra_deduction": shown.extra_deductions[t],
+                }
+            )
+            for t, year in enumerate(fill.years)
         ]
         _assert_bars_match(
-            years, point.yearly_detail, fill["standard_deduction"], f"total {shown['total']:,}"
+            years, point.yearly_detail, fill.standard_deduction, f"total {shown.total:,}"
         )
 
 
@@ -165,5 +170,5 @@ def test_chart_years_say_what_pays_the_tax(source):
         conversion_tax_source=source,
     )
     _, result = core.run_draft(core.apply_update(ScenarioDraft(), update, 2026))
-    years = bracket_fill_view(result)["years"]
-    assert {y["tax_from"] for y in years} == {source}
+    years = bracket_fill_view(result).years
+    assert {y.tax_from for y in years} == {source}

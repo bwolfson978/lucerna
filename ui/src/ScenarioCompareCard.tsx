@@ -4,30 +4,22 @@ import { cn } from "./cn";
 import { CHART_COLORS, PALETTE } from "./colors";
 import { formatAxisCurrency, formatCurrency } from "./format";
 import { ChartBody, Legend, useGrow } from "./charts/primitives";
+import type { Comparison, TaxBreakdown } from "./schema.gen";
 
-/** What conversions cost when they happen and what they avoid later, today's dollars. */
-export interface TaxBreakdown {
-  paid_now: number;
-  avoided_later: number;
-}
+export type { TaxBreakdown };
 
 /**
- * A what-if next to the current scenario: the `structuredContent` that
- * `compare_roth_scenarios` returns (backend app/tools/core.py compare_results).
+ * A what-if next to the current scenario: the parts of the `compare_roth_scenarios`
+ * result (backend app/tools/core.py compare_results) the card reads. `tax_breakdown` is
+ * missing from results saved before it existed.
  */
-export interface ScenarioCompareData {
-  label: string;
-  base_result_id: string;
-  variant_result_id: string;
-  estimated_lifetime_tax_savings: {
-    current: number;
-    what_if: number;
-    difference: number;
+export type ScenarioCompareData = Pick<
+  Comparison,
+  "label" | "base_result_id" | "variant_result_id" | "estimated_lifetime_tax_savings"
+> &
+  Partial<Pick<Comparison, "tax_breakdown">> & {
+    conversions_by_year: Comparison["conversions_by_year"];
   };
-  /** Savings = avoided_later - paid_now. Missing from results saved before it existed. */
-  tax_breakdown?: { current: TaxBreakdown; what_if: TaxBreakdown };
-  conversions_by_year: { year: number; current: number; what_if: number }[];
-}
 
 export function isScenarioCompareData(value: unknown): value is ScenarioCompareData {
   const v = value as ScenarioCompareData | undefined;
