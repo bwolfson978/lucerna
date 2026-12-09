@@ -36,14 +36,14 @@ def test_year_detail_shows_where_spending_comes_from():
     pay the tax a conversion adds, so the withdrawal is the same with or without one."""
     result = optimize(_gap_years())
     first = result.yearly_detail[0]
-    assert first["income"] == 0
-    assert first["spending"] == 60_000
-    withdrawal = first["spending_from_traditional"]
+    assert first.income == 0
+    assert first.spending == 60_000
+    withdrawal = first.spending_from_traditional
     tax = calculate_federal_tax(withdrawal, FilingStatus.MFJ)
     assert withdrawal - tax == pytest.approx(60_000, abs=0.01)
-    assert first["total_tax"] - first["tax_paid_from_savings"] == pytest.approx(tax, abs=0.01)
-    assert first["tax_paid_from_savings"] == pytest.approx(first["tax_cost"], abs=0.01)
-    assert first["spending_from_roth"] == 0
+    assert first.total_tax - first.tax_paid_from_savings == pytest.approx(tax, abs=0.01)
+    assert first.tax_paid_from_savings == pytest.approx(first.tax_cost, abs=0.01)
+    assert first.spending_from_roth == 0
 
 
 @pytest.mark.parametrize("source", list(ConversionTaxSource))
@@ -52,19 +52,19 @@ def test_conversion_is_taxed_on_top_of_the_withdrawal(source):
     savings, or the withdrawal grows to pay it: either way spending stays at $60,000."""
     result = optimize(_gap_years(balance=1_500_000, conversion_tax_source=source))
     first = result.yearly_detail[0]
-    conversion = first["conversion"]
+    conversion = first.conversion
     assert conversion > 0
     fs = FilingStatus.MFJ
-    withdrawal = first["spending_from_traditional"]
+    withdrawal = first.spending_from_traditional
     expected = calculate_federal_tax(withdrawal + conversion, fs) - calculate_federal_tax(
         withdrawal, fs
     )
-    assert first["federal_tax_cost"] == pytest.approx(expected, abs=1)
-    from_savings = first["tax_paid_from_savings"]
+    assert first.federal_tax_cost == pytest.approx(expected, abs=1)
+    from_savings = first.tax_paid_from_savings
     assert from_savings == (
         pytest.approx(expected, abs=1) if source == ConversionTaxSource.SAVINGS else 0
     )
-    assert withdrawal - (first["total_tax"] - from_savings) == pytest.approx(60_000, abs=0.01)
+    assert withdrawal - (first.total_tax - from_savings) == pytest.approx(60_000, abs=0.01)
 
 
 def test_the_accounts_fund_no_spending_before_withdrawals_begin():
@@ -73,18 +73,18 @@ def test_the_accounts_fund_no_spending_before_withdrawals_begin():
     result = optimize(_gap_years().model_copy(update={"drawdown_start_age": 63}))
     for t, detail in enumerate(result.yearly_detail[:6]):
         if t < 3:
-            assert detail["spending"] is None
-            assert detail["spending_from_traditional"] == 0
-            assert detail["spending_from_roth"] == 0
+            assert detail.spending is None
+            assert detail.spending_from_traditional == 0
+            assert detail.spending_from_roth == 0
         else:
-            assert detail["spending"] == 60_000
-            assert detail["spending_from_traditional"] > 0
+            assert detail.spending == 60_000
+            assert detail.spending_from_traditional > 0
 
 
 def test_aca_income_includes_the_withdrawal():
     result = optimize(_gap_years(healthcare=HealthcareInput(household_size=2)))
     first = result.aca_subsidy_impact[0]
-    withdrawal = result.yearly_detail[0]["spending_from_traditional"]
+    withdrawal = result.yearly_detail[0].spending_from_traditional
     assert withdrawal > 60_000
     assert first.magi_without_conversion == pytest.approx(withdrawal, abs=0.01)
     assert first.subsidy_without_conversion > 0

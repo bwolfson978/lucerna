@@ -1,6 +1,6 @@
 "use client";
 
-import type { YearlyDetail } from "@/lib/types";
+import type { YearDetail } from "@/lib/types";
 import { formatTableCurrency } from "@/lib/utils/formatting";
 import { dataFontStyle } from "@/lib/utils/constants";
 
@@ -8,7 +8,7 @@ import { useMemo, useRef, useState, type RefObject } from "react";
 import { useScrollFade } from "@/hooks/useScrollFade";
 
 interface TransposedDetailTableProps {
-  details: YearlyDetail[];
+  details: YearDetail[];
   years: { year: number; age: number }[];
   incomes: number[];
   overrides: Map<number, { income?: number }>;

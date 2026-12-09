@@ -123,4 +123,4 @@ class TestEndToEnd:
         result = optimize(s)
         for projection in (result.irmaa_projection, result.irmaa_projection_no_conversion):
             assert projection is None or projection.total_irmaa_cost == 0
-        assert max(int(d["marginal_bracket"].rstrip("%")) for d in result.yearly_detail) <= 22
+        assert max(int(d.marginal_bracket.rstrip("%")) for d in result.yearly_detail) <= 22

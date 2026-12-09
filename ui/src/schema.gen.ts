@@ -15,23 +15,35 @@ export type FilingStatus = "single" | "married_filing_jointly";
  */
 export interface LucernaModels {
   AcaSubsidyDetail: AcaSubsidyDetail;
+  AcaSummary: AcaSummary;
   BracketFillResult: BracketFillResult;
+  BracketTaxed: BracketTaxed;
   ConversionCurvePoint: ConversionCurvePoint;
   ConversionPreferences: ConversionPreferences;
   ConversionTaxSource: ConversionTaxSource;
+  CostAndBenefit: CostAndBenefit;
+  CostOfConvertingMore: CostOfConvertingMore;
+  EarlyWithdrawalSummary: EarlyWithdrawalSummary;
   FilingStatus: FilingStatus;
   HealthcareInput: HealthcareInput;
   IncomeSource: IncomeSource;
   IrmaaProjection: IrmaaProjection;
+  IrmaaSummary: IrmaaSummary;
   IrmaaYearDetail: IrmaaYearDetail;
   OptimizationResult: OptimizationResult;
   PlanYear: PlanYear;
   ReasoningTrace: ReasoningTrace;
   RmdProjection: RmdProjection;
+  RmdSummary: RmdSummary;
   RmdYearDetail: RmdYearDetail;
   ScenarioComparison: ScenarioComparison;
   ScenarioDraft: ScenarioDraft;
   ScenarioInput: ScenarioInput;
+  SummaryPoints: SummaryPoints;
+  TimelineChartRow: TimelineChartRow;
+  YearAmount: YearAmount;
+  YearDetail: YearDetail;
+  YearPenalty: YearPenalty;
 }
 /**
  * Per-year ACA subsidy impact for a given conversion schedule.
@@ -49,6 +61,16 @@ export interface AcaSubsidyDetail {
   income_pct_fpl: number;
   hits_cliff: boolean;
 }
+export interface AcaSummary {
+  total_subsidy_lost: number;
+  tax_on_conversions_in_marketplace_years: number;
+  total_combined_cost: number;
+  effective_combined_rate: number;
+  years_with_subsidy_loss: number;
+  years_hitting_cliff: number;
+  explanation: string;
+  worst_year_note?: string | null;
+}
 /**
  * How a single tax bracket is filled by income and conversion.
  */
@@ -62,6 +84,11 @@ export interface BracketFillResult {
   remaining_capacity: number;
   tax_in_bracket: number;
 }
+export interface BracketTaxed {
+  bracket: string;
+  amount_taxed: number;
+  tax: number;
+}
 /**
  * Pre-computed optimizer result at a specific total conversion cap.
  * Powers the interactive slider on the frontend.
@@ -70,12 +97,38 @@ export interface ConversionCurvePoint {
   total_cap: number;
   yearly_conversions: number[];
   yearly_bracket_fill: BracketFillResult[][];
-  yearly_detail: {
-    [k: string]: unknown;
-  }[];
+  yearly_detail: YearDetail[];
   total_tax: number;
   npv: number;
   yearly_rmd_amounts: number[];
+}
+/**
+ * One year of a conversion schedule, as the engine works it out.
+ */
+export interface YearDetail {
+  year: number;
+  income: number;
+  rmd: number;
+  conversion: number;
+  spending: number | null;
+  spending_from_traditional: number;
+  spending_from_roth: number;
+  spending_shortfall: number;
+  early_withdrawal_penalty: number;
+  total_tax: number;
+  tax_cost: number;
+  federal_tax_cost: number;
+  state_tax_cost: number;
+  tax_paid_from_savings: number;
+  effective_rate: number;
+  taxable_income: number;
+  marginal_bracket: string;
+  state_marginal_rate: number;
+  irmaa_cost: number;
+  irmaa_tier: number;
+  subsidy_lost?: number | null;
+  combined_cost?: number | null;
+  combined_rate?: number | null;
 }
 /**
  * Optional user constraints on the conversion schedule.
@@ -97,6 +150,53 @@ export interface ConversionPreferences {
    * Maximum total conversion across all years
    */
   max_conversion_total?: number | null;
+}
+/**
+ * What the conversions cost now and avoid later; avoided minus paid is the savings.
+ */
+export interface CostAndBenefit {
+  average_tax_rate: number;
+  tax_paid: number;
+  future_tax_avoided: number;
+  dollars: string;
+}
+/**
+ * What $1,000 more would cost in the first conversion year, bracket by bracket.
+ * Every rate in it is a real federal bracket, never a blend.
+ */
+export interface CostOfConvertingMore {
+  year: number;
+  extra_conversion: number;
+  additional_tax: number;
+  federal_tax_by_bracket: BracketTaxed[];
+  state_tax?: number | null;
+  schedule_stops_in_bracket?: string | null;
+  room_left_in_that_bracket?: number | null;
+  next_bracket?: string | null;
+  taxable_income_added?: number | null;
+  explanation: string;
+}
+/**
+ * When 59½ is reached and what spending before then pays in penalties.
+ */
+export interface EarlyWithdrawalSummary {
+  age_59_half_year: number;
+  age_59_half_month: number | null;
+  penalty_rate: number;
+  total_penalty_with_conversion: number;
+  total_penalty_no_conversion: number;
+  penalty_by_year: YearPenalty[];
+  penalty_free_roth_by_year: YearAmount[];
+  not_modeled: string[];
+  explanation: string;
+}
+export interface YearPenalty {
+  year: number;
+  penalty: number;
+}
+export interface YearAmount {
+  year: number;
+  amount: number;
 }
 /**
  * ACA marketplace healthcare inputs for subsidy-aware optimization.
@@ -165,6 +265,17 @@ export interface IrmaaYearDetail {
   irmaa_tier: number;
 }
 /**
+ * Medicare surcharges with and without the conversions.
+ */
+export interface IrmaaSummary {
+  total_irmaa_no_conversion?: number | null;
+  peak_irmaa_no_conversion?: number | null;
+  total_irmaa_with_conversion?: number | null;
+  peak_irmaa_with_conversion?: number | null;
+  irmaa_additional_cost?: number | null;
+  explanation: string;
+}
+/**
  * Complete output from the multi-year optimizer.
  */
 export interface OptimizationResult {
@@ -176,17 +287,13 @@ export interface OptimizationResult {
   npv_at_optimal: number;
   npv_at_zero: number;
   conversion_cost_today: number;
-  yearly_detail: {
-    [k: string]: unknown;
-  }[];
+  yearly_detail: YearDetail[];
   yearly_bracket_fill: BracketFillResult[][];
   scenarios: ScenarioComparison[];
   reasoning_trace: ReasoningTrace;
   traditional_at_retirement: number;
   roth_at_retirement: number;
-  timeline_chart: {
-    [k: string]: unknown;
-  }[];
+  timeline_chart: TimelineChartRow[];
   conversion_curve: ConversionCurvePoint[];
   unconstrained_npv: number | null;
   unconstrained_conversions: number[] | null;
@@ -220,29 +327,48 @@ export interface ScenarioComparison {
 export interface ReasoningTrace {
   binding_constraint: string;
   marginal_benefit_at_optimal: number;
-  cost_of_converting_more: {
-    [k: string]: unknown;
-  };
-  cost_and_benefit_of_conversions: {
-    [k: string]: unknown;
-  };
+  cost_of_converting_more: CostOfConvertingMore;
+  cost_and_benefit_of_conversions: CostAndBenefit;
   sensitivity_notes: string[];
-  summary_points: {
-    [k: string]: unknown;
-  };
+  summary_points: SummaryPoints;
   aca_impact: AcaSubsidyDetail[] | null;
-  aca_summary: {
-    [k: string]: unknown;
-  } | null;
-  rmd_summary: {
-    [k: string]: unknown;
-  } | null;
-  irmaa_summary: {
-    [k: string]: unknown;
-  } | null;
-  early_withdrawal_summary: {
-    [k: string]: unknown;
-  } | null;
+  aca_summary: AcaSummary | null;
+  rmd_summary: RmdSummary | null;
+  irmaa_summary: IrmaaSummary | null;
+  early_withdrawal_summary: EarlyWithdrawalSummary | null;
+}
+export interface SummaryPoints {
+  what_to_convert: string;
+  why_this_amount: string;
+  how_much_you_save: string;
+  key_tradeoff: string;
+}
+/**
+ * RMDs with and without the conversions. Each side's figures are there only when
+ * that side has RMDs.
+ */
+export interface RmdSummary {
+  rmd_start_age?: number | null;
+  rmd_start_year?: number | null;
+  total_rmd_taxes_no_conversion?: number | null;
+  peak_rmd_no_conversion?: number | null;
+  peak_rmd_year_no_conversion?: number | null;
+  total_rmd_taxes_with_conversion?: number | null;
+  peak_rmd_with_conversion?: number | null;
+  rmd_tax_savings?: number | null;
+  peak_rmd_reduction?: number | null;
+  explanation?: string | null;
+}
+/**
+ * A year of the income timeline chart: income, RMD and conversion stacked, with the
+ * year's bracket tops.
+ */
+export interface TimelineChartRow {
+  year: number;
+  income: number;
+  rmd: number;
+  conversion: number;
+  bracket_boundaries: number[];
 }
 /**
  * Summary of projected RMD impact across retirement.

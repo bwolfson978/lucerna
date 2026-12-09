@@ -88,10 +88,13 @@ export type {
   PlanYear,
   ReasoningTrace,
   RmdProjection,
+  RmdSummary,
   RmdYearDetail,
   ScenarioComparison,
   ScenarioDraft,
   ScenarioInput,
+  TimelineChartRow,
+  YearDetail,
 } from "./schema.gen";
 export { RUN_MESSAGE, applyWhatIfMessage } from "./messages";
 export { Steps, type Step } from "./Steps";

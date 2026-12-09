@@ -350,25 +350,20 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
     trace = result.reasoning_trace
     schedule = [
         {
-            "year": d["year"],
-            "income": round(d["income"]),
-            "conversion": round(d["conversion"]),
-            **_in_that_years_dollars(result, t, d["conversion"]),
-            "tax_on_conversion": round(d["tax_cost"]),
-            # Results saved before this field existed don't have it
-            **({"taxable_income": round(d["taxable_income"])} if "taxable_income" in d else {}),
-            "marginal_bracket": d.get("marginal_bracket"),
-            **({"rmd": round(d["rmd"])} if d.get("rmd") else {}),
+            "year": d.year,
+            "income": round(d.income),
+            "conversion": round(d.conversion),
+            **_in_that_years_dollars(result, t, d.conversion),
+            "tax_on_conversion": round(d.tax_cost),
+            "taxable_income": round(d.taxable_income),
+            "marginal_bracket": d.marginal_bracket,
+            **({"rmd": round(d.rmd)} if d.rmd else {}),
             **(
-                {"spending_from_traditional": round(d["spending_from_traditional"])}
-                if d.get("spending_from_traditional")
+                {"spending_from_traditional": round(d.spending_from_traditional)}
+                if d.spending_from_traditional
                 else {}
             ),
-            **(
-                {"spending_from_roth": round(d["spending_from_roth"])}
-                if d.get("spending_from_roth")
-                else {}
-            ),
+            **({"spending_from_roth": round(d.spending_from_roth)} if d.spending_from_roth else {}),
         }
         for t, d in enumerate(result.yearly_detail)
     ]
@@ -396,9 +391,9 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
         ],
         "reasoning": {
             "binding_constraint": trace.binding_constraint,
-            "cost_of_converting_more": trace.cost_of_converting_more,
-            "cost_and_benefit_of_conversions": trace.cost_and_benefit_of_conversions,
-            "summary_points": trace.summary_points,
+            "cost_of_converting_more": trace.cost_of_converting_more.model_dump(),
+            "cost_and_benefit_of_conversions": trace.cost_and_benefit_of_conversions.model_dump(),
+            "summary_points": trace.summary_points.model_dump(),
             "sensitivity_notes": trace.sensitivity_notes,
         },
         "assumptions": {
@@ -427,8 +422,8 @@ def summarize_result(result: OptimizationResult, result_id: str) -> dict:
     }
     for key in ("rmd_summary", "irmaa_summary", "aca_summary", "early_withdrawal_summary"):
         value = getattr(trace, key)
-        if value:
-            summary["reasoning"][key] = value
+        if value is not None:
+            summary["reasoning"][key] = value.model_dump()
     if result.total_subsidy_lost:
         summary["aca_total_subsidy_lost"] = round(result.total_subsidy_lost)
     return summary
@@ -452,11 +447,9 @@ def _tax_breakdown(result: OptimizationResult) -> dict:
 def compare_results(
     base: OptimizationResult, variant: OptimizationResult, base_id: str, variant_id: str, label: str
 ) -> dict:
-    years = sorted(
-        {d["year"] for d in base.yearly_detail} | {d["year"] for d in variant.yearly_detail}
-    )
-    by_year_base = {d["year"]: d["conversion"] for d in base.yearly_detail}
-    by_year_variant = {d["year"]: d["conversion"] for d in variant.yearly_detail}
+    years = sorted({d.year for d in base.yearly_detail} | {d.year for d in variant.yearly_detail})
+    by_year_base = {d.year: d.conversion for d in base.yearly_detail}
+    by_year_variant = {d.year: d.conversion for d in variant.yearly_detail}
     return {
         "label": label,
         "base_result_id": base_id,
@@ -488,7 +481,7 @@ def compare_results(
             }
             for y in years
         ],
-        "what_if_reasoning": variant.reasoning_trace.summary_points,
+        "what_if_reasoning": variant.reasoning_trace.summary_points.model_dump(),
     }
 
 

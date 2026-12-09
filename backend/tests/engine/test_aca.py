@@ -273,7 +273,7 @@ class TestOptimizerWithACA:
         result = optimize(scenario)
         assert result.reasoning_trace.aca_impact is not None
         assert result.reasoning_trace.aca_summary is not None
-        assert "explanation" in result.reasoning_trace.aca_summary
+        assert result.reasoning_trace.aca_summary.explanation
 
     def test_sensitivity_notes_mention_aca(self):
         """Sensitivity notes should mention ACA when healthcare is provided."""
@@ -368,7 +368,7 @@ class TestOptimizerWithACA:
         result = optimize(scenario)
         for detail in result.yearly_detail:
             # Years with ACA coverage should have subsidy fields
-            if detail["conversion"] > 0:
-                assert "subsidy_lost" in detail
-                assert "combined_cost" in detail
-                assert "combined_rate" in detail
+            if detail.conversion > 0:
+                assert detail.subsidy_lost is not None
+                assert detail.combined_cost is not None
+                assert detail.combined_rate is not None
