@@ -54,26 +54,3 @@ def resolve_states(scenario: ScenarioInput) -> ScenarioInput:
         for t, entry in enumerate(scenario.timeline)
     ]
     return scenario.model_copy(update={"timeline": timeline})
-
-
-def conversion_bases(scenario: ScenarioInput, conversions: list[float]) -> list[float]:
-    """Each timeline year's income before its conversion: income, RMD and the
-    traditional withdrawal that funds spending and tax. The conversion is the top
-    slice of what the year is taxed on."""
-    from app.engine.cashflow import walk  # lazy: cashflow builds on this module
-
-    return [flow.base_income for flow in walk(scenario, conversions).timeline()]
-
-
-def fundable_conversions(scenario: ScenarioInput, conversions: list[float]) -> list[float]:
-    """The schedule as the account can fund it: each year's conversion, capped at what
-    is left after earlier conversions, required withdrawals and spending.
-
-    The year step caps a year's conversion this way when it works out tax and
-    balances, so a schedule asking for more is taxed and valued as this one. A
-    schedule that is shown to someone has to be this one too, or it lists conversions
-    that never happen.
-    """
-    from app.engine.cashflow import walk  # lazy: cashflow builds on this module
-
-    return [flow.conversion for flow in walk(scenario, conversions).timeline()]

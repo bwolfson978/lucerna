@@ -2,11 +2,9 @@
 
 import pytest
 
-from app.engine.cashflow import plan_for
-from app.engine.optimizer import _build_rmd_projection, calculate_npv
+from app.engine.cashflow import calculate_npv, fundable_conversions, plan_for, walk
+from app.engine.optimizer import _build_rmd_projection
 from app.engine.retirement import (
-    conversion_bases,
-    fundable_conversions,
     post_timeline_start,
     post_timeline_tax,
 )
@@ -54,7 +52,7 @@ class TestTerminalRate:
         traditional withdrawal that funds spending and tax."""
         timeline = [PlanYear(year=2026 + i, gross_income=40_000) for i in range(3)]
         s = _scenario(timeline=timeline, drawdown_start_age=60, planning_horizon_age=62)
-        income = conversion_bases(s, [0.0] * 3)[-1]
+        income = walk(s, [0.0] * 3).timeline()[-1].base_income
         yt = year_tax(s, 2)
         expected = (yt.total(income + 1_000) - yt.total(income)) / 1_000
         assert plan_for(s).terminal_rate == pytest.approx(expected)

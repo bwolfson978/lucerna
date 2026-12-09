@@ -1,5 +1,6 @@
 """Tests for IRMAA (Medicare surcharge) calculations."""
 
+from app.engine.cashflow import calculate_npv
 from app.engine.irmaa import (
     IRMAA_LOOKBACK_YEARS,
     IRMAA_TIERS,
@@ -193,7 +194,7 @@ class TestIrmaaIntegration:
 
     def test_irmaa_reduces_npv_vs_no_irmaa(self):
         """A conversion that triggers IRMAA should have lower NPV than without IRMAA."""
-        from app.engine.optimizer import calculate_npv
+
         from app.engine.types import PlanYear, ScenarioInput
 
         # MFJ age 63 with large conversion → triggers IRMAA at 65

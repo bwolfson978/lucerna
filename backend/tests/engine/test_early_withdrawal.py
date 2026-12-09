@@ -3,13 +3,9 @@ the penalty-free spending order."""
 
 import pytest
 
-from app.engine.early_withdrawal import (
-    age_59_half,
-    early_fraction,
-    has_early_spending,
-    penalty_free_draws,
-)
-from app.engine.optimizer import calculate_npv, optimize
+from app.engine.cashflow import calculate_npv, has_early_spending, walk
+from app.engine.early_withdrawal import age_59_half, early_fraction
+from app.engine.optimizer import optimize
 from app.engine.retirement import resolve_states
 from app.tools.draft import ScenarioDraft, build_scenario_input, sync_timeline
 
@@ -64,22 +60,27 @@ def test_spending_before_59_half_pays_10_percent_on_traditional_draws():
     assert all(rows[year].early_withdrawal_penalty == 0 for year in range(2041, 2056))
 
 
+def _free_draws(s, conversions):
+    """Spending drawn from penalty-free Roth money in each timeline year."""
+    return [flow.roth_free for flow in walk(s, conversions).timeline()]
+
+
 def test_spending_comes_from_the_existing_roth_balance_first():
     s = scenario()
-    draws = penalty_free_draws(s, [0.0] * len(s.timeline))
+    draws = _free_draws(s, [0.0] * len(s.timeline))
     assert draws[2031 - 2026] == pytest.approx(50_000)
     assert sum(draws) == pytest.approx(50_000)
     # Only before 59½: after it, spending is traditional first again
     later = scenario(retirement_age=62)
     assert not has_early_spending(later)
-    assert sum(penalty_free_draws(later, [0.0] * len(later.timeline))) == 0
+    assert sum(_free_draws(later, [0.0] * len(later.timeline))) == 0
 
 
 def test_a_conversion_is_penalty_free_five_years_later():
     s = scenario(roth_balance=0)
     conversions = [0.0] * len(s.timeline)
     conversions[2031 - 2026] = 30_000
-    draws = penalty_free_draws(s, conversions)
+    draws = _free_draws(s, conversions)
     assert draws[2035 - 2026] == 0
     assert draws[2036 - 2026] == pytest.approx(30_000)
 

@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from app.engine.optimizer import _build_year_detail, calculate_npv
+from app.engine.cashflow import calculate_npv
+from app.engine.optimizer import _build_year_detail
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 from app.engine.year_tax import YearTax, taxable_social_security, year_tax

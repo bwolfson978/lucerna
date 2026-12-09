@@ -568,3 +568,29 @@ def plan_for(scenario: ScenarioInput) -> Plan:
 def walk(scenario: ScenarioInput, conversions: list[float]) -> Walk:
     """Carry a conversion schedule through every year of the scenario's plan."""
     return plan_for(scenario).walk(conversions)
+
+
+def calculate_npv(scenario: ScenarioInput, yearly_conversions: list[float]) -> float:
+    """Today's value of a conversion schedule: what the accounts provide after tax
+    over the plan plus what is left at the end (see the module docstring)."""
+    return walk(scenario, yearly_conversions).value
+
+
+def has_early_spending(scenario: ScenarioInput) -> bool:
+    """Whether any timeline year funds spending from the accounts before 59½."""
+    return any(
+        rule.in_timeline and rule.budget is not None and rule.penalty_rate > 0
+        for rule in plan_for(scenario).years
+    )
+
+
+def fundable_conversions(scenario: ScenarioInput, conversions: list[float]) -> list[float]:
+    """The schedule as the account can fund it: each year's conversion, capped at what
+    is left after earlier conversions, required withdrawals and spending.
+
+    The year step caps a year's conversion this way when it works out tax and
+    balances, so a schedule asking for more is taxed and valued as this one. A
+    schedule that is shown to someone has to be this one too, or it lists conversions
+    that never happen.
+    """
+    return [flow.conversion for flow in walk(scenario, conversions).timeline()]

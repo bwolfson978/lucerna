@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.engine.cashflow import calculate_npv
 from app.engine.heuristic import greedy_bracket_fill
 from app.engine.optimizer import (
     _alike_groups,
@@ -11,7 +12,6 @@ from app.engine.optimizer import (
     _Simplifier,
     _simplify_schedule,
     _strays,
-    calculate_npv,
     optimize,
 )
 from app.engine.rmd import get_distribution_period
