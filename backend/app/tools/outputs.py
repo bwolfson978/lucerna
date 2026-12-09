@@ -1,7 +1,7 @@
 """What the tools hand back: the text a model reads, the cards' data and the charts' data.
 
 Each model here is written whole by the server, and its field order is the order of
-the keys in the JSON a model reads (``tests/mcp/test_model_visible.py`` pins that text).
+the keys in the JSON a model reads, so reordering fields changes what every model reads.
 A field that the text leaves out when it has nothing to say is ``only_when_set``.
 Amounts are whole dollars, so they are ``int``: a ``float`` field would write 1000 as
 1000.0.

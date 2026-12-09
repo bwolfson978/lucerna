@@ -1,6 +1,0 @@
-{
-  "is_error": true,
-  "text": {
-    "error": "Unknown state 'ZZ'. Use a two-letter code. Use 'custom' with custom_state_rate_pct, or 'none' for federal only."
-  }
-}

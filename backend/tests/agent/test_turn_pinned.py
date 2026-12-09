@@ -29,7 +29,7 @@ SCENARIO = {
 
 def outline(value):
     """The keys of a large payload, in order, or how many items a list has. What is inside
-    is pinned elsewhere: tool result text in tests/mcp/test_model_visible.py and in the
+    is fixed elsewhere: tool result text by its models (app/tools/outputs.py) and in the
     history below, chart and card data by the fixtures."""
     if isinstance(value, dict):
         return {"keys": list(value)}
