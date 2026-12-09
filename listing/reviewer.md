@@ -1,11 +1,11 @@
 # Reviewer instructions
 
-Paste into Claude's "Test and launch" step and ChatGPT's "Review details". The password is not in this file: copy it from the `REVIEWER_PASSWORD` variable on the Railway `lucerna` service when filling in the form.
+Paste into Claude's "Test and launch" step and ChatGPT's "Review details". The password is not in this file: copy it from `REVIEWER_PASSWORD` in Doppler (`roth-conversions-optimizer` / `prd`) when filling in the form.
 
 ## Account
 
 - Email: reviewer@rothconversionsoptimizer.com
-- Password: (from Railway, `REVIEWER_PASSWORD`)
+- Password: (from Doppler, `REVIEWER_PASSWORD`)
 - Sign-in is email and password only. There is no email code, SMS code, MFA or magic link.
 - The account already holds three saved scenarios.
 

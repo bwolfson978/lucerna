@@ -7,11 +7,18 @@ Doppler is the single source of truth for every secret and setting the deployed 
 | Doppler project / config | Syncs to | Notes |
 | --- | --- | --- |
 | `roth-conversions-optimizer` / `prd` | Railway, project `lucerna`, environment `production`, service `lucerna` | Every backend setting. Railway redeploys the service after each change. |
-| `lucerna-frontend` / `prd` | Vercel project `lucerna`, Production | Dynamic type: `NEXT_PUBLIC_*` values are unmasked in Doppler so Vercel stores them as readable config; the rest go in as secrets. Takes effect on the next deploy. |
+| `lucerna-frontend` / `prd` | Vercel project `lucerna`, Production | Dynamic type: `NEXT_PUBLIC_*` values are unmasked in Doppler so Vercel stores them as readable config; the rest go in as secrets. `CLERK_SECRET_KEY` and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` are references to the backend's values. Takes effect on the next deploy. |
 | `lucerna-frontend` / `stg` | Vercel project `lucerna`, Preview (all branches) | Same as above, with Clerk's development keys. |
 | `lucerna-ci` / `prd` | GitHub Actions repository secrets of `bwolfson978/lucerna` | Langfuse keys, as references to `roth-conversions-optimizer.prd` (`${roth-conversions-optimizer.prd.LANGFUSE_PUBLIC_KEY}`), so CI and production share one copy. |
 
 Each sync also writes `DOPPLER_PROJECT`, `DOPPLER_CONFIG` and `DOPPLER_ENVIRONMENT`. They are harmless.
+
+One value, one place: when two services need the same value, it lives in one config and the other holds a reference (`${roth-conversions-optimizer.prd.NAME}`). Vercel's Development environment and Doppler's `dev`, `dev_personal` and `stg` configs of the backend project are not synced and stay empty.
+
+### Gotchas
+
+- **A reference takes the referenced secret's visibility.** A `NEXT_PUBLIC_` reference to a masked secret is masked, and Vercel then refuses it and Doppler disables the sync ("Vercel does not allow one of your secrets to be a Secret variable"). Unmask the source secret (only for values that are public anyway), then re-enable the sync from its menu.
+- **Vercel's Sensitive variables can't be read back.** `vercel env pull` writes `[SENSITIVE]` in their place, so never copy values out of Vercel; take them from the provider.
 
 ### Outside Doppler
 

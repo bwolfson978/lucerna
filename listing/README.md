@@ -6,7 +6,7 @@ Everything the Claude connector directory and the ChatGPT plugin directory show 
 | --- | --- |
 | `listing.json` | Names, one-liners, categories, URLs, example prompts, screenshot prompts, release notes and the ChatGPT test cases (with what each returned on the live server) |
 | `description.md` | The long description, shared by both directories |
-| `reviewer.md` | Reviewer account and the text for Claude's "Test and launch" and ChatGPT's "Review details" (no password: that lives in Railway as `REVIEWER_PASSWORD`) |
+| `reviewer.md` | Reviewer account and the text for Claude's "Test and launch" and ChatGPT's "Review details" (no password: that lives in Doppler, `roth-conversions-optimizer` / `prd`, as `REVIEWER_PASSWORD`) |
 | `video-script.md` | Walkthrough script for the ChatGPT review video |
 | `assets/` | The icon: `logo.svg` (square, 64px viewBox) and `logo-512.png`, the same mark the MCP server and website use |
 | `screenshots/claude/` | Claude carousel PNGs (at least 1,000px wide, card only); each one's prompt is in `listing.json` |
