@@ -144,7 +144,7 @@ def _find_binding_constraint(
         rate = f"{top.bracket_rate:.0%}"
         base = bases[t] if bases else scenario.timeline[t].gross_income
         magi = year_tax(scenario, t).agi(base + conversions[t])
-        if _just_under_irmaa_threshold(scenario, t, magi):
+        if just_under_irmaa_threshold(scenario, t, magi):
             reasons.append("Just under the Medicare surcharge (IRMAA) threshold")
         elif spilled or top.remaining_capacity < BRACKET_FULL_THRESHOLD:
             reasons.append(f"Top of {rate} bracket")
@@ -176,7 +176,7 @@ def _traditional_left_after_conversions(scenario: ScenarioInput, conversions: li
     return year.trad_start - year.rmd - year.conversion
 
 
-def _just_under_irmaa_threshold(scenario: ScenarioInput, t: int, magi: float) -> bool:
+def just_under_irmaa_threshold(scenario: ScenarioInput, t: int, magi: float) -> bool:
     """Whether year t's income lands just below an IRMAA tier boundary it is exposed to."""
     if not scenario.people_at_least(MEDICARE_START_AGE, t + IRMAA_LOOKBACK_YEARS):
         return False

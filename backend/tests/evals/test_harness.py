@@ -12,6 +12,7 @@ from evals.run_agent_evals import (
     money_amounts,
     named_bracket_rates,
     run_case,
+    stated_amounts,
 )
 
 
@@ -19,6 +20,29 @@ def test_money_parsing_and_grounding():
     assert money_amounts("about $338,000 and $1.4 million, $20k") == [338000, 1_400_000, 20000]
     assert grounded(338000, [338077])
     assert not grounded(500000, [338077])
+    assert grounded(11, [10])  # within a dollar
+    assert not grounded(1, [0])  # a zero grounds nothing
+
+
+def _ungrounded(text: str, tool_result: str) -> list[str]:
+    turn = TurnRecord(user="Run it.", text=text, tool_results=[tool_result])
+    return [f for f in check({"expect": {}}, [turn], ScenarioDraft()) if "not found" in f]
+
+
+def test_a_hedged_amount_may_round_or_summarize_an_engine_figure():
+    """Replies that failed live runs: each summarizes engine figures 1.7% to 2.7% away."""
+    assert not _ungrounded("They settle around $40,000 a year.", '{"conversion": 40700}')
+    assert not _ungrounded("It converts a little over $1.3 million.", '{"total": 1331200}')
+    assert not _ungrounded("Taxable income is about $1,600 a year.", '{"taxable": 1645}')
+    assert not _ungrounded("Roughly ~$40,000 a year.", '{"conversion": 40700}')
+    assert stated_amounts("about $40,000, or $41,000") == [(40000, True), (41000, False)]
+    assert grounded(40000, [40700], hedged=True)
+    assert not grounded(40000, [40700])
+
+
+def test_an_amount_far_from_every_figure_fails_hedged_or_not():
+    assert _ungrounded("They settle around $50,000 a year.", '{"conversion": 40700}')
+    assert _ungrounded("They settle at $40,000 a year.", '{"conversion": 40700}')
 
 
 def test_checks_flag_framing_dashes_and_ungrounded_numbers():
