@@ -7,8 +7,14 @@
     "AcaSubsidyDetail": {
       "$ref": "#/$defs/AcaSubsidyDetail"
     },
+    "AcaSummary": {
+      "$ref": "#/$defs/AcaSummary"
+    },
     "BracketFillResult": {
       "$ref": "#/$defs/BracketFillResult"
+    },
+    "BracketTaxed": {
+      "$ref": "#/$defs/BracketTaxed"
     },
     "ConversionCurvePoint": {
       "$ref": "#/$defs/ConversionCurvePoint"
@@ -18,6 +24,15 @@
     },
     "ConversionTaxSource": {
       "$ref": "#/$defs/ConversionTaxSource"
+    },
+    "CostAndBenefit": {
+      "$ref": "#/$defs/CostAndBenefit"
+    },
+    "CostOfConvertingMore": {
+      "$ref": "#/$defs/CostOfConvertingMore"
+    },
+    "EarlyWithdrawalSummary": {
+      "$ref": "#/$defs/EarlyWithdrawalSummary"
     },
     "FilingStatus": {
       "$ref": "#/$defs/FilingStatus"
@@ -30,6 +45,9 @@
     },
     "IrmaaProjection": {
       "$ref": "#/$defs/IrmaaProjection"
+    },
+    "IrmaaSummary": {
+      "$ref": "#/$defs/IrmaaSummary"
     },
     "IrmaaYearDetail": {
       "$ref": "#/$defs/IrmaaYearDetail"
@@ -46,6 +64,9 @@
     "RmdProjection": {
       "$ref": "#/$defs/RmdProjection"
     },
+    "RmdSummary": {
+      "$ref": "#/$defs/RmdSummary"
+    },
     "RmdYearDetail": {
       "$ref": "#/$defs/RmdYearDetail"
     },
@@ -57,27 +78,54 @@
     },
     "ScenarioInput": {
       "$ref": "#/$defs/ScenarioInput"
+    },
+    "SummaryPoints": {
+      "$ref": "#/$defs/SummaryPoints"
+    },
+    "TimelineChartRow": {
+      "$ref": "#/$defs/TimelineChartRow"
+    },
+    "YearAmount": {
+      "$ref": "#/$defs/YearAmount"
+    },
+    "YearDetail": {
+      "$ref": "#/$defs/YearDetail"
+    },
+    "YearPenalty": {
+      "$ref": "#/$defs/YearPenalty"
     }
   },
   "required": [
     "AcaSubsidyDetail",
+    "AcaSummary",
     "BracketFillResult",
+    "BracketTaxed",
     "ConversionCurvePoint",
     "ConversionPreferences",
     "ConversionTaxSource",
+    "CostAndBenefit",
+    "CostOfConvertingMore",
+    "EarlyWithdrawalSummary",
     "FilingStatus",
     "HealthcareInput",
     "IncomeSource",
     "IrmaaProjection",
+    "IrmaaSummary",
     "IrmaaYearDetail",
     "OptimizationResult",
     "PlanYear",
     "ReasoningTrace",
     "RmdProjection",
+    "RmdSummary",
     "RmdYearDetail",
     "ScenarioComparison",
     "ScenarioDraft",
-    "ScenarioInput"
+    "ScenarioInput",
+    "SummaryPoints",
+    "TimelineChartRow",
+    "YearAmount",
+    "YearDetail",
+    "YearPenalty"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -134,6 +182,53 @@
       "title": "AcaSubsidyDetail",
       "type": "object"
     },
+    "AcaSummary": {
+      "properties": {
+        "total_subsidy_lost": {
+          "type": "number"
+        },
+        "tax_on_conversions_in_marketplace_years": {
+          "type": "number"
+        },
+        "total_combined_cost": {
+          "type": "number"
+        },
+        "effective_combined_rate": {
+          "type": "number"
+        },
+        "years_with_subsidy_loss": {
+          "type": "integer"
+        },
+        "years_hitting_cliff": {
+          "type": "integer"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "worst_year_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "total_subsidy_lost",
+        "tax_on_conversions_in_marketplace_years",
+        "total_combined_cost",
+        "effective_combined_rate",
+        "years_with_subsidy_loss",
+        "years_hitting_cliff",
+        "explanation"
+      ],
+      "title": "AcaSummary",
+      "type": "object"
+    },
     "BracketFillResult": {
       "description": "How a single tax bracket is filled by income and conversion.",
       "properties": {
@@ -175,6 +270,26 @@
       "title": "BracketFillResult",
       "type": "object"
     },
+    "BracketTaxed": {
+      "properties": {
+        "bracket": {
+          "type": "string"
+        },
+        "amount_taxed": {
+          "type": "integer"
+        },
+        "tax": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bracket",
+        "amount_taxed",
+        "tax"
+      ],
+      "title": "BracketTaxed",
+      "type": "object"
+    },
     "ConversionCurvePoint": {
       "description": "Pre-computed optimizer result at a specific total conversion cap.\nPowers the interactive slider on the frontend.",
       "properties": {
@@ -198,8 +313,7 @@
         },
         "yearly_detail": {
           "items": {
-            "additionalProperties": true,
-            "type": "object"
+            "$ref": "#/$defs/YearDetail"
           },
           "type": "array"
         },
@@ -296,6 +410,179 @@
       ],
       "title": "ConversionTaxSource",
       "type": "string"
+    },
+    "CostAndBenefit": {
+      "description": "What the conversions cost now and avoid later; avoided minus paid is the savings.",
+      "properties": {
+        "average_tax_rate": {
+          "type": "number"
+        },
+        "tax_paid": {
+          "type": "number"
+        },
+        "future_tax_avoided": {
+          "type": "number"
+        },
+        "dollars": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "average_tax_rate",
+        "tax_paid",
+        "future_tax_avoided",
+        "dollars"
+      ],
+      "title": "CostAndBenefit",
+      "type": "object"
+    },
+    "CostOfConvertingMore": {
+      "description": "What $1,000 more would cost in the first conversion year, bracket by bracket.\nEvery rate in it is a real federal bracket, never a blend.",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "extra_conversion": {
+          "type": "integer"
+        },
+        "additional_tax": {
+          "type": "integer"
+        },
+        "federal_tax_by_bracket": {
+          "items": {
+            "$ref": "#/$defs/BracketTaxed"
+          },
+          "type": "array"
+        },
+        "state_tax": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schedule_stops_in_bracket": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "room_left_in_that_bracket": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "next_bracket": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "taxable_income_added": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "year",
+        "extra_conversion",
+        "additional_tax",
+        "federal_tax_by_bracket",
+        "explanation"
+      ],
+      "title": "CostOfConvertingMore",
+      "type": "object"
+    },
+    "EarlyWithdrawalSummary": {
+      "description": "When 59½ is reached and what spending before then pays in penalties.",
+      "properties": {
+        "age_59_half_year": {
+          "type": "integer"
+        },
+        "age_59_half_month": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "penalty_rate": {
+          "type": "number"
+        },
+        "total_penalty_with_conversion": {
+          "type": "number"
+        },
+        "total_penalty_no_conversion": {
+          "type": "number"
+        },
+        "penalty_by_year": {
+          "items": {
+            "$ref": "#/$defs/YearPenalty"
+          },
+          "type": "array"
+        },
+        "penalty_free_roth_by_year": {
+          "items": {
+            "$ref": "#/$defs/YearAmount"
+          },
+          "type": "array"
+        },
+        "not_modeled": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "age_59_half_year",
+        "age_59_half_month",
+        "penalty_rate",
+        "total_penalty_with_conversion",
+        "total_penalty_no_conversion",
+        "penalty_by_year",
+        "penalty_free_roth_by_year",
+        "not_modeled",
+        "explanation"
+      ],
+      "title": "EarlyWithdrawalSummary",
+      "type": "object"
     },
     "FilingStatus": {
       "enum": [
@@ -448,6 +735,74 @@
       "title": "IrmaaProjection",
       "type": "object"
     },
+    "IrmaaSummary": {
+      "description": "Medicare surcharges with and without the conversions.",
+      "properties": {
+        "total_irmaa_no_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "peak_irmaa_no_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total_irmaa_with_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "peak_irmaa_with_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "irmaa_additional_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "explanation"
+      ],
+      "title": "IrmaaSummary",
+      "type": "object"
+    },
     "IrmaaYearDetail": {
       "description": "Per-year IRMAA surcharge detail for a given conversion schedule.",
       "properties": {
@@ -514,8 +869,7 @@
         },
         "yearly_detail": {
           "items": {
-            "additionalProperties": true,
-            "type": "object"
+            "$ref": "#/$defs/YearDetail"
           },
           "type": "array"
         },
@@ -545,8 +899,7 @@
         },
         "timeline_chart": {
           "items": {
-            "additionalProperties": true,
-            "type": "object"
+            "$ref": "#/$defs/TimelineChartRow"
           },
           "type": "array"
         },
@@ -779,12 +1132,10 @@
           "type": "number"
         },
         "cost_of_converting_more": {
-          "additionalProperties": true,
-          "type": "object"
+          "$ref": "#/$defs/CostOfConvertingMore"
         },
         "cost_and_benefit_of_conversions": {
-          "additionalProperties": true,
-          "type": "object"
+          "$ref": "#/$defs/CostAndBenefit"
         },
         "sensitivity_notes": {
           "items": {
@@ -793,8 +1144,7 @@
           "type": "array"
         },
         "summary_points": {
-          "additionalProperties": true,
-          "type": "object"
+          "$ref": "#/$defs/SummaryPoints"
         },
         "aca_impact": {
           "anyOf": [
@@ -813,8 +1163,7 @@
         "aca_summary": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/$defs/AcaSummary"
             },
             {
               "type": "null"
@@ -825,8 +1174,7 @@
         "rmd_summary": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/$defs/RmdSummary"
             },
             {
               "type": "null"
@@ -837,8 +1185,7 @@
         "irmaa_summary": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/$defs/IrmaaSummary"
             },
             {
               "type": "null"
@@ -849,8 +1196,7 @@
         "early_withdrawal_summary": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/$defs/EarlyWithdrawalSummary"
             },
             {
               "type": "null"
@@ -909,6 +1255,123 @@
         "peak_rmd_year"
       ],
       "title": "RmdProjection",
+      "type": "object"
+    },
+    "RmdSummary": {
+      "description": "RMDs with and without the conversions. Each side's figures are there only when\nthat side has RMDs.",
+      "properties": {
+        "rmd_start_age": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rmd_start_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total_rmd_taxes_no_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "peak_rmd_no_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "peak_rmd_year_no_conversion": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total_rmd_taxes_with_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "peak_rmd_with_conversion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rmd_tax_savings": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "peak_rmd_reduction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "explanation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "RmdSummary",
       "type": "object"
     },
     "RmdYearDetail": {
@@ -1541,6 +2004,223 @@
         "traditional_ira_balance"
       ],
       "title": "ScenarioInput",
+      "type": "object"
+    },
+    "SummaryPoints": {
+      "properties": {
+        "what_to_convert": {
+          "type": "string"
+        },
+        "why_this_amount": {
+          "type": "string"
+        },
+        "how_much_you_save": {
+          "type": "string"
+        },
+        "key_tradeoff": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "what_to_convert",
+        "why_this_amount",
+        "how_much_you_save",
+        "key_tradeoff"
+      ],
+      "title": "SummaryPoints",
+      "type": "object"
+    },
+    "TimelineChartRow": {
+      "description": "A year of the income timeline chart: income, RMD and conversion stacked, with the\nyear's bracket tops.",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "income": {
+          "type": "number"
+        },
+        "rmd": {
+          "type": "number"
+        },
+        "conversion": {
+          "type": "number"
+        },
+        "bracket_boundaries": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "year",
+        "income",
+        "rmd",
+        "conversion",
+        "bracket_boundaries"
+      ],
+      "title": "TimelineChartRow",
+      "type": "object"
+    },
+    "YearAmount": {
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "amount": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "year",
+        "amount"
+      ],
+      "title": "YearAmount",
+      "type": "object"
+    },
+    "YearDetail": {
+      "description": "One year of a conversion schedule, as the engine works it out.",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "income": {
+          "type": "number"
+        },
+        "rmd": {
+          "type": "number"
+        },
+        "conversion": {
+          "type": "number"
+        },
+        "spending": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spending_from_traditional": {
+          "type": "number"
+        },
+        "spending_from_roth": {
+          "type": "number"
+        },
+        "spending_shortfall": {
+          "type": "number"
+        },
+        "early_withdrawal_penalty": {
+          "type": "number"
+        },
+        "total_tax": {
+          "type": "number"
+        },
+        "tax_cost": {
+          "type": "number"
+        },
+        "federal_tax_cost": {
+          "type": "number"
+        },
+        "state_tax_cost": {
+          "type": "number"
+        },
+        "tax_paid_from_savings": {
+          "type": "number"
+        },
+        "effective_rate": {
+          "type": "number"
+        },
+        "taxable_income": {
+          "type": "number"
+        },
+        "marginal_bracket": {
+          "type": "string"
+        },
+        "state_marginal_rate": {
+          "type": "number"
+        },
+        "irmaa_cost": {
+          "type": "number"
+        },
+        "irmaa_tier": {
+          "type": "integer"
+        },
+        "subsidy_lost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "combined_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "combined_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "year",
+        "income",
+        "rmd",
+        "conversion",
+        "spending",
+        "spending_from_traditional",
+        "spending_from_roth",
+        "spending_shortfall",
+        "early_withdrawal_penalty",
+        "total_tax",
+        "tax_cost",
+        "federal_tax_cost",
+        "state_tax_cost",
+        "tax_paid_from_savings",
+        "effective_rate",
+        "taxable_income",
+        "marginal_bracket",
+        "state_marginal_rate",
+        "irmaa_cost",
+        "irmaa_tier"
+      ],
+      "title": "YearDetail",
+      "type": "object"
+    },
+    "YearPenalty": {
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "penalty": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "year",
+        "penalty"
+      ],
+      "title": "YearPenalty",
       "type": "object"
     }
   }

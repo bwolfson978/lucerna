@@ -206,7 +206,7 @@ class TestOptimizerUsesTaxableBenefits:
         full = _scenario(state="OR")
         partial = _scenario(social_security=28_000, state="OR")
         schedule = [60_000.0]
-        cost = lambda s: _build_year_detail(s, schedule)[0][0]["tax_cost"]  # noqa: E731
+        cost = lambda s: _build_year_detail(s, schedule)[0][0].tax_cost  # noqa: E731
         assert cost(partial) < cost(full)
         gain = lambda s: calculate_npv(s, schedule) - calculate_npv(s, [0.0])  # noqa: E731
         assert gain(partial) > gain(full)

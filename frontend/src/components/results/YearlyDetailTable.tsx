@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { YearlyDetail } from "@/lib/types";
+import type { YearDetail } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils/formatting";
 import { Card } from "@/components/ui/card";
 
 interface YearlyDetailTableProps {
-  details: YearlyDetail[];
+  details: YearDetail[];
 }
 
 export function YearlyDetailTable({ details }: YearlyDetailTableProps) {

@@ -33,13 +33,19 @@ function niceYMax(dataMax: number): number {
   return nice * mag;
 }
 
+/** What the plan saves in tax on required withdrawals; the server leaves it out when
+ * there is nothing to compare. */
+function taxSavedOnWithdrawals(result: OptimizationResult): number {
+  return result.reasoning_trace?.rmd_summary?.rmd_tax_savings ?? 0;
+}
+
 export function RmdImpactChart({ result }: RmdImpactChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(containerRef);
 
   const withProj = result.rmd_projection;
   const withoutProj = result.rmd_projection_no_conversion;
-  const summary = result.reasoning_trace?.rmd_summary;
+  const rmdTaxSavings = taxSavedOnWithdrawals(result);
 
   const points = useMemo((): RmdPoint[] => {
     if (!withoutProj || withoutProj.yearly_detail.length === 0) return [];
@@ -112,10 +118,10 @@ export function RmdImpactChart({ result }: RmdImpactChartProps) {
           deltaType={peakReduction > 0 ? "positive" : "neutral"}
           valueClassName={peakReduction > 0 ? "text-optimal" : undefined}
         />
-        {summary && summary.rmd_tax_savings > 0 && (
+        {rmdTaxSavings > 0 && (
           <MetricCard
             label="Tax savings on withdrawals"
-            value={formatCurrency(summary.rmd_tax_savings)}
+            value={formatCurrency(rmdTaxSavings)}
             delta="from reduced mandatory distributions"
             deltaType="positive"
             valueClassName="text-optimal"

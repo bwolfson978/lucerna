@@ -121,10 +121,10 @@ export const sampleOptimizationResult: OptimizationResult = {
       "Growth rate sensitivity: ±1% changes savings by ~$3K",
     ],
     summary_points: {
-      whatToConvert: "Convert $45K in 2026 and $50K in 2027",
-      whyThisAmount: "Fills the 12% and part of the 22% bracket in both low-income years",
-      howMuchYouSave: "Approximately $28,500 in lifetime tax savings vs. not converting",
-      keyTradeoff:
+      what_to_convert: "Convert $45K in 2026 and $50K in 2027",
+      why_this_amount: "Fills the 12% and part of the 22% bracket in both low-income years",
+      how_much_you_save: "Approximately $28,500 in lifetime tax savings vs. not converting",
+      key_tradeoff:
         "Converting more would push into the 24% bracket, where the marginal cost exceeds the benefit",
     },
   },

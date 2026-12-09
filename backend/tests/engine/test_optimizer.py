@@ -227,7 +227,7 @@ class TestConversionPreferences:
         scenario = self._alex_scenario(max_annual_tax_cost=5000)
         result = optimize(scenario)
         for detail in result.yearly_detail:
-            assert detail["tax_cost"] <= 5000 + 50  # tolerance for $100 rounding
+            assert detail.tax_cost <= 5000 + 50  # tolerance for $100 rounding
 
     def test_max_annual_tax_cost_reduces_conversions(self):
         """A tight tax cap should produce smaller conversions than unconstrained."""
@@ -483,9 +483,9 @@ class TestStateTaxIntegration:
         working = result.yearly_detail[:4]
         retired = result.yearly_detail[4:]
 
-        assert all(d["state_tax_cost"] == 0 for d in retired)
+        assert all(d.state_tax_cost == 0 for d in retired)
         # Waiting for Nevada beats converting on top of California wages
-        assert sum(d["conversion"] for d in retired) > sum(d["conversion"] for d in working)
+        assert sum(d.conversion for d in retired) > sum(d.conversion for d in working)
         # A year with its own state keeps it
         pinned = scenario.model_copy(
             update={
@@ -497,8 +497,8 @@ class TestStateTaxIntegration:
             }
         )
         pinned_result = optimize(pinned)
-        assert pinned_result.yearly_detail[4]["conversion"] == 0 or (
-            pinned_result.yearly_detail[4]["state_tax_cost"] > 0
+        assert pinned_result.yearly_detail[4].conversion == 0 or (
+            pinned_result.yearly_detail[4].state_tax_cost > 0
         )
         assert result.input.timeline[4].state is None
 
@@ -507,11 +507,11 @@ class TestStateTaxIntegration:
         with_ca = self._base_scenario(state="CA")
         detail, *_ = _build_year_detail(with_ca, [40_000.0, 0.0, 0.0])
 
-        assert detail[0]["state_tax_cost"] > 0
-        assert detail[0]["tax_cost"] == pytest.approx(
-            detail[0]["federal_tax_cost"] + detail[0]["state_tax_cost"], abs=0.01
+        assert detail[0].state_tax_cost > 0
+        assert detail[0].tax_cost == pytest.approx(
+            detail[0].federal_tax_cost + detail[0].state_tax_cost, abs=0.01
         )
-        assert detail[1]["state_tax_cost"] == 0
+        assert detail[1].state_tax_cost == 0
 
     def test_custom_state_rate_applies(self):
         """Custom flat state rate should increase tax cost proportionally."""

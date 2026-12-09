@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { TimelineChartPoint } from "@/lib/types";
+import type { TimelineChartRow } from "@/lib/types";
 import { CHART_COLORS } from "@/lib/utils/constants";
 import { formatAxisCurrency, formatCurrency } from "@/lib/utils/formatting";
 import { DATA_FONT_FAMILY } from "@/lib/utils/constants";
@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 interface TimelineChartProps {
-  data: TimelineChartPoint[];
+  data: TimelineChartRow[];
   onYearClick?: (yearIndex: number) => void;
 }
 

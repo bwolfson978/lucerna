@@ -41,14 +41,19 @@ from app.engine.types import (
     AcaSubsidyDetail,
     BracketFillResult,
     ConversionCurvePoint,
+    EarlyWithdrawalSummary,
     IrmaaProjection,
+    IrmaaSummary,
     IrmaaYearDetail,
     NPVCurvePoint,
     OptimizationResult,
     RmdProjection,
+    RmdSummary,
     RmdYearDetail,
     ScenarioComparison,
     ScenarioInput,
+    TimelineChartRow,
+    YearDetail,
 )
 from app.engine.year_tax import year_tax
 
@@ -308,7 +313,7 @@ def _run_scipy_light(
 def _build_year_detail(
     scenario: ScenarioInput,
     conversions: list[float],
-) -> tuple[list[dict], list[list[BracketFillResult]], float, list[AcaSubsidyDetail] | None]:
+) -> tuple[list[YearDetail], list[list[BracketFillResult]], float, list[AcaSubsidyDetail] | None]:
     """Build per-year detail and bracket fill data for a given conversion schedule.
 
     The conversion is the top slice of what the year is taxed on: its tax, lost ACA
@@ -417,7 +422,7 @@ def _build_year_detail(
                 )
             )
 
-        yearly_detail.append(detail)
+        yearly_detail.append(YearDetail(**detail))
         yearly_bracket_fill.append(analyze_bracket_fill(base, added, scenario.filing_status))
 
     return yearly_detail, yearly_bracket_fill, total_tax, aca_details
@@ -550,7 +555,7 @@ def _build_rmd_projection(
 def _build_rmd_summary(
     with_conversion: RmdProjection | None,
     without_conversion: RmdProjection | None,
-) -> dict | None:
+) -> RmdSummary | None:
     """Build a human-readable summary of RMD impact for the AI explanation layer."""
     if with_conversion is None and without_conversion is None:
         return None
@@ -596,7 +601,7 @@ def _build_rmd_summary(
             f"peaking at ${without_conversion.peak_rmd_amount:,.0f}/year."
         )
 
-    return summary
+    return RmdSummary(**summary)
 
 
 _MONTHS = (  # noqa: SIM905
@@ -605,45 +610,47 @@ _MONTHS = (  # noqa: SIM905
 
 
 def _build_early_withdrawal_summary(
-    scenario: ScenarioInput, yearly_detail: list[dict], conversions: list[float]
-) -> dict | None:
+    scenario: ScenarioInput, yearly_detail: list[YearDetail], conversions: list[float]
+) -> EarlyWithdrawalSummary | None:
     """When 59½ is reached and what spending before then pays in penalties, with and
     without the conversions, for the AI explanation layer."""
     if not has_early_spending(scenario):
         return None
     year, month = age_59_half(scenario)
     no_conversion, _, _, _ = _build_year_detail(scenario, [0.0] * len(conversions))
-    with_conv = sum(d["early_withdrawal_penalty"] for d in yearly_detail)
-    without_conv = sum(d["early_withdrawal_penalty"] for d in no_conversion)
+    with_conv = sum(d.early_withdrawal_penalty for d in yearly_detail)
+    without_conv = sum(d.early_withdrawal_penalty for d in no_conversion)
     free = penalty_free_draws(scenario, conversions)
     reached = f"{_MONTHS[month - 1]} {year}" if scenario.birth_month else str(year)
-    return {
-        "age_59_half_year": year,
-        "age_59_half_month": month if scenario.birth_month else None,
-        "penalty_rate": EARLY_WITHDRAWAL_PENALTY,
-        "total_penalty_with_conversion": round(with_conv, 2),
-        "total_penalty_no_conversion": round(without_conv, 2),
-        "penalty_by_year": [
-            {"year": d["year"], "penalty": d["early_withdrawal_penalty"]}
-            for d in yearly_detail
-            if d["early_withdrawal_penalty"] > 0
-        ],
-        "penalty_free_roth_by_year": [
-            {"year": scenario.timeline[t].year, "amount": round(amount, 2)}
-            for t, amount in enumerate(free)
-            if amount > 0
-        ],
-        "not_modeled": ["rule of 55", "72(t) substantially equal payments"],
-        "explanation": (
-            f"Withdrawals from retirement accounts before age 59½ (reached {reached}) "
-            f"pay a {EARLY_WITHDRAWAL_PENALTY:.0%} additional tax. Conversions are not "
-            "penalized. Before 59½ the analysis pays for spending with penalty-free Roth "
-            "money first: the existing Roth balance, then conversions at least five years "
-            "old. Early withdrawal penalties total "
-            f"${with_conv:,.0f} with the conversion schedule and ${without_conv:,.0f} "
-            "without conversions, in today's dollars, added up as paid."
-        ),
-    }
+    return EarlyWithdrawalSummary(
+        **{
+            "age_59_half_year": year,
+            "age_59_half_month": month if scenario.birth_month else None,
+            "penalty_rate": EARLY_WITHDRAWAL_PENALTY,
+            "total_penalty_with_conversion": round(with_conv, 2),
+            "total_penalty_no_conversion": round(without_conv, 2),
+            "penalty_by_year": [
+                {"year": d.year, "penalty": d.early_withdrawal_penalty}
+                for d in yearly_detail
+                if d.early_withdrawal_penalty > 0
+            ],
+            "penalty_free_roth_by_year": [
+                {"year": scenario.timeline[t].year, "amount": round(amount, 2)}
+                for t, amount in enumerate(free)
+                if amount > 0
+            ],
+            "not_modeled": ["rule of 55", "72(t) substantially equal payments"],
+            "explanation": (
+                f"Withdrawals from retirement accounts before age 59½ (reached {reached}) "
+                f"pay a {EARLY_WITHDRAWAL_PENALTY:.0%} additional tax. Conversions are not "
+                "penalized. Before 59½ the analysis pays for spending with penalty-free Roth "
+                "money first: the existing Roth balance, then conversions at least five years "
+                "old. Early withdrawal penalties total "
+                f"${with_conv:,.0f} with the conversion schedule and ${without_conv:,.0f} "
+                "without conversions, in today's dollars, added up as paid."
+            ),
+        }
+    )
 
 
 def _irmaa_watch(scenario: ScenarioInput, conversions: list[float]) -> list[int] | None:
@@ -677,7 +684,7 @@ def _build_irmaa_summary(
     with_conversion: IrmaaProjection | None,
     without_conversion: IrmaaProjection | None,
     just_under: list[int] | None,
-) -> dict | None:
+) -> IrmaaSummary | None:
     """Build a human-readable summary of IRMAA impact for the AI explanation layer.
 
     ``just_under`` is ``_irmaa_watch`` of the schedule: None when no one in the household
@@ -703,7 +710,7 @@ def _build_irmaa_summary(
         summary["irmaa_additional_cost"] = round(additional, 2)
 
     summary["explanation"] = _irmaa_explanation(with_conversion, just_under)
-    return summary
+    return IrmaaSummary(**summary)
 
 
 def _irmaa_explanation(
@@ -1015,13 +1022,13 @@ def optimize(scenario: ScenarioInput) -> OptimizationResult:
 
     flows = walk(scenario, final_conversions).flows
     timeline_chart = [
-        {
-            "year": flow.rule.year,
-            "income": flow.rule.income,
-            "rmd": round(flow.rmd, 2),
-            "conversion": flow.conversion,
-            "bracket_boundaries": [b.bracket_max for b in yearly_bracket_fill[t]],
-        }
+        TimelineChartRow(
+            year=flow.rule.year,
+            income=flow.rule.income,
+            rmd=round(flow.rmd, 2),
+            conversion=flow.conversion,
+            bracket_boundaries=[b.bracket_max for b in yearly_bracket_fill[t]],
+        )
         for t, flow in enumerate(flows[:n_years])
     ]
 

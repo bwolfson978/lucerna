@@ -73,7 +73,7 @@ def build_curve_point(
 
     npv_val = calculate_npv(scenario, yearly_conv)
     yearly_detail, yearly_bracket_fill, total_tax, _ = _build_year_detail(scenario, yearly_conv)
-    yearly_rmd_amounts = [d["rmd"] for d in yearly_detail]
+    yearly_rmd_amounts = [d.rmd for d in yearly_detail]
 
     return ConversionCurvePoint(
         total_cap=cap_rounded,

@@ -52,16 +52,16 @@ def test_the_year_59_half_is_reached_is_split_by_month():
 def test_spending_before_59_half_pays_10_percent_on_traditional_draws():
     s = scenario()
     result = optimize(s)
-    rows = {row["year"]: row for row in result.yearly_detail}
+    rows = {row.year: row for row in result.yearly_detail}
     for year in range(2031, 2040):
         row = rows[year]
-        assert row["early_withdrawal_penalty"] == pytest.approx(
-            0.10 * row["spending_from_traditional"], abs=1
+        assert row.early_withdrawal_penalty == pytest.approx(
+            0.10 * row.spending_from_traditional, abs=1
         )
-    assert rows[2040]["early_withdrawal_penalty"] == pytest.approx(
-        0.10 * 11 / 12 * rows[2040]["spending_from_traditional"], abs=1
+    assert rows[2040].early_withdrawal_penalty == pytest.approx(
+        0.10 * 11 / 12 * rows[2040].spending_from_traditional, abs=1
     )
-    assert all(rows[year]["early_withdrawal_penalty"] == 0 for year in range(2041, 2056))
+    assert all(rows[year].early_withdrawal_penalty == 0 for year in range(2041, 2056))
 
 
 def test_spending_comes_from_the_existing_roth_balance_first():
@@ -96,13 +96,13 @@ def test_the_optimizer_builds_a_conversion_ladder_for_an_early_retiree():
     s = scenario()
     result = optimize(s)
     summary = result.reasoning_trace.early_withdrawal_summary
-    assert summary["age_59_half_year"] == 2040
-    assert summary["total_penalty_with_conversion"] < summary["total_penalty_no_conversion"]
+    assert summary.age_59_half_year == 2040
+    assert summary.total_penalty_with_conversion < summary.total_penalty_no_conversion
     # Conversions five years before the early retirement years pay for spending then
-    assert any(row["amount"] > 0 for row in summary["penalty_free_roth_by_year"][1:])
+    assert any(row.amount > 0 for row in summary.penalty_free_roth_by_year[1:])
     assert result.estimated_lifetime_tax_savings > 0
-    assert "—" not in summary["explanation"]
-    assert "you should" not in summary["explanation"].lower()
+    assert "—" not in summary.explanation
+    assert "you should" not in summary.explanation.lower()
 
 
 def test_no_summary_without_spending_before_59_half():
@@ -118,3 +118,13 @@ def test_the_tool_summary_carries_the_59_half_explanation():
     summary = core.summarize_result(result, "r_test")
     assert summary["reasoning"]["early_withdrawal_summary"]["age_59_half_year"] == 2040
     assert "early-withdrawals" in {t["id"] for t in core.methodology_topics()}
+
+
+def test_the_summary_lists_only_years_with_a_penalty_or_a_penalty_free_draw():
+    s = scenario()
+    result = optimize(s)
+    summary = result.reasoning_trace.early_withdrawal_summary
+    penalized = [d.year for d in result.yearly_detail if d.early_withdrawal_penalty > 0]
+    assert penalized and [row.year for row in summary.penalty_by_year] == penalized
+    assert all(row.amount > 0 for row in summary.penalty_free_roth_by_year)
+    assert len(summary.penalty_free_roth_by_year) < len(s.timeline)

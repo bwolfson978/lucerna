@@ -305,11 +305,11 @@ def test_a_household_on_medicare_hears_surcharges_are_counted_even_when_none_are
     from app.engine.optimizer import _build_irmaa_summary
 
     summary = _build_irmaa_summary(None, None, [])
-    assert "counted" in summary["explanation"]
-    assert "trigger none" in summary["explanation"]
+    assert "counted" in summary.explanation
+    assert "trigger none" in summary.explanation
 
     summary = _build_irmaa_summary(None, None, [2029, 2030, 2031, 2032, 2035])
-    assert "Income in 2029 to 2032 and 2035 stays just under" in summary["explanation"]
+    assert "Income in 2029 to 2032 and 2035 stays just under" in summary.explanation
 
     assert _build_irmaa_summary(None, None, None) is None
 
@@ -344,6 +344,6 @@ def test_surcharges_with_the_schedule_alone_have_no_difference_to_report():
         peak_irmaa_amount=2_297,
     )
     summary = _build_irmaa_summary(projection, None, [])
-    assert summary["total_irmaa_with_conversion"] == 2_297
+    assert summary.total_irmaa_with_conversion == 2_297
     assert "irmaa_additional_cost" not in summary
-    assert "$2,297 in total IRMAA surcharges" in summary["explanation"]
+    assert "$2,297 in total IRMAA surcharges" in summary.explanation

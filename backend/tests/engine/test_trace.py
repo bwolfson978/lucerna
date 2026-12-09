@@ -11,6 +11,7 @@ from app.engine.trace import (
     generate_reasoning_trace,
 )
 from app.engine.types import (
+    BracketTaxed,
     FilingStatus,
     NPVCurvePoint,
     PlanYear,
@@ -62,9 +63,9 @@ class TestGenerateReasoningTrace:
             NPVCurvePoint(conversion_amount=30000, npv=110000),
         ]
         trace = generate_reasoning_trace(scenario, conversions, bracket_fill, npv_curve)
-        assert "what_to_convert" in trace.summary_points
-        assert "why_this_amount" in trace.summary_points
-        assert "how_much_you_save" in trace.summary_points
+        assert trace.summary_points.what_to_convert
+        assert trace.summary_points.why_this_amount
+        assert trace.summary_points.how_much_you_save
 
     def test_trace_sensitivity_notes_not_empty(self):
         scenario = self._make_scenario()
@@ -97,7 +98,7 @@ class TestLifetimeSavings:
             lifetime_savings=42_000,
         )
         assert trace.marginal_benefit_at_optimal == 42_000
-        assert "$42,000" in trace.summary_points["how_much_you_save"]
+        assert "$42,000" in trace.summary_points.how_much_you_save
 
     def test_optimizer_summary_matches_headline(self):
         # Multi-year plan: the year-one-only NPV curve used to give a different number.
@@ -115,7 +116,7 @@ class TestLifetimeSavings:
             result.estimated_lifetime_tax_savings, abs=0.01
         )
         expected = f"${abs(result.estimated_lifetime_tax_savings):,.0f}"
-        assert expected in result.reasoning_trace.summary_points["how_much_you_save"]
+        assert expected in result.reasoning_trace.summary_points.how_much_you_save
 
 
 class TestBindingConstraint:
@@ -204,12 +205,12 @@ class TestCostOfConvertingMore:
         )
         conversions = [50_000.0] + [0.0] * 29
         cost = _cost_of_converting_more(scenario, conversions)
-        assert cost["year"] == 2026
-        assert cost["additional_tax"] == 240
-        assert cost["federal_tax_by_bracket"] == [
-            {"bracket": "24%", "amount_taxed": 1000, "tax": 240}
+        assert cost.year == 2026
+        assert cost.additional_tax == 240
+        assert cost.federal_tax_by_bracket == [
+            BracketTaxed(bracket="24%", amount_taxed=1000, tax=240)
         ]
-        assert cost["explanation"] == (
+        assert cost.explanation == (
             "Converting $1,000 more in 2026 would cost $240 in additional tax: "
             "$1,000 in the 24% bracket."
         )
@@ -226,15 +227,15 @@ class TestCostOfConvertingMore:
             traditional_ira_balance=1_000_000,
         )
         cost = _cost_of_converting_more(scenario, [edge - 140_000 - 650])
-        assert cost["federal_tax_by_bracket"] == [
-            {"bracket": "24%", "amount_taxed": 650, "tax": 156},
-            {"bracket": "32%", "amount_taxed": 350, "tax": 112},
+        assert cost.federal_tax_by_bracket == [
+            BracketTaxed(bracket="24%", amount_taxed=650, tax=156),
+            BracketTaxed(bracket="32%", amount_taxed=350, tax=112),
         ]
-        assert cost["additional_tax"] == 156 + 112
-        assert cost["schedule_stops_in_bracket"] == "24%"
-        assert cost["room_left_in_that_bracket"] == 650
-        assert cost["next_bracket"] == "32%"
-        assert "$650 in the 24% bracket and $350 in the 32% bracket" in cost["explanation"]
+        assert cost.additional_tax == 156 + 112
+        assert cost.schedule_stops_in_bracket == "24%"
+        assert cost.room_left_in_that_bracket == 650
+        assert cost.next_bracket == "32%"
+        assert "$650 in the 24% bracket and $350 in the 32% bracket" in cost.explanation
 
     def test_a_schedule_that_fills_a_bracket_prices_the_next_one(self):
         edge = BRACKETS[FilingStatus.SINGLE][1]["max"] + STANDARD_DEDUCTION[FilingStatus.SINGLE]
@@ -245,11 +246,11 @@ class TestCostOfConvertingMore:
             traditional_ira_balance=500_000,
         )
         cost = _cost_of_converting_more(scenario, [edge - 20_000])
-        assert cost["schedule_stops_in_bracket"] == "12%"
-        assert cost["room_left_in_that_bracket"] == 0
-        assert cost["next_bracket"] == "22%"
-        assert cost["federal_tax_by_bracket"] == [
-            {"bracket": "22%", "amount_taxed": 1000, "tax": 220}
+        assert cost.schedule_stops_in_bracket == "12%"
+        assert cost.room_left_in_that_bracket == 0
+        assert cost.next_bracket == "22%"
+        assert cost.federal_tax_by_bracket == [
+            BracketTaxed(bracket="22%", amount_taxed=1000, tax=220)
         ]
 
     def test_an_extra_under_the_standard_deduction_is_not_taxed(self):
@@ -261,12 +262,12 @@ class TestCostOfConvertingMore:
         )
         deduction = STANDARD_DEDUCTION[FilingStatus.SINGLE]
         cost = _cost_of_converting_more(scenario, [deduction - 400])
-        assert cost["federal_tax_by_bracket"] == [
-            {"bracket": "10%", "amount_taxed": 600, "tax": 60}
+        assert cost.federal_tax_by_bracket == [
+            BracketTaxed(bracket="10%", amount_taxed=600, tax=60)
         ]
-        assert cost["additional_tax"] == 60
-        assert "schedule_stops_in_bracket" not in cost
-        assert "$400 of it falls under the standard deduction" in cost["explanation"]
+        assert cost.additional_tax == 60
+        assert cost.schedule_stops_in_bracket is None
+        assert "$400 of it falls under the standard deduction" in cost.explanation
 
     def test_state_tax_is_its_own_line(self):
         scenario = ScenarioInput(
@@ -277,10 +278,10 @@ class TestCostOfConvertingMore:
             state="CA",
         )
         cost = _cost_of_converting_more(scenario, [20_000.0])
-        federal = sum(piece["tax"] for piece in cost["federal_tax_by_bracket"])
-        assert cost["state_tax"] > 0
-        assert cost["additional_tax"] == federal + cost["state_tax"]
-        assert f"plus ${cost['state_tax']:,} of state tax" in cost["explanation"]
+        federal = sum(piece.tax for piece in cost.federal_tax_by_bracket)
+        assert cost.state_tax > 0
+        assert cost.additional_tax == federal + cost.state_tax
+        assert f"plus ${cost.state_tax:,} of state tax" in cost.explanation
 
     def test_social_security_can_add_more_taxable_income_than_was_converted(self):
         scenario = ScenarioInput(
@@ -290,10 +291,10 @@ class TestCostOfConvertingMore:
             traditional_ira_balance=500_000,
         )
         cost = _cost_of_converting_more(scenario, [30_000.0])
-        assert cost["taxable_income_added"] > 1000
-        taxed = sum(piece["amount_taxed"] for piece in cost["federal_tax_by_bracket"])
-        assert taxed == pytest.approx(cost["taxable_income_added"], abs=1)
-        assert "more than the $1,000 converted" in cost["explanation"]
+        assert cost.taxable_income_added > 1000
+        taxed = sum(piece.amount_taxed for piece in cost.federal_tax_by_bracket)
+        assert taxed == pytest.approx(cost.taxable_income_added, abs=1)
+        assert "more than the $1,000 converted" in cost.explanation
 
 
 class TestNothingCalledABracketIsABlend:
@@ -328,13 +329,13 @@ class TestNothingCalledABracketIsABlend:
         trace = optimize(scenario).reasoning_trace
         more = trace.cost_of_converting_more
 
-        named = [piece["bracket"] for piece in more["federal_tax_by_bracket"]]
-        named += [more[key] for key in ("schedule_stops_in_bracket", "next_bracket") if key in more]
+        named = [piece.bracket for piece in more.federal_tax_by_bracket]
+        named += [name for name in (more.schedule_stops_in_bracket, more.next_bracket) if name]
         assert named and set(named) <= self.FEDERAL
         # Each piece is taxed at exactly the bracket it names
-        for piece in more["federal_tax_by_bracket"]:
-            rate = float(piece["bracket"].rstrip("%")) / 100
-            assert piece["tax"] == pytest.approx(piece["amount_taxed"] * rate, abs=1)
+        for piece in more.federal_tax_by_bracket:
+            rate = float(piece.bracket.rstrip("%")) / 100
+            assert piece.tax == pytest.approx(piece.amount_taxed * rate, abs=1)
 
         def keys(value):
             if isinstance(value, dict):
@@ -355,7 +356,7 @@ class TestNothingCalledABracketIsABlend:
         # No percentage in the wording but the brackets it names
         import re
 
-        assert set(re.findall(r"\d+(?:\.\d+)?%", more["explanation"])) <= self.FEDERAL
+        assert set(re.findall(r"\d+(?:\.\d+)?%", more.explanation)) <= self.FEDERAL
 
 
 class TestEngineNumbersAddUp:
@@ -369,8 +370,8 @@ class TestEngineNumbersAddUp:
         )
         result = optimize(scenario)
         benefit = result.reasoning_trace.cost_and_benefit_of_conversions
-        assert benefit["tax_paid"] == pytest.approx(result.conversion_cost_today, abs=1)
-        assert benefit["future_tax_avoided"] - benefit["tax_paid"] == pytest.approx(
+        assert benefit.tax_paid == pytest.approx(result.conversion_cost_today, abs=1)
+        assert benefit.future_tax_avoided - benefit.tax_paid == pytest.approx(
             result.estimated_lifetime_tax_savings, abs=1
         )
 
@@ -399,9 +400,9 @@ class TestAcaSummary:
         assert not by_year[2026].hits_cliff
         assert not by_year[2027].hits_cliff
         summary = result.reasoning_trace.aca_summary
-        assert summary["years_hitting_cliff"] == sum(d.hits_cliff for d in by_year.values())
-        if summary["total_subsidy_lost"] == 0:
-            assert "worst_year_note" not in summary
+        assert summary.years_hitting_cliff == sum(d.hits_cliff for d in by_year.values())
+        if summary.total_subsidy_lost == 0:
+            assert summary.worst_year_note is None
 
 
 class TestLabels:
@@ -485,10 +486,10 @@ class TestLabels:
             for t in range(2)
         ]
         summary = _build_aca_summary(scenario, details, [0.0, 0.0])
-        assert summary["explanation"].startswith(
+        assert summary.explanation.startswith(
             "No conversions fall in your marketplace years (2029 to 2030)"
         )
-        assert "$60,000" in summary["explanation"]
+        assert "$60,000" in summary.explanation
 
 
 class TestZeroBracketLabel:
@@ -503,5 +504,5 @@ class TestZeroBracketLabel:
         )
         result = optimize(scenario)
         first = result.yearly_detail[0]
-        assert first["conversion"] + first["income"] <= STANDARD_DEDUCTION[FilingStatus.SINGLE]
-        assert first["marginal_bracket"] == "0%"
+        assert first.conversion + first.income <= STANDARD_DEDUCTION[FilingStatus.SINGLE]
+        assert first.marginal_bracket == "0%"
