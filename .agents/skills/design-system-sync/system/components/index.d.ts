@@ -373,7 +373,7 @@ export interface StepsProps {
 }
 export declare function Steps(props: StepsProps): React.JSX.Element;
 
-export type IconGlyph = "inputs" | "optimizer" | "scenario" | "search";
+export type IconGlyph = "agent" | "inputs" | "optimizer" | "scenario" | "search";
 export type IconSeal = "best" | "done" | "draft" | "lock";
 export interface IconTileProps {
   glyph: IconGlyph;
