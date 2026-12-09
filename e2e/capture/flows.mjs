@@ -254,8 +254,7 @@ export const flows = {
     ],
     async run(page, shot) {
       await page.goto('/')
-      const heading = page.getByRole('heading', { level: 1 })
-      await shot('landing-heading', 'Landing page: in-between years headline', { element: heading })
+      await shot('landing-hero', 'Landing page: hero', { element: page.locator('main section').first() })
       await page.goto('/about')
       const about = page.locator('p', { hasText: 'in-between' }).first()
       await about.scrollIntoViewIfNeeded()
