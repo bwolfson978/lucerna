@@ -12,7 +12,7 @@ Uses 2026 rules (post-cliff reversion to original ACA percentages) with
 import numpy as np
 
 from app.engine.irmaa import MEDICARE_START_AGE
-from app.engine.types import FilingStatus, ScenarioInput
+from app.engine.types import ScenarioInput
 
 __all__ = [
     "aca_coverage_years",
@@ -21,7 +21,6 @@ __all__ = [
     "calculate_subsidy_loss",
     "vectorized_subsidy_loss",
     "find_subsidy_cliff_income",
-    "calculate_combined_marginal_rate",
 ]
 
 # =====================================================================
@@ -188,40 +187,6 @@ def find_subsidy_cliff_income(
 ) -> float:
     """Return the income at which ACA subsidies drop to zero (400% FPL)."""
     return federal_poverty_level(household_size) * 4.0
-
-
-def calculate_combined_marginal_rate(
-    base_income: float,
-    conversion_amount: float,
-    household_size: int,
-    monthly_slcsp_premium: float,
-    filing_status: FilingStatus,
-) -> float:
-    """Calculate the combined marginal rate including federal tax + ACA subsidy loss.
-
-    This is the ACA-specific "true cost" as a percentage of the conversion
-    amount: (federal_tax + subsidy_loss) / conversion_amount.
-
-    Note: This differs from ``tax_cost.combined_marginal_rate`` which computes
-    federal + state marginal rates (without ACA). Use this function when you
-    need the ACA-aware cost; use ``tax_cost.combined_marginal_rate`` when you
-    need the federal + state marginal rate.
-    """
-    if conversion_amount <= 0:
-        return 0.0
-
-    from app.engine.tax_cost import federal_tax_on_conversion
-
-    fed_cost = federal_tax_on_conversion(base_income, conversion_amount, filing_status)
-
-    subsidy_loss = calculate_subsidy_loss(
-        base_income,
-        conversion_amount,
-        household_size,
-        monthly_slcsp_premium,
-    )
-
-    return (fed_cost + subsidy_loss) / conversion_amount
 
 
 def aca_coverage_years(scenario: ScenarioInput) -> set[int]:

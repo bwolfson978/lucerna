@@ -17,7 +17,6 @@ from app.engine.irmaa import (
     MEDICARE_START_AGE,
     lookback_threshold_scale,
 )
-from app.engine.retirement import conversion_bases
 from app.engine.rmd import rmd_start_age
 from app.engine.state_tax import resolve_state_for_year, retirement_rule, state_name
 from app.engine.tax import BRACKETS
@@ -70,7 +69,7 @@ def generate_reasoning_trace(
     """
     # Find binding constraint
     # Income before each conversion, counting the traditional withdrawal for spending
-    bases = conversion_bases(scenario, optimal_conversions)
+    bases = [flow.base_income for flow in walk(scenario, optimal_conversions).timeline()]
 
     binding_constraint = _find_binding_constraint(
         scenario, optimal_conversions, bracket_fill, bases

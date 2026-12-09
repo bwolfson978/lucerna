@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.engine.cashflow import calculate_npv, fundable_conversions
 from app.engine.curve_strategy import (
     DEFAULT_CURVE_STRATEGY,
     _get_strategy,
@@ -10,8 +11,8 @@ from app.engine.curve_strategy import (
 )
 from app.engine.dp import dp_optimize
 from app.engine.heuristic import _global_bracket_fill_for_cap, bracket_fill_curve
-from app.engine.optimizer import _build_year_detail, calculate_npv, optimize
-from app.engine.retirement import fundable_conversions, resolve_states
+from app.engine.optimizer import _build_year_detail, optimize
+from app.engine.retirement import resolve_states
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput, YearDetail
 
 # ── Fixtures ──────────────────────────────────────────────────────────

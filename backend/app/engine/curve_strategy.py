@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
+from app.engine.cashflow import calculate_npv, fundable_conversions
 from app.engine.types import (
     ConversionCurvePoint,
     ScenarioInput,
@@ -62,8 +63,7 @@ def build_curve_point(
     (RMD, effective income, tax cost, bracket fill, balance advance) so
     curve points always agree with the authoritative OptimizationResult.
     """
-    from app.engine.optimizer import _build_year_detail, calculate_npv  # lazy — avoid circular
-    from app.engine.retirement import fundable_conversions
+    from app.engine.optimizer import _build_year_detail
 
     # A point lists what the account can fund, and its total is what it converts
     asked = sum(yearly_conv)

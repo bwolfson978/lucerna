@@ -12,12 +12,12 @@ Tests cover:
 from app.engine.aca import (
     _applicable_percentage,
     calculate_aca_subsidy,
-    calculate_combined_marginal_rate,
     calculate_subsidy_loss,
     federal_poverty_level,
     find_subsidy_cliff_income,
 )
-from app.engine.optimizer import calculate_npv, optimize
+from app.engine.cashflow import calculate_npv
+from app.engine.optimizer import optimize
 from app.engine.types import (
     FilingStatus,
     HealthcareInput,
@@ -154,34 +154,6 @@ class TestSubsidyLoss:
         loss_small = calculate_subsidy_loss(30000, 1000, 1, 620)
         loss_large = calculate_subsidy_loss(30000, 5000, 1, 620)
         assert loss_large > loss_small
-
-
-class TestCombinedMarginalRate:
-    def test_zero_conversion(self):
-        rate = calculate_combined_marginal_rate(30000, 0, 1, 620, FilingStatus.SINGLE)
-        assert rate == 0.0
-
-    def test_combined_exceeds_federal_only(self):
-        """When ACA subsidy is affected, combined rate > federal-only rate."""
-        from app.engine.tax import calculate_federal_tax
-
-        income = 30000
-        conversion = 10000
-        fs = FilingStatus.SINGLE
-
-        tax_with = calculate_federal_tax(income + conversion, fs)
-        tax_without = calculate_federal_tax(income, fs)
-        federal_rate = (tax_with - tax_without) / conversion
-
-        combined_rate = calculate_combined_marginal_rate(income, conversion, 1, 620, fs)
-        assert combined_rate >= federal_rate
-
-    def test_near_cliff_very_high_rate(self):
-        """Near the 400% FPL cliff, the combined rate should be very high."""
-        # Income just below cliff — conversion pushes over
-        rate = calculate_combined_marginal_rate(58000, 5000, 1, 620, FilingStatus.SINGLE)
-        # Should be well above the federal rate alone
-        assert rate > 0.30  # Federal 12% + significant subsidy loss
 
 
 class TestSubsidyCliffIncome:

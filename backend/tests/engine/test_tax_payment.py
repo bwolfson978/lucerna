@@ -15,9 +15,9 @@ import pytest
 
 import app.engine.cashflow as cashflow
 from app.engine.aca import calculate_aca_subsidy
-from app.engine.cashflow import plan_for
+from app.engine.cashflow import calculate_npv, plan_for
 from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, calculate_irmaa
-from app.engine.optimizer import calculate_npv, optimize
+from app.engine.optimizer import optimize
 from app.engine.types import (
     ConversionTaxSource,
     FilingStatus,

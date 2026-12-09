@@ -3,20 +3,28 @@ from scipy.optimize import minimize
 
 from app.engine.aca import (
     calculate_aca_subsidy,
+    federal_poverty_level,
     find_subsidy_cliff_income,
 )
-from app.engine.cashflow import Plan, YearFlow, plan_for, walk
+from app.engine.cashflow import (
+    Plan,
+    YearFlow,
+    calculate_npv,
+    fundable_conversions,
+    has_early_spending,
+    plan_for,
+    walk,
+)
 from app.engine.constants import (
     IMPROVEMENT_THRESHOLD,
     ROUNDING_RESOLUTION,
     round_to_resolution,
 )
+from app.engine.dp import dp_optimize
 from app.engine.early_withdrawal import (
     CONVERSION_SEASONING_YEARS,
     EARLY_WITHDRAWAL_PENALTY,
     age_59_half,
-    has_early_spending,
-    penalty_free_draws,
 )
 from app.engine.heuristic import greedy_bracket_fill
 from app.engine.irmaa import (
@@ -25,7 +33,7 @@ from app.engine.irmaa import (
     calculate_irmaa,
     irmaa_tier_index,
 )
-from app.engine.retirement import fundable_conversions, post_timeline_start, resolve_states
+from app.engine.retirement import post_timeline_start, resolve_states
 from app.engine.rmd import rmd_start_age
 from app.engine.state_tax import resolve_state_for_year
 from app.engine.tax import (
@@ -37,6 +45,7 @@ from app.engine.tax_cost import (
     federal_tax_on_conversion,
     state_tax_on_conversion,
 )
+from app.engine.trace import generate_reasoning_trace, just_under_irmaa_threshold
 from app.engine.types import (
     AcaSubsidyDetail,
     BracketFillResult,
@@ -56,12 +65,6 @@ from app.engine.types import (
     YearDetail,
 )
 from app.engine.year_tax import year_tax
-
-
-def calculate_npv(scenario: ScenarioInput, yearly_conversions: list[float]) -> float:
-    """Today's value of a conversion schedule: what the accounts provide after tax
-    over the plan plus what is left at the end (see ``app.engine.cashflow``)."""
-    return walk(scenario, yearly_conversions).value
 
 
 def _subsidy_lost(plan: Plan, flow: YearFlow) -> tuple[float, float]:
@@ -326,8 +329,6 @@ def _build_year_detail(
     yearly_bracket_fill: list[list[BracketFillResult]] = []
     total_tax = 0.0
     aca_details: list[AcaSubsidyDetail] | None = [] if hc else None
-
-    from app.engine.aca import federal_poverty_level
 
     for flow in plan.walk(conversions).timeline():
         rule = flow.rule
@@ -620,7 +621,7 @@ def _build_early_withdrawal_summary(
     no_conversion, _, _, _ = _build_year_detail(scenario, [0.0] * len(conversions))
     with_conv = sum(d.early_withdrawal_penalty for d in yearly_detail)
     without_conv = sum(d.early_withdrawal_penalty for d in no_conversion)
-    free = penalty_free_draws(scenario, conversions)
+    free = [flow.roth_free for flow in walk(scenario, conversions).timeline()]
     reached = f"{_MONTHS[month - 1]} {year}" if scenario.birth_month else str(year)
     return EarlyWithdrawalSummary(
         **{
@@ -656,8 +657,6 @@ def _build_early_withdrawal_summary(
 def _irmaa_watch(scenario: ScenarioInput, conversions: list[float]) -> list[int] | None:
     """Years whose income lands just under a Medicare surcharge (IRMAA) threshold it is
     exposed to, or None when no year's income sets anyone's Medicare premium."""
-    from app.engine.trace import just_under_irmaa_threshold
-
     exposed = [f for f in walk(scenario, conversions).timeline() if f.rule.tax.medicare_people]
     if not exposed:
         return None
@@ -1118,7 +1117,6 @@ def _simplify_schedule(scenario: ScenarioInput, conversions: list[float]) -> lis
 def optimize(scenario: ScenarioInput) -> OptimizationResult:
     """Find the optimal multi-year conversion schedule."""
     from app.engine.curve_strategy import generate_conversion_curve
-    from app.engine.dp import dp_optimize
 
     original = scenario
     scenario = resolve_states(scenario)
@@ -1237,8 +1235,6 @@ def optimize(scenario: ScenarioInput) -> OptimizationResult:
         test_conversions = [amt] + [0.0] * (n_years - 1)
         npv_val = calculate_npv(scenario, test_conversions)
         npv_curve.append(NPVCurvePoint(conversion_amount=amt, npv=npv_val))
-
-    from app.engine.trace import generate_reasoning_trace
 
     reasoning = generate_reasoning_trace(
         scenario,
