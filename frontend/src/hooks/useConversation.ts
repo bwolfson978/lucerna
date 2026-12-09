@@ -17,7 +17,7 @@ import {
 import {
   FALLBACK_CODES,
   type AgentErrorCode,
-  type AgentEvent,
+  type ConversationEvent,
   type DemoConversation,
   type ReplyRating,
 } from "@/lib/agent/types";
@@ -39,7 +39,7 @@ interface UseConversationOptions {
   /** The assistant can't continue (limit, outage); the scenario still runs without it. */
   onFallback?: (code: AgentErrorCode) => void;
   /** The assistant ran the engine (a live turn or a replay). */
-  onResult?: (event: Extract<AgentEvent, { type: "result" }>) => void;
+  onResult?: (event: Extract<ConversationEvent, { type: "result" }>) => void;
   /** Analytics label for events, e.g. "calculator" or "demo". */
   surface: string;
 }
@@ -127,14 +127,11 @@ export function useConversation({
   }, []);
 
   const handleEvent = useCallback(
-    (event: AgentEvent) => {
+    (event: ConversationEvent) => {
       dispatch({ type: "event", event });
       if (event.type === "draft") callbacks.current.onDraft(event.draft);
       if (event.type === "result") callbacks.current.onResult?.(event);
       if (event.type === "part") {
-        if (event.part.kind === "result_headline")
-          posthog.capture("agent_result_shown", { surface });
-        if (event.part.kind === "scenario_compare") posthog.capture("what_if_run", { surface });
         if (event.part.kind === "scenario_summary")
           posthog.capture("scenario_summary_shown", { surface });
       }

@@ -1,6 +1,6 @@
 import posthog from "posthog-js";
 import type { ScenarioDraft } from "@/lib/scenario/draft";
-import type { AgentEvent, DemoConversation, ReplyRating } from "./types";
+import type { AgentEvent, ConversationEvent, DemoConversation, ReplyRating } from "./types";
 import { API_URL } from "@/lib/utils/constants";
 
 export interface AgentRequest {
@@ -53,7 +53,7 @@ export function parseSseChunk(buffer: string): { events: AgentEvent[]; rest: str
  */
 export async function streamAgent(
   body: AgentRequest,
-  onEvent: (event: AgentEvent) => void,
+  onEvent: (event: ConversationEvent) => void,
   signal?: AbortSignal
 ): Promise<void> {
   let sawDone = false;

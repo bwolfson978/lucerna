@@ -3,6 +3,7 @@
 import datetime
 import json
 
+from app.agent.events import wire
 from app.agent.loop import (
     MAX_MODEL_CALLS_PER_TURN,
     build_user_turn,
@@ -40,7 +41,7 @@ async def collect(client, text_in="hello", history=None, draft=None, on_usage=No
         start_year=2026,
         on_usage=on_usage,
     ):
-        events.append(event)
+        events.append(wire(event))
     return events
 
 

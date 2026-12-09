@@ -102,7 +102,7 @@
       "components.results.YearlyDetailTable.YearlyDetailTable": 42.0,
       "components.scenarios.SavedScenariosTable.RowMenu": 21.9,
       "components.scenarios.SavedScenariosTable.SavedScenariosTable": 27.2,
-      "hooks.useConversation.useConversation": 61.1,
+      "hooks.useConversation.useConversation": 57.0,
       "hooks.useScrollOnTransition.useScrollOnTransition": 15.9,
       "hooks.useScrollSpy.useScrollSpy": 90.0,
       "hooks.useSyncedScroll.useSyncedScroll": 110.0,

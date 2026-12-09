@@ -17,6 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel
 from pydantic.json_schema import GenerateJsonSchema, JsonSchemaMode, models_json_schema
 
+from app.agent.events import AgentEvent
 from app.engine.types import OptimizationResult, ScenarioInput
 from app.tools.draft import ScenarioDraft
 from app.tools.outputs import Analysis, Comparison, ResultDisplay, ScenarioDescription, WhatIf
@@ -35,6 +36,7 @@ MODELS: list[tuple[type[BaseModel], JsonSchemaMode]] = [
     (Comparison, "serialization"),
     (WhatIf, "serialization"),
     (ResultDisplay, "serialization"),
+    (AgentEvent, "serialization"),
 ]
 
 

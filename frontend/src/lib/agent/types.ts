@@ -1,59 +1,42 @@
+import type {
+  AgentEvent,
+  DoneEvent,
+  ErrorEvent,
+  McpToolResult,
+  PartEvent,
+  ResultEvent,
+} from "@lucerna/ui";
 import type { OptimizationResult, ScenarioInput } from "@/lib/types";
 import type { ScenarioDraft } from "@/lib/scenario/draft";
 
+/**
+ * Server-sent events from POST /api/agent and the parts they carry, generated from the
+ * backend's models (backend/app/agent/events.py).
+ */
+export type { AgentEvent, McpToolResult };
+
 /** Something the assistant asked the UI to display. Numbers inside come from the engine. */
 export type AgentPart =
-  | { kind: "scenario_summary"; draft: ScenarioDraft; draft_hash: string }
+  | PartEvent["part"]
+  /** Parts saved by earlier versions, still in stored conversations. */
   | { kind: "result_headline"; result_id: string }
-  /** Saved by earlier versions; no longer emitted or rendered. */
   | { kind: "bracket_fill"; result_id: string }
-  /** Saved by earlier versions; no longer emitted or rendered. */
   | { kind: "balance_comparison"; result_id: string }
-  | { kind: "scenario_compare"; result_id: string; base_result_id: string; label: string }
-  | { kind: "suggestions"; suggestions: string[] }
-  | {
-      /** A tool result rendered by the MCP server's own View (MCP Apps). */
-      kind: "mcp_app";
-      resource_uri: string;
-      tool_name: string;
-      tool_input: Record<string, unknown>;
-      tool_result: McpToolResult;
-    };
+  | { kind: "scenario_compare"; result_id: string; base_result_id: string; label: string };
 
-/** A tools/call result as an MCP App View receives it. */
-export interface McpToolResult {
-  content?: unknown[];
-  structuredContent?: Record<string, unknown>;
-  isError?: boolean;
-  _meta?: Record<string, unknown>;
-}
+/** Why the assistant stopped: the server's codes, and "network" when it couldn't be reached. */
+export type AgentErrorCode = ErrorEvent["code"] | "network";
 
-export type AgentErrorCode =
-  | "unavailable"
-  | "conversation_limit"
-  | "daily_limit"
-  | "refusal"
-  | "too_long"
-  | "network";
-
-/** Server-sent events from POST /api/agent (see backend/app/agent/loop.py). */
-export type AgentEvent =
-  | { type: "text_delta"; text: string }
-  | { type: "tool_start"; name: string; status: string }
-  /** The line beside the progress dot moved on (a tool is running, the reply is next). */
-  | { type: "status"; text: string }
-  | { type: "draft"; draft: ScenarioDraft; missing: string[] }
-  | {
-      type: "result";
-      result_id: string;
-      label: string;
-      result: OptimizationResult;
-      draft?: ScenarioDraft;
-    }
-  | { type: "part"; part: AgentPart }
-  | { type: "error"; code: AgentErrorCode; message: string }
-  /** `trace_id` names the reply for a rating; absent when the turn produced none. */
-  | { type: "done"; messages: unknown[]; trace_id?: string };
+/**
+ * What the conversation takes in: the server's events, plus what the page adds itself. It
+ * reports "network" when the server can't be reached, and adds results from a saved
+ * scenario or a results link, which may have been stored before results carried display
+ * data.
+ */
+export type ConversationEvent =
+  | Exclude<AgentEvent, ResultEvent | ErrorEvent>
+  | (Omit<ResultEvent, "result"> & { result: OptimizationResult })
+  | (Omit<ErrorEvent, "code"> & { code: AgentErrorCode });
 
 export type UiPart =
   | { kind: "text"; text: string }
@@ -109,7 +92,7 @@ export interface StoredResult {
 export interface DemoConversation {
   persona: { name: string; age: number; occupation: string; situation: string };
   exchanges: { user: string; events: AgentEvent[] }[];
-  messages: unknown[];
+  messages: DoneEvent["messages"];
   draft: ScenarioDraft;
   source: "agent" | "scripted";
   cache_key: string;

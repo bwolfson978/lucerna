@@ -19,6 +19,7 @@ from app.engine.types import (
     CostOfConvertingMore,
     EarlyWithdrawalSummary,
     IrmaaSummary,
+    OptimizationResult,
     RmdSummary,
     SummaryPoints,
     only_when_set,
@@ -277,3 +278,11 @@ class ResultDisplay(BaseModel):
 
     card: ResultSummary
     view: ResultView
+
+
+class BrowserResult(OptimizationResult):
+    """A full engine result as the web app receives it (app/tools/views.py
+    browser_result): the result, without the conversion curve, plus what the result card
+    and results page show for it, so the web app doesn't rebuild that itself."""
+
+    display: ResultDisplay

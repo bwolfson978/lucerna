@@ -269,7 +269,11 @@ def _tracked(fn):
 def _ui_results(entries: list[tuple[str, str, ScenarioInput, OptimizationResult]]) -> dict:
     return {
         RESULTS_META_KEY: [
-            {"result_id": rid, "label": label, "result": browser_result(result, rid)}
+            {
+                "result_id": rid,
+                "label": label,
+                "result": browser_result(result, rid).model_dump(mode="json"),
+            }
             for rid, label, _scenario, result in entries
         ]
     }

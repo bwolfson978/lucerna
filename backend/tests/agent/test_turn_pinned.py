@@ -8,6 +8,7 @@ point of your change, run ``python -m pytest tests/agent/test_turn_pinned.py
 should be empty.
 """
 
+from app.agent.events import wire
 from app.agent.loop import run_turn
 from app.tools.draft import ScenarioDraft
 from tests.agent.fakes import ScriptedModelClient, text, tool_use
@@ -48,7 +49,7 @@ def for_snapshot(event: dict) -> dict:
 
 async def turn(client, said: str, history: list[dict], draft: ScenarioDraft) -> list[dict]:
     return [
-        event
+        wire(event)
         async for event in run_turn(
             client=client, history=history, text=said, draft=draft, start_year=2026
         )

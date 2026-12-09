@@ -34,6 +34,15 @@ def test_what_the_server_writes_always_has_every_field():
     assert set(draft["required"]) == set(draft["properties"])
 
 
+def test_an_event_always_has_its_tag_and_its_fields():
+    """The browser tells events and parts apart by their tag, which the models fill in
+    themselves; it is still always written, and so required in TypeScript."""
+    done = models()["DoneEvent"]
+    assert done["required"] == ["type", "messages"]  # trace_id only when there is one
+    part = models()["ScenarioSummaryPart"]
+    assert part["required"] == ["kind", "draft", "draft_hash"]
+
+
 def test_what_the_server_accepts_may_leave_out_a_field_with_a_default():
     scenario = models()["ScenarioInput"]
     assert set(scenario["required"]) == {
