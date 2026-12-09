@@ -16,6 +16,7 @@ from pathlib import Path
 
 from app.engine.demo import DEMO_SCENARIO
 from app.engine.optimizer import optimize
+from app.engine.tax import BRACKETS
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 
 OUTPUT = Path(__file__).resolve().parents[2] / "shared" / "fixtures" / "landing-situations.json"
@@ -51,18 +52,30 @@ SITUATIONS: dict[str, ScenarioInput] = {
         planning_horizon_age=92,
         inflation_rate=0.025,
     ),
-    # Single, 44, out of work for two years, then back to a $125K salary.
+    # Single, 44, $600K in a 401(k), out of work for two years, then back to a $125K salary.
     "career-break": ScenarioInput(
         age=44,
         filing_status=FilingStatus.SINGLE,
         timeline=_timeline([12000, 12000] + [125000] * 19),
-        traditional_ira_balance=320_000,
+        traditional_ira_balance=600_000,
         roth_ira_balance=40_000,
         drawdown_start_age=65,
         planning_horizon_age=90,
         inflation_rate=0.025,
     ),
 }
+
+
+# The hero draws dashed lines where these brackets end, under its taxable-income scale.
+SHOWN_BRACKETS = (0.10, 0.12, 0.22)
+
+
+def _bracket_tops(filing_status: FilingStatus) -> list[dict]:
+    return [
+        {"rate": round(b["rate"] * 100), "top": round(b["max"])}
+        for b in BRACKETS[filing_status]
+        if b["rate"] in SHOWN_BRACKETS
+    ]
 
 
 def build() -> dict:
@@ -80,6 +93,11 @@ def build() -> dict:
             "total_converted": round(result.total_conversion),
             "average_tax_rate": round(result.overall_effective_rate, 3),
             "conversions_by_year": conversions,
+            # Each year's federal taxable income and the conversion inside it, so the
+            # hero can stack the conversion on top of the household's other income.
+            "taxable_by_year": [round(y.taxable_income) for y in result.yearly_detail],
+            "converted_by_year": [round(y.conversion) for y in result.yearly_detail],
+            "bracket_tops": _bracket_tops(scenario.filing_status),
         }
     return out
 
