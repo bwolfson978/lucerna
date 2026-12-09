@@ -11,19 +11,23 @@ from app.engine.irmaa import (
 )
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 
+# The year's tier tops, so these tests hold when a new year's rules arrive
+MFJ_TOP = [t.mfj_max for t in IRMAA_TIERS]
+SINGLE_TOP = [t.single_max for t in IRMAA_TIERS]
+
 
 class TestIrmaaTierIndex:
     def test_mfj_below_first_threshold(self):
         assert irmaa_tier_index(150_000, FilingStatus.MFJ) == 0
 
     def test_mfj_at_first_threshold(self):
-        assert irmaa_tier_index(218_000, FilingStatus.MFJ) == 0
+        assert irmaa_tier_index(MFJ_TOP[0], FilingStatus.MFJ) == 0
 
     def test_mfj_just_above_first_threshold(self):
-        assert irmaa_tier_index(218_001, FilingStatus.MFJ) == 1
+        assert irmaa_tier_index(MFJ_TOP[0] + 1, FilingStatus.MFJ) == 1
 
     def test_mfj_second_tier(self):
-        assert irmaa_tier_index(280_000, FilingStatus.MFJ) == 2
+        assert irmaa_tier_index(MFJ_TOP[1] + 1, FilingStatus.MFJ) == 2
 
     def test_mfj_top_tier(self):
         assert irmaa_tier_index(1_000_000, FilingStatus.MFJ) == 5
@@ -32,10 +36,10 @@ class TestIrmaaTierIndex:
         assert irmaa_tier_index(80_000, FilingStatus.SINGLE) == 0
 
     def test_single_at_first_threshold(self):
-        assert irmaa_tier_index(109_000, FilingStatus.SINGLE) == 0
+        assert irmaa_tier_index(SINGLE_TOP[0], FilingStatus.SINGLE) == 0
 
     def test_single_first_tier(self):
-        assert irmaa_tier_index(115_000, FilingStatus.SINGLE) == 1
+        assert irmaa_tier_index(SINGLE_TOP[0] + 1, FilingStatus.SINGLE) == 1
 
     def test_single_thresholds_are_half_of_mfj(self):
         # Tiers 0-3: single thresholds are exactly half of MFJ
@@ -43,7 +47,7 @@ class TestIrmaaTierIndex:
         for tier in IRMAA_TIERS[:4]:
             mfj_max = tier.mfj_max
             single_max = tier.single_max
-            assert single_max == mfj_max / 2, f"Tier {tier['tier']}: {single_max} != {mfj_max}/2"
+            assert single_max == mfj_max / 2, f"{single_max} != {mfj_max}/2"
 
 
 class TestCalculateIrmaa:
@@ -56,21 +60,21 @@ class TestCalculateIrmaa:
     def test_mfj_first_tier_doubles_for_couple(self):
         # MFJ = 2 people on Medicare, so 2x the per-person cost
         per_person = IRMAA_TIERS[1].annual_per_person
-        assert calculate_irmaa(220_000, FilingStatus.MFJ) == per_person * 2
+        assert calculate_irmaa(MFJ_TOP[0] + 1, FilingStatus.MFJ) == per_person * 2
 
     def test_single_first_tier_one_person(self):
         per_person = IRMAA_TIERS[1].annual_per_person
-        assert calculate_irmaa(115_000, FilingStatus.SINGLE) == per_person * 1
+        assert calculate_irmaa(SINGLE_TOP[0] + 1, FilingStatus.SINGLE) == per_person * 1
 
     def test_mfj_tier2_cost(self):
         per_person = IRMAA_TIERS[2].annual_per_person
-        assert calculate_irmaa(280_000, FilingStatus.MFJ) == per_person * 2
+        assert calculate_irmaa(MFJ_TOP[1] + 1, FilingStatus.MFJ) == per_person * 2
 
     def test_step_function_no_gradual_increase(self):
         # Within a tier, the cost is flat (not proportional to income)
-        cost_at_220k = calculate_irmaa(220_000, FilingStatus.MFJ)
-        cost_at_250k = calculate_irmaa(250_000, FilingStatus.MFJ)
-        assert cost_at_220k == cost_at_250k
+        assert calculate_irmaa(MFJ_TOP[0] + 1, FilingStatus.MFJ) == calculate_irmaa(
+            MFJ_TOP[1], FilingStatus.MFJ
+        )
 
 
 class TestIrmaaSurchargeLoss:
@@ -90,13 +94,13 @@ class TestIrmaaSurchargeLoss:
         assert irmaa_surcharge_loss(100_000, 0, FilingStatus.SINGLE) == 0.0
 
     def test_already_in_tier_no_additional_cost_within_tier(self):
-        # $220K base already in tier 1 for MFJ; $10K more stays in tier 1
-        cost = irmaa_surcharge_loss(220_000, 10_000, FilingStatus.MFJ)
+        # Already in tier 1 for MFJ; $10K more stays in tier 1
+        cost = irmaa_surcharge_loss(MFJ_TOP[0] + 1, 10_000, FilingStatus.MFJ)
         assert cost == 0.0
 
     def test_crossing_multiple_tiers(self):
-        # $190K base, $200K conversion = $390K total — crosses into tier 3 for MFJ ($342K-$410K)
-        cost = irmaa_surcharge_loss(190_000, 200_000, FilingStatus.MFJ)
+        # From under the first tier into tier 3
+        cost = irmaa_surcharge_loss(190_000, MFJ_TOP[2] + 1 - 190_000, FilingStatus.MFJ)
         expected = IRMAA_TIERS[3].annual_per_person * 2  # tier 3 (0-indexed)
         assert cost == expected
 
@@ -123,11 +127,11 @@ class TestVectorizedIrmaaSurchargeLoss:
     def test_step_function_shape(self):
         import numpy as np
 
-        # Fine grid straddling the $218K threshold
-        base = 200_000
+        # Fine grid straddling the first threshold
+        base = MFJ_TOP[0] - 10_000
         conversions = np.linspace(0, 20_000, 100)
         result = vectorized_irmaa_surcharge_loss(base, conversions, FilingStatus.MFJ)
-        # Should be 0 for small conversions, then jump at the $18K threshold
+        # 0 for small conversions, then a jump at the threshold
         assert result[0] == 0.0
         assert result[-1] > 0.0
 

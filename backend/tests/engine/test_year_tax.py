@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from app.engine.optimizer import _build_year_detail, calculate_npv
+from app.engine.rules import RULES
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 from app.engine.year_tax import YearTax, taxable_social_security, year_tax
@@ -11,6 +12,7 @@ from app.tools.draft import IncomeSource, generate_timeline
 
 SINGLE = FilingStatus.SINGLE
 MFJ = FilingStatus.MFJ
+EXTRA_65 = RULES.federal.additional_deduction_65
 
 
 class TestTaxableSocialSecurity:
@@ -53,12 +55,13 @@ class TestYearTax:
     def test_adjustments_are_what_separates_income_from_taxable_income(self):
         """$30,000 of benefits, $30,000 of other income, one person 65 in 2026: the
         untaxed benefits and the 65+ deductions account for the whole difference."""
-        yt = YearTax(SINGLE, social_security=30_000, extra_deduction=2_050, senior_bonus_people=1)
+        yt = YearTax(SINGLE, social_security=30_000, extra_deduction=2_000, senior_bonus_people=1)
         untaxed, deductions = yt.federal_adjustments(60_000)
         # Provisional 45,000: 85% of 11,000 over 34,000 plus 4,500 is taxable
         assert untaxed == pytest.approx(30_000 - 13_850)
-        assert deductions == pytest.approx(2_050 + 6_000)
-        assert yt.taxable_income(60_000) == pytest.approx(60_000 - untaxed - deductions - 16_100)
+        assert deductions == pytest.approx(2_000 + 6_000)
+        standard = RULES.federal.standard_deduction[SINGLE]
+        assert yt.taxable_income(60_000) == pytest.approx(60_000 - untaxed - deductions - standard)
 
     def test_no_benefits_is_plain_federal_tax(self):
         yt = YearTax(SINGLE)
@@ -100,16 +103,16 @@ def _scenario(age=66, filing_status=SINGLE, social_security=None, state=None):
 
 class TestYearTaxForScenario:
     def test_65_and_older_gets_the_extra_deduction(self):
-        assert year_tax(_scenario(age=65), 0).extra_deduction == 2_050
+        assert year_tax(_scenario(age=65), 0).extra_deduction == EXTRA_65[SINGLE]
         assert year_tax(_scenario(age=64), 0).extra_deduction == 0
 
     def test_mfj_counts_both_spouses(self):
-        assert year_tax(_scenario(filing_status=MFJ), 0).extra_deduction == 3_300
+        assert year_tax(_scenario(filing_status=MFJ), 0).extra_deduction == 2 * EXTRA_65[MFJ]
 
     def test_a_younger_spouse_counts_from_their_own_65th(self):
         scenario = _scenario(filing_status=MFJ).model_copy(update={"spouse_age": 60})
         yt = year_tax(scenario, 0)
-        assert (yt.extra_deduction, yt.senior_bonus_people) == (1_650, 1)
+        assert (yt.extra_deduction, yt.senior_bonus_people) == (EXTRA_65[MFJ], 1)
         # Medicare (and IRMAA) two years on: only the user is 65 or older by then
         assert yt.medicare_people == 1
         older = _scenario(age=60, filing_status=MFJ).model_copy(update={"spouse_age": 63})

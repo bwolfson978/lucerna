@@ -21,6 +21,7 @@ from app.engine.aca import (
     find_subsidy_cliff_income,
 )
 from app.engine.optimizer import calculate_npv, optimize
+from app.engine.rules import RULES
 from app.engine.types import (
     FilingStatus,
     HealthcareInput,
@@ -29,67 +30,49 @@ from app.engine.types import (
     ScenarioInput,
 )
 
+# The year's figures, so these tests hold when a new year's rules arrive
+FIRST = RULES.aca.poverty_line.first_person
+EACH = RULES.aca.poverty_line.each_additional_person
+BANDS = RULES.aca.applicable_percentages
+
 
 class TestFederalPovertyLevel:
-    def test_single_person(self):
-        assert federal_poverty_level(1) == 15650
+    def test_one_person(self):
+        assert federal_poverty_level(1) == FIRST
 
-    def test_household_of_two(self):
-        assert federal_poverty_level(2) == 21150
-
-    def test_household_of_four(self):
-        assert federal_poverty_level(4) == 32150
-
-    def test_increments_by_5500(self):
+    def test_each_added_person_adds_the_same(self):
         for size in range(1, 8):
-            expected = 15650 + 5500 * (size - 1)
-            assert federal_poverty_level(size) == expected
+            assert federal_poverty_level(size) == FIRST + EACH * (size - 1)
+
+    def test_an_empty_household_counts_as_one(self):
+        assert federal_poverty_level(0) == FIRST
 
 
 class TestApplicablePercentage:
     def test_below_100_fpl_returns_none(self):
-        """Income below 100% FPL is Medicaid range — no PTC."""
+        """Below 100% FPL is Medicaid range."""
         assert _applicable_percentage(50) is None
 
     def test_above_400_fpl_returns_none(self):
-        """Income above 400% FPL hits the cliff — no PTC."""
+        """Above 400% FPL is the cliff: no subsidy."""
         assert _applicable_percentage(401) is None
 
-    def test_at_100_fpl(self):
-        """Bottom of the range: 2.10%."""
-        pct = _applicable_percentage(100)
-        assert abs(pct - 0.0210) < 0.001
+    def test_each_band_starts_and_ends_at_its_percentages(self):
+        for band in BANDS:
+            low, high = band.from_percent_of_poverty, band.to_percent_of_poverty
+            # A boundary belongs to the band below it, so step just inside
+            assert _applicable_percentage(low + 1e-9) == pytest.approx(band.start)
+            assert _applicable_percentage(high) == pytest.approx(band.end)
 
-    def test_at_150_fpl(self):
-        """Tier boundary: should be 4.19%."""
-        pct = _applicable_percentage(150)
-        assert abs(pct - 0.0419) < 0.001
+    def test_interpolates_within_a_band(self):
+        band = BANDS[-2]
+        middle = (band.from_percent_of_poverty + band.to_percent_of_poverty) / 2
+        assert _applicable_percentage(middle) == pytest.approx((band.start + band.end) / 2)
 
-    def test_at_200_fpl(self):
-        """Tier boundary: should be 6.63%."""
-        pct = _applicable_percentage(200)
-        assert abs(pct - 0.0663) < 0.001
-
-    def test_at_300_fpl(self):
-        """Tier boundary: should be 9.96%."""
-        pct = _applicable_percentage(300)
-        assert abs(pct - 0.0996) < 0.001
-
-    def test_at_400_fpl(self):
-        """Top of range: still 9.96%."""
-        pct = _applicable_percentage(400)
-        assert abs(pct - 0.0996) < 0.001
-
-    def test_midpoint_interpolation(self):
-        """125% FPL should be midpoint between 2.10% and 4.19%."""
-        pct = _applicable_percentage(125)
-        expected = 0.0210 + 0.5 * (0.0419 - 0.0210)
-        assert abs(pct - expected) < 0.001
-
-    def test_300_to_400_is_flat(self):
-        """300-400% FPL tier has same start and end percentage."""
-        pct_350 = _applicable_percentage(350)
-        assert abs(pct_350 - 0.0996) < 0.001
+    def test_the_table_covers_100_to_400(self):
+        assert BANDS[0].from_percent_of_poverty == 100
+        assert BANDS[-1].to_percent_of_poverty == 400
+        assert _applicable_percentage(100) == pytest.approx(BANDS[0].start)
 
 
 class TestCalculateAcaSubsidy:
@@ -99,18 +82,15 @@ class TestCalculateAcaSubsidy:
         assert subsidy == 0.0
 
     def test_above_cliff_no_subsidy(self):
-        """Income above 400% FPL ($62,600 for single) — no subsidy."""
+        """Income above 400% FPL: no subsidy."""
         cliff = find_subsidy_cliff_income(1)
         subsidy = calculate_aca_subsidy(cliff + 1, 1, 620)
         assert subsidy == 0.0
 
     def test_low_income_gets_large_subsidy(self):
-        """At 100% FPL ($15,650), contribution is only 2.1% → large subsidy."""
-        subsidy = calculate_aca_subsidy(15650, 1, 620)
-        annual_slcsp = 620 * 12  # $7,440
-        expected_contribution = 15650 * 0.0210  # ~$328.65
-        expected_subsidy = annual_slcsp - expected_contribution
-        assert abs(subsidy - expected_subsidy) < 1
+        """At 100% FPL the household pays the lowest percentage of its income."""
+        subsidy = calculate_aca_subsidy(FIRST, 1, 620)
+        assert subsidy == pytest.approx(620 * 12 - FIRST * BANDS[0].start)
 
     def test_higher_income_smaller_subsidy(self):
         """Higher income should produce a smaller subsidy."""
@@ -145,12 +125,10 @@ class TestSubsidyLoss:
 
     def test_conversion_pushing_over_cliff(self):
         """A conversion that pushes income above 400% FPL should cause maximum loss."""
-        # Single person, FPL cliff at $62,600
-        # Base income $55,000, conversion $10,000 → $65,000 (over cliff)
-        loss = calculate_subsidy_loss(55000, 10000, 1, 620)
-        # Should lose the entire subsidy at $55K
-        subsidy_at_55k = calculate_aca_subsidy(55000, 1, 620)
-        assert abs(loss - subsidy_at_55k) < 1
+        base = find_subsidy_cliff_income(1) - 7000
+        loss = calculate_subsidy_loss(base, 10000, 1, 620)
+        # Loses the whole subsidy it had
+        assert loss == pytest.approx(calculate_aca_subsidy(base, 1, 620))
 
     def test_conversion_within_same_tier(self):
         """A small conversion within the same tier should cause proportional loss."""
@@ -181,20 +159,19 @@ class TestCombinedMarginalRate:
 
     def test_near_cliff_very_high_rate(self):
         """Near the 400% FPL cliff, the combined rate should be very high."""
-        # Income just below cliff — conversion pushes over
-        rate = calculate_combined_marginal_rate(58000, 5000, 1, 620, FilingStatus.SINGLE)
+        # Income just below the cliff; the conversion pushes it over
+        cliff = find_subsidy_cliff_income(1)
+        rate = calculate_combined_marginal_rate(cliff - 4000, 5000, 1, 620, FilingStatus.SINGLE)
         # Should be well above the federal rate alone
         assert rate > 0.30  # Federal 12% + significant subsidy loss
 
 
 class TestSubsidyCliffIncome:
     def test_single_person(self):
-        cliff = find_subsidy_cliff_income(1)
-        assert cliff == 15650 * 4  # $62,600
+        assert find_subsidy_cliff_income(1) == FIRST * 4
 
     def test_household_of_four(self):
-        cliff = find_subsidy_cliff_income(4)
-        assert cliff == 32150 * 4  # $128,600
+        assert find_subsidy_cliff_income(4) == (FIRST + 3 * EACH) * 4
 
 
 class TestOptimizerWithACA:
@@ -360,8 +337,7 @@ class TestOptimizerWithACA:
         result = optimize(scenario)
         assert isinstance(result, OptimizationResult)
         assert result.aca_subsidy_impact is not None
-        # MFJ household of 2: cliff at $84,600
-        assert result.subsidy_cliff_income == 21150 * 4
+        assert result.subsidy_cliff_income == (FIRST + EACH) * 4
 
     def test_yearly_detail_includes_aca_fields(self):
         """Per-year detail should include subsidy_lost and combined_cost."""

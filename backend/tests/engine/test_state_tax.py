@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from app.engine.rules import RULES
 from app.engine.state_tax import (
     calculate_state_tax,
     get_state_marginal_rate,
@@ -76,10 +77,10 @@ class TestCalculateStateTax:
         assert tax == pytest.approx(4_780.0, abs=1.0)
 
     def test_custom_flat_rate(self):
-        # Custom: 5% on income above federal deduction ($16,100 single)
-        # $100K - $16,100 = $83,900 * 0.05 = $4,195
+        # Custom: 5% on income above the federal standard deduction
+        deduction = RULES.federal.standard_deduction[FilingStatus.SINGLE]
         tax = calculate_state_tax(100_000, "custom", FilingStatus.SINGLE, custom_rate=0.05)
-        assert tax == pytest.approx(4_195.0, abs=1.0)
+        assert tax == pytest.approx((100_000 - deduction) * 0.05)
 
     def test_custom_no_rate_returns_zero(self):
         assert calculate_state_tax(100_000, "custom") == 0.0
@@ -141,7 +142,6 @@ class TestThresholdsFixedInLaw:
     in today's dollars its thresholds shrink by ``fixed_scale``."""
 
     def test_unindexed_brackets_shrink(self):
-        from app.engine.rules import RULES
         from app.engine.state_tax import _get_brackets
 
         face = RULES.states["AL"].brackets[FilingStatus.SINGLE]

@@ -5,7 +5,7 @@ import pytest
 
 from app.engine.cashflow import plan_for
 from app.engine.inflation import fixed_dollar_scale, nominal_scale, real_rate
-from app.engine.irmaa import calculate_irmaa, lookback_threshold_scale
+from app.engine.irmaa import IRMAA_TIERS, calculate_irmaa, lookback_threshold_scale
 from app.engine.optimizer import optimize
 from app.engine.state_tax import (
     calculate_state_tax,
@@ -90,9 +90,10 @@ class TestFixedThresholds:
 
 class TestIrmaaLookback:
     def test_tiers_two_years_later_sit_higher(self):
-        # 2026 MAGI just over the first single tier is compared with the 2028 tiers
-        assert calculate_irmaa(110_000, SINGLE) > 0
-        assert calculate_irmaa(110_000, SINGLE, lookback_threshold_scale(0.025)) == 0
+        # MAGI just over the first single tier is compared with the tiers two years on
+        magi = IRMAA_TIERS[0].single_max + 1_000
+        assert calculate_irmaa(magi, SINGLE) > 0
+        assert calculate_irmaa(magi, SINGLE, lookback_threshold_scale(0.025)) == 0
         assert lookback_threshold_scale(0) == 1
 
 

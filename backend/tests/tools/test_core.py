@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from app.engine.rules import RULES
 from app.engine.types import FilingStatus, ScenarioInput
 from app.tools import core
 from app.tools.draft import ScenarioDraft, generate_timeline
@@ -302,19 +303,22 @@ def test_reference_data():
 
 def test_state_brackets_and_retirement_rule():
     out = core.tax_brackets(FilingStatus.MFJ, "al")
-    assert out["tax_year"] == 2026
+    assert out["tax_year"] == RULES.year
+    top = RULES.federal.brackets[FilingStatus.MFJ][-1]
     assert out["federal"]["brackets_on_taxable_income"][-1] == {
-        "rate": 0.37,
-        "income_from": 768700,
+        "rate": top.rate,
+        "income_from": top.min,
         "income_to": None,
     }
     state = out["state"]
     assert state["code"] == "AL" and state["has_income_tax"] is True
-    assert state["standard_deduction"] == 8500
+    alabama = RULES.states["AL"]
+    assert state["standard_deduction"] == alabama.standard_deduction[FilingStatus.MFJ]
+    first = alabama.brackets[FilingStatus.MFJ][0]
     assert state["brackets_on_taxable_income"][0] == {
-        "rate": 0.02,
+        "rate": first.rate,
         "income_from": 0,
-        "income_to": 1000,
+        "income_to": first.max,
     }
     assert state["retirement_income"]["exclusions_by_age"] == [
         {"from_age": 65, "max_excluded_per_year": 6000}
