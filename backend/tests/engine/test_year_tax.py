@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from app.engine.optimizer import _build_year_detail, calculate_npv
+from app.engine.cashflow import calculate_npv
+from app.engine.report.year_detail import build_year_detail
 from app.engine.rules import rules_for
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
@@ -66,7 +67,11 @@ class TestYearTax:
         """$30,000 of benefits, $30,000 of other income, one person 65 in 2026: the
         untaxed benefits and the 65+ deductions account for the whole difference."""
         yt = YearTax(
-            RULES, SINGLE, social_security=30_000, extra_deduction=2_000, senior_bonus_people=1
+            RULES,
+            SINGLE,
+            social_security=30_000,
+            extra_deduction=2_000,
+            senior_bonus_people=1,
         )
         untaxed, deductions = yt.federal_adjustments(60_000)
         # Provisional 45,000: 85% of 11,000 over 34,000 plus 4,500 is taxable
@@ -230,7 +235,7 @@ class TestOptimizerUsesTaxableBenefits:
         full = _scenario(state="OR")
         partial = _scenario(social_security=28_000, state="OR")
         schedule = [60_000.0]
-        cost = lambda s: _build_year_detail(s, schedule)[0][0].tax_cost  # noqa: E731
+        cost = lambda s: build_year_detail(s, schedule)[0][0].tax_cost  # noqa: E731
         assert cost(partial) < cost(full)
         gain = lambda s: calculate_npv(s, schedule) - calculate_npv(s, [0.0])  # noqa: E731
         assert gain(partial) > gain(full)

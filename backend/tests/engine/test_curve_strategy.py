@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.engine.cashflow import calculate_npv, fundable_conversions
 from app.engine.curve_strategy import (
     DEFAULT_CURVE_STRATEGY,
     _get_strategy,
@@ -10,8 +11,9 @@ from app.engine.curve_strategy import (
 )
 from app.engine.dp import dp_optimize
 from app.engine.heuristic import _global_bracket_fill_for_cap, bracket_fill_curve
-from app.engine.optimizer import _build_year_detail, calculate_npv, optimize
-from app.engine.retirement import fundable_conversions, resolve_states
+from app.engine.optimizer import optimize
+from app.engine.report.year_detail import build_year_detail
+from app.engine.retirement import resolve_states
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput, YearDetail
 
 # ── Fixtures ──────────────────────────────────────────────────────────
@@ -149,7 +151,7 @@ class TestBuildCurvePoint:
         assert d.marginal_bracket == "12%"
 
     def test_rmd_amounts_match_optimizer_detail(self):
-        """build_curve_point must agree with _build_year_detail on tax cost and
+        """build_curve_point must agree with build_year_detail on tax cost and
         bracket fill when the person is past RMD start age.  This is the parity
         regression test for the 'RMD not in effective_income' bug."""
         scenario = ScenarioInput(
@@ -169,7 +171,7 @@ class TestBuildCurvePoint:
         conversions = [80_000, 80_000, 40_000]
 
         pt = build_curve_point(scenario, sum(conversions), conversions)
-        detail, bracket_fill, _, _ = _build_year_detail(scenario, conversions)
+        detail, bracket_fill, _, _ = build_year_detail(scenario, conversions)
 
         for i in range(len(scenario.timeline)):
             assert abs(pt.yearly_detail[i].tax_cost - detail[i].tax_cost) < 1, (

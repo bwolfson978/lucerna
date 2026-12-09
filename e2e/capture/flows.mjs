@@ -310,7 +310,7 @@ export const flows = {
   },
 
   connect: {
-    title: 'Claude & ChatGPT page and its header link',
+    title: 'Connect page and the header\'s Connect your agent',
     paths: [
       'frontend/src/app/connect/',
       'frontend/src/components/connect/',
@@ -326,7 +326,31 @@ export const flows = {
       const toggle = page.getByRole('button', { name: 'Toggle menu' })
       if (await toggle.isVisible()) {
         await toggle.click()
-        await shot('menu', 'Phone menu', { element: page.getByRole('navigation', { name: 'Mobile' }) })
+        const menu = page.getByRole('navigation', { name: 'Mobile' })
+        await shot('menu', 'Phone menu', { element: menu })
+        // "Connect your agent" opens its chooser as a sheet (after the PR that added it).
+        const item = menu.getByRole('button', { name: /Connect your agent/ })
+        if (await item.count()) {
+          await item.click()
+          await page.waitForTimeout(400)
+          await shot('connect-sheet', 'Phone menu: Connect your agent sheet')
+        }
+        return
+      }
+      const nav = page.getByRole('navigation', { name: 'Main' })
+      const item = nav.getByRole('button', { name: /Connect your agent/ })
+      if (await item.count()) {
+        await page.goto('/')
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /Connect your agent/ }).click()
+        await page.waitForTimeout(400)
+        await shot('connect-menu-screen', 'Landing page with Connect your agent open')
+        await page.getByRole('button', { name: /Add to ChatGPT/ }).click()
+        await page.waitForTimeout(300)
+        await shot('connect-chatgpt', 'Connect your agent: ChatGPT steps', { element: page.locator('#connect-agent-menu') })
+        await page.getByRole('button', { name: /Copy setup prompt/ }).click()
+        await page.waitForTimeout(300)
+        await shot('connect-prompt', 'Connect your agent: setup prompt', { element: page.locator('#connect-agent-menu') })
       }
     },
   },

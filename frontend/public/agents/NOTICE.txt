@@ -1,0 +1,4 @@
+These logos come from Lobe Icons (@lobehub/icons-static-svg 1.107.0, MIT License,
+https://github.com/lobehub/lobe-icons), with sizing attributes removed and currentColor set
+to ink. Each logo is a trademark of its owner and is shown only to say the site works with
+that assistant.

@@ -19,7 +19,8 @@ from app.engine.aca import (
     federal_poverty_level,
     find_subsidy_cliff_income,
 )
-from app.engine.optimizer import calculate_npv, optimize
+from app.engine.cashflow import calculate_npv
+from app.engine.optimizer import optimize
 from app.engine.rules import rules_for
 from app.engine.types import (
     FilingStatus,

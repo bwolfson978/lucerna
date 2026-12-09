@@ -17,18 +17,18 @@
       "app.db.scenarios.update": 46.8,
       "app.engine.cashflow._build": 12.0,
       "app.engine.heuristic._global_bracket_fill_for_cap": 15.0,
-      "app.engine.optimizer._build_year_detail": 11.0,
       "app.engine.optimizer._refine_within_grid": 14.0,
-      "app.engine.optimizer._run_scipy": 10.1,
+      "app.engine.optimizer._run_scipy": 10.0,
       "app.engine.optimizer._with_conversion_ladder": 11.0,
       "app.engine.optimizer._with_optimal_schedule": 10.0,
-      "app.engine.optimizer.optimize": 15.0,
+      "app.engine.optimizer.optimize": 10.0,
+      "app.engine.report.trace._build_aca_summary": 10.0,
+      "app.engine.report.trace._build_sensitivity_notes": 19.0,
+      "app.engine.report.trace._cost_of_converting_more": 13.0,
+      "app.engine.report.trace._find_binding_constraint": 17.0,
+      "app.engine.report.year_detail.build_year_detail": 11.0,
       "app.engine.state_tax.get_state_marginal_rate": 11.7,
       "app.engine.state_tax.retirement_exclusion": 11.0,
-      "app.engine.trace._build_aca_summary": 10.0,
-      "app.engine.trace._build_sensitivity_notes": 19.0,
-      "app.engine.trace._cost_of_converting_more": 13.0,
-      "app.engine.trace._find_binding_constraint": 17.0,
       "app.main._verify_metrics_token": 13.3,
       "app.mcp.server._IdentifyCaller.__call__": 12.0,
       "app.mcp.server.save_scenario": 10.4,
@@ -42,9 +42,7 @@
       "app.tools.feedback.submit": 11.1
     },
     "duplicates": {
-      "app/agent/demo.py | app/agent/offline.py": 1,
-      "app/engine/early_withdrawal.py | app/engine/retirement.py": 2,
-      "app/engine/retirement.py | app/engine/retirement.py": 1
+      "app/agent/demo.py | app/agent/offline.py": 1
     }
   },
   "frontend": {
@@ -63,7 +61,7 @@
       "components.common.ConfirmDialog.ConfirmDialog": 24.6,
       "components.common.DeleteAccountCard.DeleteAccountDialog": 11.0,
       "components.common.FeedbackForm.FeedbackForm": 16.1,
-      "components.common.Header.Header": 34.6,
+      "components.common.Header.Header": 25.5,
       "components.conversation.Composer.Composer": 31.5,
       "components.conversation.ConversationThread.AssistantMessage": 12.0,
       "components.conversation.ConversationThread.ConversationThread": 30.2,
@@ -74,8 +72,7 @@
       "components.conversation.ReplyFeedback.ReplyFeedback": 16.0,
       "components.conversation.ScenarioPanel.MoreDetails": 14.2,
       "components.conversation.ScenarioPanel.ScenarioSheet": 16.0,
-      "components.conversation.ScenarioWorkspace.PanelSlot": 10.2,
-      "components.conversation.ScenarioWorkspace.ScenarioWorkspace": 169.3,
+      "components.conversation.ScenarioWorkspace.ScenarioWorkspace": 156.9,
       "components.conversation.UserMessage.EditBox": 16.5,
       "components.conversation.parts.McpAppFrame.McpAppFrame": 134.1,
       "components.conversation.parts.ViewFallback.ViewFallback": 73.0,
@@ -137,9 +134,7 @@
       "frontend/src/app/error.tsx | frontend/src/app/global-error.tsx": 1,
       "frontend/src/app/methodology/MethodologyPageClient.tsx | frontend/src/components/methodology/methodology-content.tsx": 1,
       "frontend/src/components/account/AccountSettings.tsx | frontend/src/components/scenarios/SavedScenariosTable.tsx": 1,
-      "frontend/src/components/common/ConfirmDialog.tsx | frontend/src/components/conversation/ScenarioWorkspace.tsx": 1,
       "frontend/src/components/common/icons.tsx | frontend/src/components/common/icons.tsx": 4,
-      "frontend/src/components/conversation/ScenarioWorkspace.tsx | frontend/src/lib/agent/conversation.ts": 1,
       "frontend/src/lib/auth.tsx | frontend/src/lib/auth.tsx": 1,
       "ui/src/format.ts | ui/src/format.ts": 1
     }

@@ -11,28 +11,23 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import posthog from "posthog-js";
 import { IconTile, RUN_MESSAGE } from "@lucerna/ui";
 import { AUTH_ENABLED, SignInButton, useAuth, useUser } from "@/lib/auth";
 import { Header } from "@/components/common/Header";
 import { PageFooter } from "@/components/common/PageFooter";
-import { Card } from "@/components/ui/card";
 import { GlowButton } from "@/components/common/GlowButton";
-import { SaveResultsBanner, type SaveBannerState } from "@/components/common/SaveResultsBanner";
+import { SaveResultsBanner } from "@/components/common/SaveResultsBanner";
 import { SignInRequired } from "@/components/common/SignInRequired";
-import {
-  MethodologyProvider,
-  useMethodologyOptional,
-} from "@/components/methodology/MethodologyContext";
+import { MethodologyProvider } from "@/components/methodology/MethodologyContext";
 import { MethodologyLayout } from "@/components/methodology/MethodologyLayout";
 import { apiClient } from "@/lib/api/client";
-import { ScenariosApiError, createScenariosApi } from "@/lib/api/scenarios";
+import { createScenariosApi } from "@/lib/api/scenarios";
 import { fetchDemoConversation } from "@/lib/agent/client";
 import type { DemoTour } from "@/lib/demo/tour";
 import { loadConversation, latestResultId } from "@/lib/agent/conversation";
 import type { AgentErrorCode, ConversationEvent, DemoConversation } from "@/lib/agent/types";
-import type { OptimizationResult, ScenarioInput } from "@/lib/types";
+import type { OptimizationResult } from "@/lib/types";
 import {
   EMPTY_DRAFT,
   applyDraftPatch,
@@ -43,7 +38,24 @@ import {
   type ScenarioDraft,
 } from "@/lib/scenario/draft";
 import { changeSummary, changedFields, detailCount, draftKey } from "@/lib/scenario/changes";
+import {
+  SESSION_KEYS,
+  readPanelChoice,
+  readSession,
+  removeSession,
+  writePanelChoice,
+  writeSession,
+  type WorkspaceVariant,
+} from "@/lib/scenario/storage";
+import {
+  CONVERSATION,
+  historyEntry,
+  isViewEntry,
+  viewFromHistory,
+  type View,
+} from "@/lib/scenario/views";
 import { CURRENT_YEAR } from "@/lib/utils/constants";
+import { useAutoSave } from "@/hooks/useAutoSave";
 import { useConversation } from "@/hooks/useConversation";
 import { usePrefersReducedMotion } from "@/hooks/useInView";
 import { cn } from "@/lib/utils";
@@ -51,11 +63,15 @@ import { ConversationContext, type ConversationContextValue } from "./Conversati
 import { ConversationThread } from "./ConversationThread";
 import { Composer } from "./Composer";
 import { FullResultsView } from "./FullResultsView";
-import { Markdown } from "./Markdown";
+import { AssistantIntro } from "./AssistantIntro";
+import { DemoCta } from "./DemoCta";
+import { DemoIntro } from "./DemoIntro";
+import { PageIntro } from "./PageIntro";
+import { PanelSlot } from "./PanelSlot";
 import { ScenarioDetailsView } from "./ScenarioDetailsView";
+import { StartOver } from "./StartOver";
 import {
   ScenarioBar,
-  ScenarioPanel,
   ScenarioSheet,
   scenarioStatus,
   type DetailsSection,
@@ -63,113 +79,15 @@ import {
   type ScenarioStatus,
 } from "./ScenarioPanel";
 
-type Variant = "calculator" | "demo";
-
-const KEYS = {
-  calculator: {
-    conversation: "lucerna:conversation:v1",
-    draft: "lucerna:draft:v1",
-    ran: "lucerna:draft-ran:v1",
-    unsaved: "lucerna:unsaved-runs:v1",
-    saved: "lucerna:saved-scenario:v1",
-  },
-  demo: {
-    conversation: "lucerna:demo-conversation:v1",
-    draft: "lucerna:demo-draft:v1",
-    ran: "lucerna:demo-draft-ran:v1",
-    unsaved: "lucerna:demo-unsaved-runs:v1",
-    saved: "lucerna:demo-saved-scenario:v1",
-  },
-} as const;
-
-function readSession<T>(key: string): T | null {
-  try {
-    const raw = sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSession(key: string, value: unknown): void {
-  try {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage unavailable; state lives for this page view.
-  }
-}
-
-function removeSession(key: string): void {
-  try {
-    sessionStorage.removeItem(key);
-  } catch {
-    // Storage unavailable.
-  }
-}
-
-// Whether the visitor last left the desktop scenario panel open or folded away.
-const PANEL_KEY = "lucerna:scenario-panel:v1";
-
-function readPanelChoice(): boolean | null {
-  try {
-    const value = localStorage.getItem(PANEL_KEY);
-    return value === "open" ? true : value === "closed" ? false : null;
-  } catch {
-    return null;
-  }
-}
-
-function writePanelChoice(open: boolean): void {
-  try {
-    localStorage.setItem(PANEL_KEY, open ? "open" : "closed");
-  } catch {
-    // Storage unavailable; the choice lasts for this page view.
-  }
-}
-
 const isDesktop = () => window.matchMedia?.("(min-width: 1024px)").matches ?? false;
-
-/** What fills the page beside the scenario panel. */
-type View =
-  | { kind: "conversation" }
-  | { kind: "results"; id: string }
-  | { kind: "details"; section?: DetailsSection };
-
-const CONVERSATION: View = { kind: "conversation" };
-
-/** The view a history entry holds. Views are history entries so Back returns to the chat. */
-function viewFromHistory(state: unknown): View {
-  const s = state as { lucernaResults?: string; lucernaDetails?: string } | null;
-  if (s?.lucernaResults) return { kind: "results", id: s.lucernaResults };
-  if (s?.lucernaDetails) {
-    const section = s.lucernaDetails as DetailsSection | "all";
-    return { kind: "details", section: section === "all" ? undefined : section };
-  }
-  return CONVERSATION;
-}
-
-function historyEntry(view: View): { state: object; url: string } {
-  if (view.kind === "results") {
-    return { state: { lucernaResults: view.id }, url: `?view=results&result=${view.id}` };
-  }
-  if (view.kind === "details") {
-    return {
-      state: { lucernaDetails: view.section ?? "all" },
-      url: `?view=details${view.section ? `&section=${view.section}` : ""}`,
-    };
-  }
-  return { state: {}, url: window.location.pathname };
-}
-
-const isViewEntry = (state: unknown) => viewFromHistory(state).kind !== "conversation";
 
 const DEMO_STATUS: ScenarioStatus = { tone: "done", text: "From the example, read only" };
 
 // The conversation column and the message box share one width.
 const CHAT_WIDTH = "max-w-[720px]";
 
-export function ScenarioWorkspace({ variant }: { variant: Variant }) {
-  const keys = KEYS[variant];
+export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
+  const keys = SESSION_KEYS[variant];
   const isDemo = variant === "demo";
   const reducedMotion = usePrefersReducedMotion();
 
@@ -288,53 +206,13 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   // account, from the header or the save banner.
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
-  const [saveStates, setSaveStates] = useState<Record<string, SaveBannerState>>({});
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  // Saves run one at a time, so a second run can't create a copy while the first
-  // save is still waiting for its id.
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  // What each failed save needs to be tried again from the banner.
-  const failedSaves = useRef<Record<string, [ScenarioInput, OptimizationResult, ScenarioDraft]>>(
-    {}
-  );
-
-  const saveResult = useCallback(
-    (id: string, input: ScenarioInput, result: OptimizationResult, draft: ScenarioDraft) => {
-      if (!AUTH_ENABLED || isDemo) return;
-      if (!isSignedIn) {
-        writeSession(keys.unsaved, [id]);
-        return;
-      }
-      setBannerDismissed(false);
-      setSaveStates((s) => ({ ...s, [id]: "saving" }));
-      delete failedSaves.current[id];
-      const api = createScenariosApi(getToken);
-      saveQueue.current = saveQueue.current.then(async () => {
-        try {
-          const savedId = readSession<string>(keys.saved);
-          const updated = savedId
-            ? await api.update(savedId, input, result, draft).catch((err: unknown) => {
-                // Deleted since (here or in a chat): save it again as new.
-                if (err instanceof ScenariosApiError && err.status === 404) return null;
-                throw err;
-              })
-            : null;
-          if (!updated) writeSession(keys.saved, (await api.save(input, result, draft)).id);
-          setSaveStates((s) => ({ ...s, [id]: "saved" }));
-        } catch {
-          failedSaves.current[id] = [input, result, draft];
-          setSaveStates((s) => ({ ...s, [id]: "failed" }));
-        }
-      });
-    },
-    [isDemo, isSignedIn, getToken, keys.unsaved, keys.saved]
-  );
-
-  /** Begin a new scenario: later runs save a new copy instead of overwriting. */
-  const startNewScenario = useCallback(() => {
-    removeSession(keys.saved);
-    removeSession(keys.unsaved);
-  }, [keys.saved, keys.unsaved]);
+  const autoSave = useAutoSave({
+    enabled: AUTH_ENABLED && !isDemo,
+    signedIn: !!isSignedIn,
+    keys,
+    getToken,
+  });
+  const { ran: saveRun, flushUnsaved, startNew: startNewScenario, adopt: adoptSaved } = autoSave;
 
   // A run from the Run button is waiting for the assistant's result.
   const pendingRun = useRef(false);
@@ -347,10 +225,14 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
       if (pendingRun.current) {
         pendingRun.current = false;
         posthog.capture("scenario_completed", { via: "assistant" });
-        saveResult(event.result_id, event.result.input, event.result, draftRef.current);
+        saveRun(event.result_id, {
+          input: event.result.input,
+          result: event.result,
+          draft: draftRef.current,
+        });
       }
     },
-    [markRan, saveResult]
+    [markRan, saveRun]
   );
 
   // ----------------------------------------------------------- conversation
@@ -465,22 +347,10 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   // page reload a Google sign-in brings; an id whose result isn't restored yet waits. A
   // result too big to keep in storage comes back empty: it is recomputed from its input
   // and saved once it arrives.
-  useEffect(() => {
-    if (!isSignedIn) return;
-    const unsaved = readSession<string[]>(keys.unsaved);
-    if (!unsaved?.length) return;
-    const waiting = unsaved.filter((id) => {
-      const stored = state.results[id];
-      if (!stored) return true;
-      if (!stored.result) {
-        ensureResult(id);
-        return true;
-      }
-      saveResult(id, stored.result.input, stored.result, draftRef.current);
-      return false;
-    });
-    if (waiting.length !== unsaved.length) writeSession(keys.unsaved, waiting);
-  }, [isSignedIn, state.results, keys.unsaved, saveResult, ensureResult]);
+  useEffect(
+    () => flushUnsaved(state.results, ensureResult, draftRef.current),
+    [flushUnsaved, state.results, ensureResult]
+  );
 
   // ------------------------------------------------------------------ views
   const [view, setView] = useState<View>(CONVERSATION);
@@ -496,7 +366,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
 
   const openView = useCallback((next: View) => {
     if (viewRef.current.kind === "conversation") scrollBeforeView.current = window.scrollY;
-    const { state: entry, url } = historyEntry(next);
+    const { state: entry, url } = historyEntry(next, window.location.pathname);
     // From one view to the next, replace, so Back still returns to the conversation.
     if (isViewEntry(window.history.state)) window.history.replaceState(entry, "", url);
     else window.history.pushState(entry, "", url);
@@ -619,8 +489,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
           updateDraft(opened);
           markRan(opened);
         }
-        removeSession(keys.unsaved);
-        writeSession(keys.saved, savedId);
+        adoptSaved(savedId);
         addResult({ result_id: id, label: detail.name, result });
         posthog.capture("saved_scenario_opened");
         window.history.replaceState(null, "", window.location.pathname);
@@ -642,11 +511,10 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
     isSignedIn,
     getToken,
     keys.conversation,
-    keys.saved,
-    keys.unsaved,
     addResult,
     updateDraft,
     markRan,
+    adoptSaved,
   ]);
 
   const applyWhatIf = useCallback(
@@ -688,7 +556,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
         addResult({ result_id: id, label: "Your scenario", result });
         markRan(current);
         posthog.capture("scenario_completed", { via: "direct" });
-        saveResult(id, result.input, result, current);
+        saveRun(id, { input: result.input, result, draft: current });
         openView({ kind: "results", id });
       } catch {
         setRunError("Your scenario couldn't be run just now. Try again in a moment.");
@@ -696,7 +564,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
         setRunning(false);
       }
     },
-    [addResult, markRan, saveResult, openView]
+    [addResult, markRan, saveRun, openView]
   );
 
   const runScenario = useCallback(async () => {
@@ -828,13 +696,8 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
     );
   } else if (openStored && view.kind === "results") {
     const isOwn = openStored.label === "Your scenario" && !isDemo;
-    const saveState = saveStates[view.id];
-    const showBanner =
-      AUTH_ENABLED &&
-      isOwn &&
-      isLoaded &&
-      !bannerDismissed &&
-      (!isSignedIn || saveState === "saving" || saveState === "saved" || saveState === "failed");
+    const saveBanner = autoSave.banner(view.id);
+    const showBanner = AUTH_ENABLED && isOwn && isLoaded && saveBanner !== null;
     body = (
       <FullResultsView
         stored={openStored}
@@ -845,12 +708,9 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
           showBanner ? (
             <SaveResultsBanner
               show
-              state={isSignedIn ? saveState : "prompt"}
-              onDismiss={() => setBannerDismissed(true)}
-              onRetry={() => {
-                const failed = failedSaves.current[view.id];
-                if (failed) saveResult(view.id, ...failed);
-              }}
+              state={saveBanner ?? undefined}
+              onDismiss={autoSave.dismiss}
+              onRetry={() => autoSave.retry(view.id)}
               signInButton={
                 <SignInButton>
                   <GlowButton size="sm">Save with a free account</GlowButton>
@@ -932,7 +792,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
             }}
           />
         )}
-        {!isDemo && state.messages.length > 0 && !state.streaming && (
+        {!isDemo && state.messages.length > 0 && !state.streaming && !autoSave.saving && (
           <StartOver
             onConfirm={() => {
               reset();
@@ -1033,244 +893,6 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-
-/**
- * The desktop panel. The methodology sidebar takes its place while open. Opening the
- * panel (the bar's Review, the strip's arrow) closes that sidebar and brings focus to
- * the panel; hiding it returns focus to the strip.
- */
-function PanelSlot({
-  revealKey,
-  open,
-  animate,
-  onShow,
-  onHide,
-  ...props
-}: ScenarioPanelProps & {
-  revealKey: number;
-  open: boolean;
-  animate: boolean;
-  onShow: () => void;
-  onHide: () => void;
-}) {
-  const methodology = useMethodologyOptional();
-  const closeMethodology = methodology?.closeSidebar;
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const stripRef = useRef<HTMLButtonElement>(null);
-  const hide = () => {
-    onHide();
-    requestAnimationFrame(() => stripRef.current?.focus());
-  };
-
-  useEffect(() => {
-    if (revealKey === 0) return;
-    closeMethodology?.();
-    const frame = requestAnimationFrame(() => {
-      const heading = headingRef.current;
-      heading?.focus();
-      // A brief ring so the eye finds the panel.
-      heading
-        ?.closest("aside")
-        ?.animate?.(
-          [
-            { boxShadow: "inset 0 0 0 2px rgba(45,106,79,0.35)" },
-            { boxShadow: "inset 0 0 0 2px rgba(45,106,79,0)" },
-          ],
-          { duration: 900, easing: "ease-out" }
-        );
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [revealKey, closeMethodology]);
-
-  return (
-    <ScenarioPanel
-      ref={headingRef}
-      stripRef={stripRef}
-      open={open}
-      animate={animate}
-      onShow={onShow}
-      onHide={hide}
-      hidden={methodology?.isOpen}
-      {...props}
-    />
-  );
-}
-
-function PageIntro({ isDemo }: { isDemo: boolean }) {
-  if (isDemo) {
-    return (
-      <div className="flex flex-col gap-3">
-        <span className="eyebrow-pine block">Example conversation</span>
-        <h1 className="display-heading text-display">
-          Meet Margaret. <em>Her window is open.</em>
-        </h1>
-        <p className="max-w-[620px] text-body leading-relaxed text-text-secondary">
-          Margaret, 63, retired from nursing last year with $1.4 million in her 401(k). Here&apos;s
-          how she talked it through. Ask your own follow-up questions about her results below.
-        </p>
-      </div>
-    );
-  }
-  // On desktop the scenario panel carries the heading.
-  return (
-    <h1 className="display-heading text-display lg:sr-only">
-      Run <em>your numbers.</em>
-    </h1>
-  );
-}
-
-function AssistantBubble({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex max-w-[680px] flex-col gap-3 text-[16px] leading-relaxed text-ink-soft">
-      {children}
-    </div>
-  );
-}
-
-function AssistantIntro({
-  hasDraft,
-  empty,
-  onStart,
-  onFillIn,
-}: {
-  hasDraft: boolean;
-  empty: boolean;
-  onStart: (text: string) => void;
-  /** Open the scenario to type the numbers in directly. */
-  onFillIn: () => void;
-}) {
-  const starters = hasDraft
-    ? ["Run my scenario", "Explain what I've entered so far"]
-    : ["How do Roth conversions work?"];
-  return (
-    <div className="flex flex-col gap-default">
-      <AssistantBubble>
-        <Markdown
-          text={
-            hasDraft
-              ? "I can see the scenario you've started. Tell me what's different, or ask me to run it."
-              : "Let's map out your situation. Tell me the month and year you were born, whether you file single or jointly, your income this year, your traditional IRA or 401(k) balance, and when you plan to start drawing on it. A sentence or two is plenty. See the starter prompt below."
-          }
-        />
-        {!hasDraft && (
-          <p className="text-[15px] text-text-tertiary">
-            Prefer to type the numbers in yourself?{" "}
-            <button
-              type="button"
-              onClick={onFillIn}
-              className="font-semibold text-pine underline decoration-border underline-offset-4 transition-colors duration-200 hover:decoration-pine"
-            >
-              Fill in your scenario
-            </button>
-          </p>
-        )}
-      </AssistantBubble>
-      {empty && (
-        <div className="flex flex-wrap gap-2">
-          {starters.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                posthog.capture("starter_tapped", { starter: s });
-                onStart(s);
-              }}
-              className="min-h-[40px] rounded-full border border-border bg-white px-4 py-2 text-left text-[14.5px] font-medium text-text-primary transition-colors duration-200 hover:border-pine-mid hover:text-pine"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Starts the message box on the calculator, in the order the scenario asks for things. */
 const SAMPLE_MESSAGE =
   "I was born in March 1971 and I'm single, with $95,000 of income this year. I have $650,000 in a traditional 401(k) and plan to start drawing on it at 62.";
-
-/** Clearing the conversation can't be undone, so it asks once, inline. */
-function StartOver({ onConfirm }: { onConfirm: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const link =
-    "min-h-[36px] text-body-sm underline decoration-border underline-offset-4 transition-colors";
-  if (!asking) {
-    return (
-      <button
-        type="button"
-        onClick={() => setAsking(true)}
-        className={cn(link, "self-start text-text-tertiary hover:text-text-primary")}
-      >
-        Start over
-      </button>
-    );
-  }
-  return (
-    <div className="flex items-center gap-4 self-start text-body-sm" role="group">
-      <span className="text-text-secondary">Clear this conversation?</span>
-      <button
-        type="button"
-        autoFocus
-        onClick={onConfirm}
-        className={cn(link, "font-semibold text-negative hover:decoration-negative")}
-      >
-        Clear
-      </button>
-      <button
-        type="button"
-        onClick={() => setAsking(false)}
-        className={cn(link, "text-text-tertiary hover:text-text-primary")}
-      >
-        Keep it
-      </button>
-    </div>
-  );
-}
-
-function DemoIntro({ error, onRetry }: { error: boolean; onRetry: () => void }) {
-  if (!error) return null;
-  return (
-    <Card className="border-negative">
-      <p className="text-body text-negative">We couldn&apos;t load the example conversation.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-default text-body-sm font-medium text-accent hover:text-accent-hover"
-      >
-        Try again
-      </button>
-    </Card>
-  );
-}
-
-function DemoCta({ onRestart }: { onRestart: () => void }) {
-  return (
-    <div className="relative flex flex-col gap-default overflow-hidden rounded-[26px] bg-pine-deep p-comfortable sm:flex-row sm:items-center sm:justify-between sm:p-section">
-      <div className="dark-wash" />
-      <div className="relative flex flex-col gap-1">
-        <h2 className="font-serif text-[24px] font-semibold leading-tight text-white">
-          Ready to try yours?
-        </h2>
-        <p className="text-body-sm text-pine-haze">
-          Tell the assistant about your situation and see your own schedule.
-        </p>
-      </div>
-      <div className="relative flex flex-col gap-2 sm:flex-row">
-        <Link
-          href="/calculator"
-          className="btn-paper"
-          onClick={() =>
-            posthog.capture("cta_clicked", { cta: "try_yours", source: "demo_conversation" })
-          }
-        >
-          Discuss your numbers
-        </Link>
-        <button type="button" className="btn-outline-paper" onClick={onRestart}>
-          Replay example
-        </button>
-      </div>
-    </div>
-  );
-}

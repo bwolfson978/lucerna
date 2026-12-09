@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from app.engine.optimizer import _build_year_detail, optimize
+from app.engine.optimizer import optimize
+from app.engine.report.year_detail import build_year_detail
 from app.engine.retirement import post_timeline_tax
 from app.engine.rules import rules_for
 from app.engine.state_tax import calculate_state_tax, retirement_exclusion, retirement_rule
@@ -22,7 +23,7 @@ MFJ = FilingStatus.MFJ
 
 def _year(state: str, age: float, wages: float = 50_000, **kw) -> YearTax:
     return YearTax(
-        rules=RULES,
+        RULES,
         filing_status=kw.pop("fs", SINGLE),
         state=state,
         other_income=wages,
@@ -106,7 +107,12 @@ class TestPhaseout:
 
     def test_phaseout_vectorized(self):
         got = retirement_exclusion(
-            RULES, "CT", SINGLE, 50, np.array([50_000.0, 50_000.0]), np.array([70_000.0, 90_000.0])
+            RULES,
+            "CT",
+            SINGLE,
+            50,
+            np.array([50_000.0, 50_000.0]),
+            np.array([70_000.0, 90_000.0]),
         )
         assert got == pytest.approx([50_000, 20_000])
 
@@ -179,7 +185,7 @@ class TestOptimizer:
 
         # The same schedule costs less tax with the exclusion than without it
         schedule = result.yearly_conversions
-        with_exclusion = _build_year_detail(_scenario("NY", age=60), schedule)[2]
+        with_exclusion = build_year_detail(_scenario("NY", age=60), schedule)[2]
         monkeypatch.setattr("app.engine.state_tax.retirement_rule", lambda rules, state: None)
-        without = _build_year_detail(_scenario("NY", age=60), schedule)[2]
+        without = build_year_detail(_scenario("NY", age=60), schedule)[2]
         assert with_exclusion < without

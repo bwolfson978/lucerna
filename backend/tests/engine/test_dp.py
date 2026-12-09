@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from app.engine.cashflow import plan_for
+from app.engine.cashflow import calculate_npv, plan_for
 from app.engine.dp import (
     _dp_backward_2d,
     _post_timeline_values,
     _year_cash,
     dp_optimize,
 )
-from app.engine.optimizer import calculate_npv, optimize
+from app.engine.optimizer import optimize
 from app.engine.rmd import calculate_rmd
 from app.engine.rules import rules_for
 from app.engine.tax import calculate_federal_tax, vectorized_federal_tax

@@ -2,18 +2,18 @@
 
 import pytest
 
+from app.engine.cashflow import calculate_npv
 from app.engine.heuristic import greedy_bracket_fill
 from app.engine.optimizer import (
     _alike_groups,
-    _build_rmd_projection,
-    _build_year_detail,
     _runs,
     _Simplifier,
     _simplify_schedule,
     _strays,
-    calculate_npv,
     optimize,
 )
+from app.engine.report.rmd import build_rmd_projection
+from app.engine.report.year_detail import build_year_detail
 from app.engine.rmd import get_distribution_period
 from app.engine.types import (
     ConversionPreferences,
@@ -510,7 +510,7 @@ class TestStateTaxIntegration:
     def test_yearly_detail_includes_state_tax_cost(self):
         """yearly_detail should report state_tax_cost when state is set."""
         with_ca = self._base_scenario(state="CA")
-        detail, *_ = _build_year_detail(with_ca, [40_000.0, 0.0, 0.0])
+        detail, *_ = build_year_detail(with_ca, [40_000.0, 0.0, 0.0])
 
         assert detail[0].state_tax_cost > 0
         assert detail[0].tax_cost == pytest.approx(
@@ -613,7 +613,7 @@ class TestRmdUsesPreGrowthBalance:
         """
         # User retiring at 74 — well into RMD territory
         scenario = self._rmd_scenario(age=70, retirement_age=70)
-        projection = _build_rmd_projection(scenario, [0.0])
+        projection = build_rmd_projection(scenario, [0.0])
         assert projection is not None and projection.yearly_detail
 
         for detail in projection.yearly_detail:
@@ -636,7 +636,7 @@ class TestRmdUsesPreGrowthBalance:
         g = 0.07
         balance = 500_000
         scenario = self._rmd_scenario(age=70, retirement_age=70, balance=balance, growth_rate=g)
-        projection = _build_rmd_projection(scenario, [0.0])
+        projection = build_rmd_projection(scenario, [0.0])
         assert projection is not None and projection.yearly_detail
 
         first = projection.yearly_detail[0]
@@ -671,13 +671,13 @@ class TestRmdStartAgeFollowsPlanYear:
         )
 
     def test_born_1959_starts_at_73(self):
-        projection = _build_rmd_projection(self._scenario(67, 2026), [0.0])
+        projection = build_rmd_projection(self._scenario(67, 2026), [0.0])
         assert projection is not None
         assert projection.rmd_start_age == 73
 
     def test_born_1960_starts_at_75_in_a_2027_plan(self):
         # 67 in 2027 means born 1960, so RMDs start at 75, not 73
-        projection = _build_rmd_projection(self._scenario(67, 2027), [0.0])
+        projection = build_rmd_projection(self._scenario(67, 2027), [0.0])
         assert projection is not None
         assert projection.rmd_start_age == 75
         assert projection.rmd_start_year == 2035

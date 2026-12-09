@@ -6,7 +6,7 @@ import { CHART_COLORS, PALETTE } from "./colors";
 // own marks (conversion bars, income bars, the dashed bar of a year still to come) on a
 // 24 unit grid; seals on a 20 unit grid.
 
-export type IconGlyph = "inputs" | "optimizer" | "scenario" | "search";
+export type IconGlyph = "agent" | "inputs" | "optimizer" | "scenario" | "search";
 export type IconSeal = "best" | "done" | "draft" | "lock";
 
 const STROKE = {
@@ -17,10 +17,34 @@ const STROKE = {
   strokeLinejoin: "round",
 } as const;
 
+const WHITE = "#ffffff";
+
 // Four bars across the grid, as in the logo.
 const BAR_X = [2, 7.33, 12.67, 18];
 
 const GLYPHS: Record<IconGlyph, ReactNode> = {
+  // Your AI agent: the dotted frame it works in and its pointer, as computer use is drawn.
+  agent: (
+    <>
+      <rect
+        x="2.25"
+        y="3.25"
+        width="16"
+        height="12.5"
+        rx="2.6"
+        {...STROKE}
+        strokeLinecap="butt"
+        strokeDasharray="2 2"
+      />
+      <path
+        d="M13.2 10.6v9.9l2.7-2.6 1.9 4.1 1.9-.9-1.9-4.1 3.8-.2z"
+        fill={PALETTE.pine}
+        stroke={WHITE}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   // The scenario's facts, one line each: set, changed, not yet given.
   inputs: (
     <>
@@ -84,8 +108,6 @@ const GLYPHS: Record<IconGlyph, ReactNode> = {
     </>
   ),
 };
-
-const WHITE = "#ffffff";
 
 const SEALS: Record<IconSeal, ReactNode> = {
   // The diamond the conversion slider puts at the most savings.

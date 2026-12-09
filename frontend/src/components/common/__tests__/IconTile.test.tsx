@@ -18,3 +18,9 @@ it("draws a seal only when one is given", () => {
   rerender(<IconTile glyph="optimizer" seal="best" />);
   expect(container.querySelector('[data-ui="icon-seal"]')).not.toBeNull();
 });
+
+it("draws the agent glyph as a pointer over a dashed window", () => {
+  const { container } = render(<IconTile glyph="agent" seal="draft" label="Your agent" />);
+  expect(screen.getByRole("img", { name: "Your agent" })).toBeInTheDocument();
+  expect(container.querySelector("rect[stroke-dasharray]")).not.toBeNull();
+});

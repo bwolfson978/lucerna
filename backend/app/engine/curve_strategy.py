@@ -5,7 +5,7 @@ reads the active strategy from a module-level constant.  Each strategy
 produces list[ConversionCurvePoint] for a given scenario and budget range.
 
 The shared ``build_curve_point`` helper delegates per-year tax, bracket fill,
-and RMD computation to ``optimizer._build_year_detail`` — the same path used
+and RMD computation to ``optimizer.build_year_detail`` — the same path used
 for the authoritative OptimizationResult — so curve points are always
 consistent with the main result and any future changes to the income model
 propagate to the slider automatically.
@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
+from app.engine.cashflow import calculate_npv, fundable_conversions
+from app.engine.report.year_detail import build_year_detail
 from app.engine.types import (
     ConversionCurvePoint,
     ScenarioInput,
@@ -58,13 +60,10 @@ def build_curve_point(
 ) -> ConversionCurvePoint:
     """Build a full ConversionCurvePoint from a yearly allocation.
 
-    Delegates to optimizer._build_year_detail for all per-year computation
+    Delegates to report.year_detail.build_year_detail for all per-year computation
     (RMD, effective income, tax cost, bracket fill, balance advance) so
     curve points always agree with the authoritative OptimizationResult.
     """
-    from app.engine.optimizer import _build_year_detail, calculate_npv  # lazy — avoid circular
-    from app.engine.retirement import fundable_conversions
-
     # A point lists what the account can fund, and its total is what it converts
     asked = sum(yearly_conv)
     yearly_conv = fundable_conversions(scenario, yearly_conv)
@@ -72,7 +71,7 @@ def build_curve_point(
         cap_rounded = round(sum(yearly_conv), 2)
 
     npv_val = calculate_npv(scenario, yearly_conv)
-    yearly_detail, yearly_bracket_fill, total_tax, _ = _build_year_detail(scenario, yearly_conv)
+    yearly_detail, yearly_bracket_fill, total_tax, _ = build_year_detail(scenario, yearly_conv)
     yearly_rmd_amounts = [d.rmd for d in yearly_detail]
 
     return ConversionCurvePoint(

@@ -24,9 +24,8 @@ on:
     paths:
       - backend/app/agent/**
       - backend/app/tools/**
-      - backend/app/engine/trace.py
-      # The engine's summaries and the tool descriptions are text the model reads.
-      - backend/app/engine/optimizer.py
+      # The engine's report (summaries, reasoning trace) and the tool descriptions are text the model reads.
+      - backend/app/engine/report/**
       - backend/app/engine/types.py
       - backend/app/mcp/server.py
       - backend/app/content/methodology.json

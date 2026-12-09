@@ -23,6 +23,7 @@ shows how the real components do look.
 | Shared cards | `ui/src/` (also rendered as MCP App Views) | `frontend/src/stories/shared/` |
 | UI | `frontend/src/components/ui/` primitives | next to each component |
 | Common | `frontend/src/components/common/` | next to each component |
+| Connect | `frontend/src/components/connect/` ("Connect your agent") | next to each component |
 
 Shared card stories live in `frontend/src/stories/shared/` rather than in `ui/`, since
 `ui/` has no dependencies of its own. Their data comes from `shared/fixtures/` (via

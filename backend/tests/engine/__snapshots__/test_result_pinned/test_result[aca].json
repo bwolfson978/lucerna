@@ -1,0 +1,2236 @@
+{
+  "yearly_conversions": [
+    93000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    93000.0,
+    76700.0,
+    76700.0,
+    76700.0,
+    76700.0,
+    76700.0,
+    5700.0,
+    5700.0,
+    5700.0,
+    5700.0,
+    5700.0,
+    5700.0,
+    5700.0
+  ],
+  "total_conversion": 609400.0,
+  "total_tax_on_conversions": 92067.6,
+  "overall_effective_rate": 0.1511,
+  "estimated_lifetime_tax_savings": 30998.1,
+  "npv_at_optimal": 636396.0,
+  "npv_at_zero": 605397.9,
+  "conversion_cost_today": 59627.46,
+  "yearly_detail": [
+    {
+      "year": 2026,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 93000.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15252.0,
+      "tax_cost": 14032.0,
+      "federal_tax_cost": 10820.0,
+      "state_tax_cost": 3212.0,
+      "tax_paid_from_savings": 14032.0,
+      "effective_rate": 0.1509,
+      "taxable_income": 100800.0,
+      "marginal_bracket": "22%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 5000.27,
+      "combined_cost": 19032.27,
+      "combined_rate": 0.2046
+    },
+    {
+      "year": 2027,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2028,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2029,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2030,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2031,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2032,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2033,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 1220.0,
+      "tax_cost": 0.0,
+      "federal_tax_cost": 0.0,
+      "state_tax_cost": 0.0,
+      "tax_paid_from_savings": 0.0,
+      "effective_rate": 0.0,
+      "taxable_income": 7800.0,
+      "marginal_bracket": "10%",
+      "state_marginal_rate": 0.0,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 0.0,
+      "combined_cost": 0.0,
+      "combined_rate": 0.0
+    },
+    {
+      "year": 2034,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 93000.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15252.0,
+      "tax_cost": 14032.0,
+      "federal_tax_cost": 10820.0,
+      "state_tax_cost": 3212.0,
+      "tax_paid_from_savings": 14032.0,
+      "effective_rate": 0.1509,
+      "taxable_income": 100800.0,
+      "marginal_bracket": "22%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0,
+      "subsidy_lost": 5000.27,
+      "combined_cost": 19032.27,
+      "combined_rate": 0.2046
+    },
+    {
+      "year": 2035,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15161.8,
+      "tax_cost": 11514.8,
+      "federal_tax_cost": 9196.0,
+      "state_tax_cost": 2318.8,
+      "tax_paid_from_savings": 11514.8,
+      "effective_rate": 0.1501,
+      "taxable_income": 100850.0,
+      "marginal_bracket": "22%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2036,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15161.8,
+      "tax_cost": 11514.8,
+      "federal_tax_cost": 9196.0,
+      "state_tax_cost": 2318.8,
+      "tax_paid_from_savings": 11514.8,
+      "effective_rate": 0.1501,
+      "taxable_income": 100850.0,
+      "marginal_bracket": "22%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2037,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 14958.8,
+      "tax_cost": 11476.8,
+      "federal_tax_cost": 9158.0,
+      "state_tax_cost": 2318.8,
+      "tax_paid_from_savings": 11476.8,
+      "effective_rate": 0.1496,
+      "taxable_income": 99200.0,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2038,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 14958.8,
+      "tax_cost": 11476.8,
+      "federal_tax_cost": 9158.0,
+      "state_tax_cost": 2318.8,
+      "tax_paid_from_savings": 11476.8,
+      "effective_rate": 0.1496,
+      "taxable_income": 99200.0,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2039,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "spending": null,
+      "spending_from_traditional": 0.0,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 14958.8,
+      "tax_cost": 11476.8,
+      "federal_tax_cost": 9158.0,
+      "state_tax_cost": 2318.8,
+      "tax_paid_from_savings": 11476.8,
+      "effective_rate": 0.1496,
+      "taxable_income": 99200.0,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2040,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 72198.96,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2041,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 72198.96,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2042,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 72198.96,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2043,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 72198.96,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2044,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 72198.96,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2045,
+      "income": 58000.0,
+      "rmd": 34886.24,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 37312.72,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    },
+    {
+      "year": 2046,
+      "income": 58000.0,
+      "rmd": 35228.84,
+      "conversion": 5700.0,
+      "spending": 115978.33,
+      "spending_from_traditional": 36970.11,
+      "spending_from_roth": 0.0,
+      "spending_shortfall": 0.0,
+      "early_withdrawal_penalty": 0.0,
+      "total_tax": 15155.43,
+      "tax_cost": 934.8,
+      "federal_tax_cost": 684.0,
+      "state_tax_cost": 250.8,
+      "tax_paid_from_savings": 934.8,
+      "effective_rate": 0.164,
+      "taxable_income": 100398.96,
+      "marginal_bracket": "12%",
+      "state_marginal_rate": 0.044,
+      "irmaa_cost": 0.0,
+      "irmaa_tier": 0
+    }
+  ],
+  "yearly_bracket_fill": [
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 17000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 76000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 17000.0,
+        "tax_in_bracket": 780.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 7800.0,
+        "filled_by_conversion": 17000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 76000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 1000.0,
+        "filled_by_conversion": 75000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 1700.0,
+        "remaining_capacity": 108900.0,
+        "tax_in_bracket": 374.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 1000.0,
+        "filled_by_conversion": 75000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 1700.0,
+        "remaining_capacity": 108900.0,
+        "tax_in_bracket": 374.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 1000.0,
+        "filled_by_conversion": 75000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 1700.0,
+        "remaining_capacity": 108900.0,
+        "tax_in_bracket": 374.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 1000.0,
+        "filled_by_conversion": 75000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 1700.0,
+        "remaining_capacity": 108900.0,
+        "tax_in_bracket": 374.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 1000.0,
+        "filled_by_conversion": 75000.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 1700.0,
+        "remaining_capacity": 108900.0,
+        "tax_in_bracket": 374.0
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563498,
+        "filled_by_conversion": 2801.0437943650177,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.9562056349823,
+        "remaining_capacity": 107701.04379436502,
+        "tax_in_bracket": 637.7703652396962
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563498,
+        "filled_by_conversion": 2801.0437943650177,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.9562056349823,
+        "remaining_capacity": 107701.04379436502,
+        "tax_in_bracket": 637.7703652396962
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563498,
+        "filled_by_conversion": 2801.0437943650177,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.9562056349823,
+        "remaining_capacity": 107701.04379436502,
+        "tax_in_bracket": 637.7703652396962
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563498,
+        "filled_by_conversion": 2801.0437943650177,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.9562056349823,
+        "remaining_capacity": 107701.04379436502,
+        "tax_in_bracket": 637.7703652396962
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563498,
+        "filled_by_conversion": 2801.0437943650177,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.9562056349823,
+        "remaining_capacity": 107701.04379436502,
+        "tax_in_bracket": 637.7703652396962
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563495,
+        "filled_by_conversion": 2801.043794365047,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.956205634953,
+        "remaining_capacity": 107701.04379436505,
+        "tax_in_bracket": 637.7703652396897
+      }
+    ],
+    [
+      {
+        "bracket_rate": 0.1,
+        "bracket_min": 0.0,
+        "bracket_max": 24800.0,
+        "bracket_capacity": 24800.0,
+        "filled_by_income": 24800.0,
+        "filled_by_conversion": 0.0,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 2480.0
+      },
+      {
+        "bracket_rate": 0.12,
+        "bracket_min": 24800.0,
+        "bracket_max": 100800.0,
+        "bracket_capacity": 76000.0,
+        "filled_by_income": 73198.95620563495,
+        "filled_by_conversion": 2801.043794365047,
+        "remaining_capacity": 0.0,
+        "tax_in_bracket": 9120.0
+      },
+      {
+        "bracket_rate": 0.22,
+        "bracket_min": 100800.0,
+        "bracket_max": 211400.0,
+        "bracket_capacity": 110600.0,
+        "filled_by_income": 0.0,
+        "filled_by_conversion": 2898.956205634953,
+        "remaining_capacity": 107701.04379436505,
+        "tax_in_bracket": 637.7703652396897
+      }
+    ]
+  ],
+  "scenarios": [
+    {
+      "label": "No conversion",
+      "conversion_amount": 0.0,
+      "npv": 605397.8994291592,
+      "tax_on_conversion": 0.0,
+      "difference_from_optimal": -30998.10324015282,
+      "estimated_savings": 0.0,
+      "yearly_conversions": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "years": [
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031,
+        2032,
+        2033,
+        2034,
+        2035,
+        2036,
+        2037,
+        2038,
+        2039,
+        2040,
+        2041,
+        2042,
+        2043,
+        2044,
+        2045,
+        2046
+      ]
+    },
+    {
+      "label": "Highest estimated savings",
+      "conversion_amount": 609400.0,
+      "npv": 636396.0026693121,
+      "tax_on_conversion": 92067.60000000003,
+      "difference_from_optimal": 0.0,
+      "estimated_savings": 30998.10324015282,
+      "yearly_conversions": [
+        93000.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        93000.0,
+        76700.0,
+        76700.0,
+        76700.0,
+        76700.0,
+        76700.0,
+        5700.0,
+        5700.0,
+        5700.0,
+        5700.0,
+        5700.0,
+        5700.0,
+        5700.0
+      ],
+      "years": [
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031,
+        2032,
+        2033,
+        2034,
+        2035,
+        2036,
+        2037,
+        2038,
+        2039,
+        2040,
+        2041,
+        2042,
+        2043,
+        2044,
+        2045,
+        2046
+      ]
+    },
+    {
+      "label": "Full conversion (year 1)",
+      "conversion_amount": 700000.0,
+      "npv": 538533.9768656088,
+      "tax_on_conversion": 214408.5,
+      "difference_from_optimal": -97862.02580370323,
+      "estimated_savings": -66863.92256355041,
+      "yearly_conversions": [
+        700000.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "years": [
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031,
+        2032,
+        2033,
+        2034,
+        2035,
+        2036,
+        2037,
+        2038,
+        2039,
+        2040,
+        2041,
+        2042,
+        2043,
+        2044,
+        2045,
+        2046
+      ]
+    }
+  ],
+  "reasoning_trace": {
+    "binding_constraint": "Partway into 22% bracket in 12 years: converting more costs more than it saves",
+    "marginal_benefit_at_optimal": 30998.1,
+    "cost_of_converting_more": {
+      "year": 2026,
+      "extra_conversion": 1000,
+      "additional_tax": 264,
+      "federal_tax_by_bracket": [
+        {
+          "bracket": "22%",
+          "amount_taxed": 1000,
+          "tax": 220
+        }
+      ],
+      "state_tax": 44,
+      "schedule_stops_in_bracket": "12%",
+      "room_left_in_that_bracket": 0,
+      "next_bracket": "22%",
+      "explanation": "Converting $1,000 more in 2026 would cost $264 in additional tax: $1,000 in the 22% bracket, plus $44 of state tax."
+    },
+    "cost_and_benefit_of_conversions": {
+      "average_tax_rate": 0.1511,
+      "tax_paid": 59627.46,
+      "future_tax_avoided": 90625.56,
+      "dollars": "today's dollars (the schedule adds up each year's tax as paid)"
+    },
+    "sensitivity_notes": [
+      "Moderate growth assumption (7%) — result changes modestly with ±2% variation",
+      "A long plan gives the traditional balance more years to grow, which raises later required withdrawals and the tax on them",
+      "Tax on the conversions in 2026 to 2046 is paid from savings outside the retirement accounts, so the whole amount converted stays invested",
+      "ACA subsidy impact is included — the true cost of each conversion dollar accounts for both federal tax and any reduction in your marketplace premium subsidy",
+      "With a large traditional IRA balance, future RMDs (starting at age 75) could push into higher brackets — early conversion mitigates this",
+      "Colorado income tax adds about 4.4% to conversions (2026 to 2046); combined federal and state rates are used in optimization. Colorado exempts up to $20,000 a year of IRA and 401(k) income at ages 55 to 64, and $24,000 from 65"
+    ],
+    "summary_points": {
+      "what_to_convert": "Convert $93,000 in 2026, $93,000 in 2034, $76,700 in 2035, $76,700 in 2036, $76,700 in 2037, $76,700 in 2038, $76,700 in 2039, $5,700 in 2040, $5,700 in 2041, $5,700 in 2042, $5,700 in 2043, $5,700 in 2044, $5,700 in 2045, $5,700 in 2046",
+      "why_this_amount": "Fills lower tax brackets during low-income years without pushing into expensive higher brackets",
+      "how_much_you_save": "Estimated $30,998 in lifetime tax savings (in today's dollars)",
+      "key_tradeoff": "Pay tax now at lower rates to avoid higher rates on forced withdrawals in retirement. Converting more enters higher brackets where the cost exceeds the benefit."
+    },
+    "aca_impact": [
+      {
+        "year": 2026,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 133000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 0.0,
+        "subsidy_lost": 5000.27,
+        "federal_tax_cost": 14032.0,
+        "combined_cost": 19032.27,
+        "combined_marginal_rate": 0.2046,
+        "income_pct_fpl": 628.8,
+        "hits_cliff": true
+      },
+      {
+        "year": 2027,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2028,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2029,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2030,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2031,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2032,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2033,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 40000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 5000.27,
+        "subsidy_lost": 0.0,
+        "federal_tax_cost": 0.0,
+        "combined_cost": 0.0,
+        "combined_marginal_rate": 0.0,
+        "income_pct_fpl": 189.1,
+        "hits_cliff": false
+      },
+      {
+        "year": 2034,
+        "magi_without_conversion": 40000.0,
+        "magi_with_conversion": 133000.0,
+        "subsidy_without_conversion": 5000.27,
+        "subsidy_with_conversion": 0.0,
+        "subsidy_lost": 5000.27,
+        "federal_tax_cost": 14032.0,
+        "combined_cost": 19032.27,
+        "combined_marginal_rate": 0.2046,
+        "income_pct_fpl": 628.8,
+        "hits_cliff": true
+      }
+    ],
+    "aca_summary": {
+      "total_subsidy_lost": 10000.54,
+      "tax_on_conversions_in_marketplace_years": 28064.0,
+      "total_combined_cost": 38064.54,
+      "effective_combined_rate": 0.2046,
+      "years_with_subsidy_loss": 2,
+      "years_hitting_cliff": 2,
+      "explanation": "In 2026, 2034, the conversion would push your income above 400% of the federal poverty level, eliminating your ACA subsidy entirely. The optimizer accounts for this by limiting conversions in those years.",
+      "worst_year_note": "In 2026, each dollar converted has a combined cost of 20% (tax + subsidy reduction)"
+    },
+    "rmd_summary": {
+      "rmd_start_age": 75,
+      "rmd_start_year": 2045,
+      "total_rmd_taxes_no_conversion": 294196.02,
+      "peak_rmd_no_conversion": 198920.1,
+      "peak_rmd_year_no_conversion": 2060,
+      "total_rmd_taxes_with_conversion": 124134.02,
+      "peak_rmd_with_conversion": 35371.89,
+      "rmd_tax_savings": 170062.0,
+      "peak_rmd_reduction": 163548.21,
+      "explanation": "Converting now reduces your future Required Minimum Distributions. Without conversion, RMDs starting at age 75 would peak at $198,920/year. With the recommended conversions, peak RMDs drop to $35,372/year, saving an estimated $170,062 in total RMD taxes over retirement."
+    },
+    "irmaa_summary": {
+      "explanation": "Medicare surcharges (IRMAA) are counted as a cost of converting. The recommended conversions are projected to trigger none."
+    },
+    "early_withdrawal_summary": null
+  },
+  "traditional_at_retirement": 953644.91,
+  "roth_at_retirement": 851329.0,
+  "timeline_chart": [
+    {
+      "year": 2026,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 93000.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0
+      ]
+    },
+    {
+      "year": 2027,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2028,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2029,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2030,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2031,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2032,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2033,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 0.0,
+      "bracket_boundaries": [
+        24800.0
+      ]
+    },
+    {
+      "year": 2034,
+      "income": 40000.0,
+      "rmd": 0.0,
+      "conversion": 93000.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0
+      ]
+    },
+    {
+      "year": 2035,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2036,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2037,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2038,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2039,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 76700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2040,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2041,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2042,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2043,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2044,
+      "income": 58000.0,
+      "rmd": 0.0,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2045,
+      "income": 58000.0,
+      "rmd": 34886.24,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    },
+    {
+      "year": 2046,
+      "income": 58000.0,
+      "rmd": 35228.84,
+      "conversion": 5700.0,
+      "bracket_boundaries": [
+        24800.0,
+        100800.0,
+        211400.0
+      ]
+    }
+  ],
+  "conversion_curve": {
+    "points": 201,
+    "sha256": "8733a692184f987115ae50aee9a5cfeb988f0f71c13dc5301f9f0b293e12797d"
+  },
+  "unconstrained_npv": null,
+  "unconstrained_conversions": null,
+  "aca_subsidy_impact": [
+    {
+      "year": 2026,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 133000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 0.0,
+      "subsidy_lost": 5000.27,
+      "federal_tax_cost": 14032.0,
+      "combined_cost": 19032.27,
+      "combined_marginal_rate": 0.2046,
+      "income_pct_fpl": 628.8,
+      "hits_cliff": true
+    },
+    {
+      "year": 2027,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2028,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2029,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2030,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2031,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2032,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2033,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 40000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 5000.27,
+      "subsidy_lost": 0.0,
+      "federal_tax_cost": 0.0,
+      "combined_cost": 0.0,
+      "combined_marginal_rate": 0.0,
+      "income_pct_fpl": 189.1,
+      "hits_cliff": false
+    },
+    {
+      "year": 2034,
+      "magi_without_conversion": 40000.0,
+      "magi_with_conversion": 133000.0,
+      "subsidy_without_conversion": 5000.27,
+      "subsidy_with_conversion": 0.0,
+      "subsidy_lost": 5000.27,
+      "federal_tax_cost": 14032.0,
+      "combined_cost": 19032.27,
+      "combined_marginal_rate": 0.2046,
+      "income_pct_fpl": 628.8,
+      "hits_cliff": true
+    }
+  ],
+  "total_subsidy_lost": 10000.54,
+  "subsidy_cliff_income": 84600.0,
+  "npv_without_aca": 612425.61,
+  "rmd_projection": {
+    "rmd_start_age": 75,
+    "rmd_start_year": 2045,
+    "yearly_detail": [
+      {
+        "year": 2045,
+        "age": 75,
+        "trad_balance_start": 858201.39,
+        "rmd_amount": 34886.24,
+        "actual_distribution": 72198.96,
+        "tax_on_distribution": 10738.63,
+        "effective_rate": 0.1487
+      },
+      {
+        "year": 2046,
+        "age": 76,
+        "trad_balance_start": 834923.6,
+        "rmd_amount": 35228.84,
+        "actual_distribution": 72198.96,
+        "tax_on_distribution": 10738.63,
+        "effective_rate": 0.1487
+      },
+      {
+        "year": 2047,
+        "age": 77,
+        "trad_balance_start": 810016.37,
+        "rmd_amount": 35371.89,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2048,
+        "age": 78,
+        "trad_balance_start": 772733.87,
+        "rmd_amount": 35124.27,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2049,
+        "age": 79,
+        "trad_balance_start": 732841.6,
+        "rmd_amount": 34731.83,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2050,
+        "age": 80,
+        "trad_balance_start": 690156.86,
+        "rmd_amount": 34166.18,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2051,
+        "age": 81,
+        "trad_balance_start": 644484.19,
+        "rmd_amount": 33220.83,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2052,
+        "age": 82,
+        "trad_balance_start": 595614.44,
+        "rmd_amount": 32195.38,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2053,
+        "age": 83,
+        "trad_balance_start": 543323.81,
+        "rmd_amount": 30696.26,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2054,
+        "age": 84,
+        "trad_balance_start": 487372.83,
+        "rmd_amount": 29010.29,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2055,
+        "age": 85,
+        "trad_balance_start": 427505.28,
+        "rmd_amount": 26719.08,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2056,
+        "age": 86,
+        "trad_balance_start": 363447.0,
+        "rmd_amount": 23910.99,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2057,
+        "age": 87,
+        "trad_balance_start": 294904.64,
+        "rmd_amount": 20479.49,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2058,
+        "age": 88,
+        "trad_balance_start": 221564.32,
+        "rmd_amount": 16172.58,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2059,
+        "age": 89,
+        "trad_balance_start": 143090.18,
+        "rmd_amount": 11092.26,
+        "actual_distribution": 87835.18,
+        "tax_on_distribution": 7668.97,
+        "effective_rate": 0.0873
+      },
+      {
+        "year": 2060,
+        "age": 90,
+        "trad_balance_start": 59122.85,
+        "rmd_amount": 4846.13,
+        "actual_distribution": 59122.85,
+        "tax_on_distribution": 2960.15,
+        "effective_rate": 0.0501
+      }
+    ],
+    "total_rmd_taxes": 124134.02,
+    "peak_rmd_amount": 35371.89,
+    "peak_rmd_year": 2047
+  },
+  "rmd_projection_no_conversion": {
+    "rmd_start_age": 75,
+    "rmd_start_year": 2045,
+    "yearly_detail": [
+      {
+        "year": 2045,
+        "age": 75,
+        "trad_balance_start": 2087308.11,
+        "rmd_amount": 84849.92,
+        "actual_distribution": 84849.92,
+        "tax_on_distribution": 13468.38,
+        "effective_rate": 0.1587
+      },
+      {
+        "year": 2046,
+        "age": 76,
+        "trad_balance_start": 2142630.26,
+        "rmd_amount": 90406.34,
+        "actual_distribution": 90406.34,
+        "tax_on_distribution": 14935.27,
+        "effective_rate": 0.1652
+      },
+      {
+        "year": 2047,
+        "age": 77,
+        "trad_balance_start": 2195879.59,
+        "rmd_amount": 95889.94,
+        "actual_distribution": 95889.94,
+        "tax_on_distribution": 8989.95,
+        "effective_rate": 0.0938
+      },
+      {
+        "year": 2048,
+        "age": 78,
+        "trad_balance_start": 2246988.93,
+        "rmd_amount": 102135.86,
+        "actual_distribution": 102135.86,
+        "tax_on_distribution": 10014.28,
+        "effective_rate": 0.098
+      },
+      {
+        "year": 2049,
+        "age": 79,
+        "trad_balance_start": 2294992.78,
+        "rmd_amount": 108767.43,
+        "actual_distribution": 108767.43,
+        "tax_on_distribution": 11101.86,
+        "effective_rate": 0.1021
+      },
+      {
+        "year": 2050,
+        "age": 80,
+        "trad_balance_start": 2339261.13,
+        "rmd_amount": 115805.01,
+        "actual_distribution": 115805.01,
+        "tax_on_distribution": 12256.02,
+        "effective_rate": 0.1058
+      },
+      {
+        "year": 2051,
+        "age": 81,
+        "trad_balance_start": 2379098.05,
+        "rmd_amount": 122633.92,
+        "actual_distribution": 122633.92,
+        "tax_on_distribution": 13375.96,
+        "effective_rate": 0.1091
+      },
+      {
+        "year": 2052,
+        "age": 82,
+        "trad_balance_start": 2414416.62,
+        "rmd_amount": 130509.01,
+        "actual_distribution": 130509.01,
+        "tax_on_distribution": 14667.48,
+        "effective_rate": 0.1124
+      },
+      {
+        "year": 2053,
+        "age": 83,
+        "trad_balance_start": 2443781.14,
+        "rmd_amount": 138066.73,
+        "actual_distribution": 138066.73,
+        "tax_on_distribution": 16413.62,
+        "effective_rate": 0.1189
+      },
+      {
+        "year": 2054,
+        "age": 84,
+        "trad_balance_start": 2467114.42,
+        "rmd_amount": 146852.05,
+        "actual_distribution": 146852.05,
+        "tax_on_distribution": 18732.94,
+        "effective_rate": 0.1276
+      },
+      {
+        "year": 2055,
+        "age": 85,
+        "trad_balance_start": 2482680.74,
+        "rmd_amount": 155167.55,
+        "actual_distribution": 155167.55,
+        "tax_on_distribution": 20928.23,
+        "effective_rate": 0.1349
+      },
+      {
+        "year": 2056,
+        "age": 86,
+        "trad_balance_start": 2490439.12,
+        "rmd_amount": 163844.68,
+        "actual_distribution": 163844.68,
+        "tax_on_distribution": 23219.0,
+        "effective_rate": 0.1417
+      },
+      {
+        "year": 2057,
+        "age": 87,
+        "trad_balance_start": 2489456.05,
+        "rmd_amount": 172878.89,
+        "actual_distribution": 172878.89,
+        "tax_on_distribution": 25604.03,
+        "effective_rate": 0.1481
+      },
+      {
+        "year": 2058,
+        "age": 88,
+        "trad_balance_start": 2478737.56,
+        "rmd_amount": 180929.75,
+        "actual_distribution": 180929.75,
+        "tax_on_distribution": 27729.45,
+        "effective_rate": 0.1533
+      },
+      {
+        "year": 2059,
+        "age": 89,
+        "trad_balance_start": 2458654.35,
+        "rmd_amount": 190593.36,
+        "actual_distribution": 190593.36,
+        "tax_on_distribution": 30280.65,
+        "effective_rate": 0.1589
+      },
+      {
+        "year": 2060,
+        "age": 90,
+        "trad_balance_start": 2426825.26,
+        "rmd_amount": 198920.1,
+        "actual_distribution": 198920.1,
+        "tax_on_distribution": 32478.91,
+        "effective_rate": 0.1633
+      }
+    ],
+    "total_rmd_taxes": 294196.02,
+    "peak_rmd_amount": 198920.1,
+    "peak_rmd_year": 2060
+  },
+  "irmaa_projection": null,
+  "irmaa_projection_no_conversion": null,
+  "input": {
+    "age": 56,
+    "filing_status": "married_filing_jointly",
+    "spouse_age": 54,
+    "birth_month": null,
+    "timeline": [
+      {
+        "year": 2026,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2027,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2028,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2029,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2030,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2031,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2032,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2033,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2034,
+        "gross_income": 40000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2035,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2036,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2037,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2038,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2039,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2040,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2041,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2042,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2043,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2044,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2045,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      },
+      {
+        "year": 2046,
+        "gross_income": 58000.0,
+        "drawdown": null,
+        "notes": "",
+        "state": null,
+        "social_security": null
+      }
+    ],
+    "traditional_ira_balance": 700000.0,
+    "roth_ira_balance": 0.0,
+    "drawdown_start_age": 70,
+    "conversion_tax_source": "savings",
+    "default_drawdown": null,
+    "planning_horizon_age": 90,
+    "annual_growth_rate": 0.07,
+    "inflation_rate": 0.0,
+    "conversion_preferences": null,
+    "healthcare": {
+      "household_size": 2,
+      "monthly_slcsp_premium": 620.0,
+      "aca_coverage_years": null,
+      "has_employer_coverage_after": null
+    },
+    "state": "CO",
+    "retirement_state": null,
+    "custom_state_rate": null
+  }
+}

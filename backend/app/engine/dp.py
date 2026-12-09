@@ -48,7 +48,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.engine.aca import vectorized_aca_subsidy
-from app.engine.cashflow import Plan, YearRule, plan_for
+from app.engine.cashflow import Plan, YearRule, calculate_npv, plan_for
 from app.engine.constants import round_to_resolution
 from app.engine.early_withdrawal import CONVERSION_SEASONING_YEARS
 from app.engine.irmaa import vectorized_irmaa
@@ -380,7 +380,6 @@ def dp_optimize(
     Single pass. ``optimizer.optimize()`` calls ``_finalize_conversions``
     afterward for $100 display precision.
     """
-    from app.engine.optimizer import calculate_npv
 
     balance = scenario.traditional_ira_balance
     n_years = len(scenario.timeline)

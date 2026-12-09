@@ -15,9 +15,9 @@ import pytest
 
 import app.engine.cashflow as cashflow
 from app.engine.aca import calculate_aca_subsidy
-from app.engine.cashflow import plan_for
+from app.engine.cashflow import calculate_npv, plan_for
 from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, calculate_irmaa
-from app.engine.optimizer import calculate_npv, optimize
+from app.engine.optimizer import optimize
 from app.engine.rules import rules_for
 from app.engine.types import (
     ConversionTaxSource,
@@ -369,7 +369,10 @@ class TestOneYearByHand:
         flow, _ = plan.step(on_marketplace, 800_000.0, 0.0, 0.0, 0.0)
         assert flow.subsidy > 0
         assert flow.subsidy == calculate_aca_subsidy(
-            RULES.aca, flow.taxed_income, cover.household_size, cover.monthly_slcsp_premium
+            RULES.aca,
+            flow.taxed_income,
+            cover.household_size,
+            cover.monthly_slcsp_premium,
         )
         assert plan.step(on_medicare, 800_000.0, 0.0, 0.0, 0.0)[0].subsidy == 0
 

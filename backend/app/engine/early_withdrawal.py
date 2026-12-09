@@ -28,8 +28,6 @@ __all__ = [
     "age_59_half",
     "early_fraction",
     "early_penalty",
-    "has_early_spending",
-    "penalty_free_draws",
 ]
 
 
@@ -64,21 +62,3 @@ def early_penalty(scenario: ScenarioInput, t: int, penalized: float) -> float:
     if penalized <= 0:
         return 0.0
     return EARLY_WITHDRAWAL_PENALTY * early_fraction(scenario, t) * penalized
-
-
-def has_early_spending(scenario: ScenarioInput) -> bool:
-    """Whether any timeline year funds spending from the accounts before 59½."""
-    from app.engine.cashflow import plan_for  # lazy: cashflow builds on this module
-
-    return any(
-        rule.in_timeline and rule.budget is not None and rule.penalty_rate > 0
-        for rule in plan_for(scenario).years
-    )
-
-
-def penalty_free_draws(scenario: ScenarioInput, conversions: list[float]) -> list[float]:
-    """Spending drawn from penalty-free Roth money in each timeline year: before 59½
-    it is drawn first, ahead of the traditional account (see ``app.engine.cashflow``)."""
-    from app.engine.cashflow import walk  # lazy: cashflow builds on this module
-
-    return [flow.roth_free for flow in walk(scenario, conversions).timeline()]

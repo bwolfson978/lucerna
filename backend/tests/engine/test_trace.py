@@ -3,17 +3,16 @@
 import pytest
 
 from app.engine.optimizer import optimize
-from app.engine.rules import rules_for
-from app.engine.tax import analyze_bracket_fill
-from app.engine.trace import (
+from app.engine.report.trace import (
     _cost_of_converting_more,
     _find_binding_constraint,
     generate_reasoning_trace,
 )
+from app.engine.rules import rules_for
+from app.engine.tax import analyze_bracket_fill
 from app.engine.types import (
     BracketTaxed,
     FilingStatus,
-    NPVCurvePoint,
     PlanYear,
     ReasoningTrace,
     ScenarioInput,
@@ -39,33 +38,27 @@ class TestGenerateReasoningTrace:
         scenario = self._make_scenario()
         conversions = [30000.0]
         bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
-        npv_curve = [
-            NPVCurvePoint(conversion_amount=0, npv=100000),
-            NPVCurvePoint(conversion_amount=30000, npv=110000),
-        ]
-        trace = generate_reasoning_trace(scenario, conversions, bracket_fill, npv_curve)
+        trace = generate_reasoning_trace(
+            scenario, conversions, bracket_fill, lifetime_savings=10_000
+        )
         assert isinstance(trace, ReasoningTrace)
 
     def test_trace_has_binding_constraint(self):
         scenario = self._make_scenario()
         conversions = [30000.0]
         bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
-        npv_curve = [
-            NPVCurvePoint(conversion_amount=0, npv=100000),
-            NPVCurvePoint(conversion_amount=30000, npv=110000),
-        ]
-        trace = generate_reasoning_trace(scenario, conversions, bracket_fill, npv_curve)
+        trace = generate_reasoning_trace(
+            scenario, conversions, bracket_fill, lifetime_savings=10_000
+        )
         assert len(trace.binding_constraint) > 0
 
     def test_trace_has_summary_points(self):
         scenario = self._make_scenario()
         conversions = [30000.0]
         bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
-        npv_curve = [
-            NPVCurvePoint(conversion_amount=0, npv=100000),
-            NPVCurvePoint(conversion_amount=30000, npv=110000),
-        ]
-        trace = generate_reasoning_trace(scenario, conversions, bracket_fill, npv_curve)
+        trace = generate_reasoning_trace(
+            scenario, conversions, bracket_fill, lifetime_savings=10_000
+        )
         assert trace.summary_points.what_to_convert
         assert trace.summary_points.why_this_amount
         assert trace.summary_points.how_much_you_save
@@ -74,11 +67,9 @@ class TestGenerateReasoningTrace:
         scenario = self._make_scenario()
         conversions = [30000.0]
         bracket_fill = [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)]
-        npv_curve = [
-            NPVCurvePoint(conversion_amount=0, npv=100000),
-            NPVCurvePoint(conversion_amount=30000, npv=110000),
-        ]
-        trace = generate_reasoning_trace(scenario, conversions, bracket_fill, npv_curve)
+        trace = generate_reasoning_trace(
+            scenario, conversions, bracket_fill, lifetime_savings=10_000
+        )
         assert isinstance(trace.sensitivity_notes, list)
         assert len(trace.sensitivity_notes) > 0
 
@@ -89,15 +80,10 @@ class TestLifetimeSavings:
 
     def test_summary_uses_passed_lifetime_savings(self):
         scenario = self._scenario()
-        npv_curve = [
-            NPVCurvePoint(conversion_amount=0, npv=100000),
-            NPVCurvePoint(conversion_amount=30000, npv=110000),
-        ]
         trace = generate_reasoning_trace(
             scenario,
             [30000.0],
             [analyze_bracket_fill(RULES.federal, 50000, 30000, FilingStatus.SINGLE)],
-            npv_curve,
             lifetime_savings=42_000,
         )
         assert trace.marginal_benefit_at_optimal == 42_000
@@ -421,7 +407,7 @@ class TestAcaSummary:
 class TestLabels:
     def test_state_note_names_each_state(self):
         # Texas working years, then Oregon: one note per state, not a blended average
-        from app.engine.trace import _build_sensitivity_notes
+        from app.engine.report.trace import _build_sensitivity_notes
 
         scenario = ScenarioInput(
             age=55,
@@ -449,7 +435,7 @@ class TestLabels:
         ],
     )
     def test_a_note_says_what_pays_the_tax_in_the_years_that_convert(self, source, paid_from):
-        from app.engine.trace import _build_sensitivity_notes
+        from app.engine.report.trace import _build_sensitivity_notes
 
         scenario = ScenarioInput(
             age=60,
@@ -470,7 +456,7 @@ class TestLabels:
         assert not any(n.startswith("Tax on the conversions") for n in nothing_converted)
 
     def test_aca_explains_years_with_no_conversions(self):
-        from app.engine.trace import _build_aca_summary
+        from app.engine.report.trace import _build_aca_summary
         from app.engine.types import AcaSubsidyDetail, HealthcareInput
 
         scenario = ScenarioInput(

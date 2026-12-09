@@ -68,3 +68,18 @@ export const SignedInOnDemo: Story = {
     ),
   ],
 };
+
+/**
+ * "Connect your agent" open: Claude's form filled in, the ChatGPT steps, or a prompt for
+ * any other AI agent. On /connect the item shows in pine like the current page's link.
+ */
+export const ConnectMenuOpen: Story = {
+  args: { connectMenuOpen: true },
+  decorators: [
+    (Story) => (
+      <div className="min-h-[520px]">
+        <Story />
+      </div>
+    ),
+  ],
+};

@@ -9,7 +9,7 @@ const FOOTER_LINKS = [
   { href: "/about", label: "About" },
   { href: "/calculator", label: "Run your scenario" },
   { href: "/feedback", label: "Feedback" },
-  { href: "/connect", label: "Claude & ChatGPT" },
+  { href: "/connect", label: "Connect your agent" },
 ] as const;
 
 const LEGAL_LINKS = [
