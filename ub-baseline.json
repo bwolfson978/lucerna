@@ -77,7 +77,6 @@
       "components.conversation.ReplyFeedback.ReplyFeedback": 16.0,
       "components.conversation.ScenarioPanel.MoreDetails": 14.2,
       "components.conversation.ScenarioPanel.ScenarioSheet": 16.0,
-      "components.conversation.ScenarioWorkspace.PanelSlot": 10.2,
       "components.conversation.ScenarioWorkspace.ScenarioWorkspace": 169.3,
       "components.conversation.UserMessage.EditBox": 16.5,
       "components.conversation.parts.McpAppFrame.McpAppFrame": 134.1,
@@ -140,9 +139,7 @@
       "frontend/src/app/error.tsx | frontend/src/app/global-error.tsx": 1,
       "frontend/src/app/methodology/MethodologyPageClient.tsx | frontend/src/components/methodology/methodology-content.tsx": 1,
       "frontend/src/components/account/AccountSettings.tsx | frontend/src/components/scenarios/SavedScenariosTable.tsx": 1,
-      "frontend/src/components/common/ConfirmDialog.tsx | frontend/src/components/conversation/ScenarioWorkspace.tsx": 1,
       "frontend/src/components/common/icons.tsx | frontend/src/components/common/icons.tsx": 4,
-      "frontend/src/components/conversation/ScenarioWorkspace.tsx | frontend/src/lib/agent/conversation.ts": 1,
       "frontend/src/lib/auth.tsx | frontend/src/lib/auth.tsx": 1,
       "ui/src/format.ts | ui/src/format.ts": 1
     }

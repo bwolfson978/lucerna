@@ -282,11 +282,3 @@ export function saveConversation(key: string, state: ConversationState): void {
     // Storage unavailable (private mode). The conversation lives for this page view.
   }
 }
-
-export function clearConversation(key: string): void {
-  try {
-    sessionStorage.removeItem(key);
-  } catch {
-    // Ignore.
-  }
-}

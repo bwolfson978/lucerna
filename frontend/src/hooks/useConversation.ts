@@ -6,7 +6,6 @@ import type { OptimizationResult } from "@/lib/types";
 import { streamAgent } from "@/lib/agent/client";
 import {
   INITIAL_CONVERSATION,
-  clearConversation,
   conversationReducer,
   editPoint,
   loadConversation,
@@ -14,6 +13,7 @@ import {
   wordChunks,
   type ConversationState,
 } from "@/lib/agent/conversation";
+import { removeSession } from "@/lib/scenario/storage";
 import {
   FALLBACK_CODES,
   type AgentErrorCode,
@@ -258,7 +258,7 @@ export function useConversation({
     abortRef.current?.abort();
     replayToken.current += 1;
     dispatch({ type: "reset" });
-    if (storageKey) clearConversation(storageKey);
+    if (storageKey) removeSession(storageKey);
   }, [storageKey]);
 
   const loadResult = useCallback(
