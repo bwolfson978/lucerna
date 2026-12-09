@@ -84,9 +84,9 @@ Chart series the model doesn't need (yearly income, required withdrawals, conver
 |---|---|---|
 | `ANTHROPIC_API_KEY` | none | Required for the live assistant. Without it the scenario panel runs the engine directly and `/demo` uses its scripted version. |
 | `LUCERNA_ANTHROPIC_API_KEY` | none | Fallback for `ANTHROPIC_API_KEY`, for environments that reserve that name (Claude Code cloud sessions). |
-| `AGENT_MODEL` | `claude-sonnet-5-5` | Model for the agent loop and demo generation. |
+| `AGENT_MODEL` | none (Doppler) | Model for the agent loop and demo generation. Set only in Doppler; required once a key is set, unless `AGENT_OFFLINE`. |
 | `AGENT_EFFORT` | `medium` | `output_config.effort` for each model call. |
-| `AGENT_TASK_MODEL` | `claude-haiku-5-5` | Small, fast model that writes the follow-up questions under a reply (one short call per answered result question, 8 second limit, no retries). |
+| `AGENT_TASK_MODEL` | none (Doppler) | Small, fast model that writes the follow-up questions under a reply (one short call per answered result question, 8 second limit, no retries). |
 | `AGENT_MESSAGES_PER_CONVERSATION` | `20` | User messages per conversation. |
 | `AGENT_MESSAGES_PER_IP_PER_DAY` | `60` | Agent messages per client IP per day. |
 | `AGENT_DAILY_SPEND_USD` | `50` | Estimated model spend per day before the assistant pauses. Each message in progress holds a worst-case turn cost (about $4.50 on Sonnet) against it until it finishes, so turns running together cannot go over. |

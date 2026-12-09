@@ -162,7 +162,7 @@ async def test_task_asks_the_small_model_for_json():
     assert reply.model == "claude-haiku-5-5"
     # A side job: the small model, a short deadline and no retries.
     assert create.options == {"timeout": model_module.TASK_TIMEOUT_S, "max_retries": 0}
-    assert create.kwargs["model"] == model_module.TASK_MODEL == "claude-haiku-5-5"
+    assert create.kwargs["model"] == model_module.TASK_MODEL
     assert create.kwargs["system"] == "s"
     assert create.kwargs["messages"] == [{"role": "user", "content": "p"}]
     assert create.kwargs["output_config"] == {

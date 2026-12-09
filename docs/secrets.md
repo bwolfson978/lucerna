@@ -9,7 +9,7 @@ Doppler is the single source of truth for every secret and setting the deployed 
 | `roth-conversions-optimizer` / `prd` | Railway, project `lucerna`, environment `production`, service `lucerna` | Every backend setting. Railway redeploys the service after each change. |
 | `lucerna-frontend` / `prd` | Vercel project `lucerna`, Production | Dynamic type: `NEXT_PUBLIC_*` values are unmasked in Doppler so Vercel stores them as readable config; the rest go in as secrets. Takes effect on the next deploy. |
 | `lucerna-frontend` / `stg` | Vercel project `lucerna`, Preview (all branches) | Same as above, with Clerk's development keys. |
-| `lucerna-ci` / `prd` | GitHub Actions repository secrets of `bwolfson978/lucerna` | Langfuse keys, as references to `roth-conversions-optimizer.prd` (`${roth-conversions-optimizer.prd.LANGFUSE_PUBLIC_KEY}`), so CI and production share one copy. |
+| `lucerna-ci` / `prd` | GitHub Actions repository secrets of `bwolfson978/lucerna` | Langfuse keys and `AGENT_MODEL`, `AGENT_TASK_MODEL` (so the evals grade the models production runs), as references to `roth-conversions-optimizer.prd` (`${roth-conversions-optimizer.prd.LANGFUSE_PUBLIC_KEY}`), so CI and production share one copy. |
 
 Each sync also writes `DOPPLER_PROJECT`, `DOPPLER_CONFIG` and `DOPPLER_ENVIRONMENT`. They are harmless.
 
@@ -27,6 +27,7 @@ Each sync also writes `DOPPLER_PROJECT`, `DOPPLER_CONFIG` and `DOPPLER_ENVIRONME
 | Add a backend setting | Add it to `Settings` in `backend/app/config.py` and `backend/.env.example`, then add the value in Doppler `roth-conversions-optimizer` / `prd`. Railway redeploys with it. |
 | Add a frontend setting | Add it in Doppler `lucerna-frontend`, in `prd` and in `stg`. A `NEXT_PUBLIC_` value must be unmasked. Redeploy Vercel (or merge a frontend change) for it to take effect. |
 | Add a secret for CI | Add it in Doppler `lucerna-ci` / `prd` (a reference if production has the same value). It appears in GitHub Actions secrets within a minute. |
+| Change the assistant's model | Run Agent evals by hand with the new name in `model` and compare the experiment in Langfuse with the last run. Then set `AGENT_MODEL` (or `AGENT_TASK_MODEL`) in `roth-conversions-optimizer` / `prd`; Railway redeploys and `lucerna-ci` follows through its reference. A model missing from the price table in `backend/app/agent/limits.py` is charged a higher fallback rate until its price is added. |
 | Rotate the Anthropic key | Each December: create a new key in the Claude Console (service account `lucerna-production`, never expires), paste it into Doppler `roth-conversions-optimizer` / `prd` as `ANTHROPIC_API_KEY`, wait for Railway to redeploy, check `GET /health/assistant` returns 200, then delete the old key in the Console. |
 | Rotate any other backend secret | Create the new value at its provider, paste it into Doppler, wait for the redeploy, check the site, then revoke the old one. |
 | Rotate a Railway, Vercel or Claude Code token used by CI | Create the new token, add it to Doppler `lucerna-ci` / `prd` under the same name, confirm the next deploy or evals run passes, then revoke the old token. |

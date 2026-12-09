@@ -1,5 +1,11 @@
 import datetime
 import json
+import os
+
+# A shell with an Anthropic key needs the models named (app.config); tests never call a
+# real model, so placeholders do.
+os.environ.setdefault("AGENT_MODEL", "test-agent-model")
+os.environ.setdefault("AGENT_TASK_MODEL", "test-task-model")
 
 import pytest
 import time_machine
