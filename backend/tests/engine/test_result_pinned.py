@@ -12,6 +12,7 @@ import json
 
 import pytest
 
+from app.engine.demo import DEMO_SCENARIO
 from app.engine.optimizer import optimize
 from app.engine.types import (
     ConversionPreferences,
@@ -21,16 +22,48 @@ from app.engine.types import (
     PlanYear,
     ScenarioInput,
 )
-from scripts.generate_landing_situations import SITUATIONS
 
 
 def _timeline(incomes: list[float]) -> list[PlanYear]:
     return [PlanYear(year=2026 + i, gross_income=v) for i, v in enumerate(incomes)]
 
 
+# Fixed here, not shared with the landing page or the demo, so a change to their
+# households doesn't read as a change in the engine. Margaret, the demo household,
+# is the exception: she changes only on purpose.
 HOUSEHOLDS: dict[str, ScenarioInput] = {
-    **SITUATIONS,
-    "limits": SITUATIONS["before-social-security"].model_copy(
+    "demo": DEMO_SCENARIO,
+    "early-retirement": ScenarioInput(
+        age=55,
+        filing_status=FilingStatus.MFJ,
+        timeline=_timeline([30_000] * 12 + [62_000] * 8),
+        traditional_ira_balance=1_100_000,
+        roth_ira_balance=60_000,
+        drawdown_start_age=75,
+        planning_horizon_age=92,
+        inflation_rate=0.025,
+    ),
+    "part-time": ScenarioInput(
+        age=58,
+        filing_status=FilingStatus.MFJ,
+        timeline=_timeline([50_000] * 7 + [20_000] * 2 + [62_000] * 8),
+        traditional_ira_balance=950_000,
+        roth_ira_balance=40_000,
+        drawdown_start_age=75,
+        planning_horizon_age=92,
+        inflation_rate=0.025,
+    ),
+    "career-break": ScenarioInput(
+        age=44,
+        filing_status=FilingStatus.SINGLE,
+        timeline=_timeline([12_000, 12_000] + [125_000] * 19),
+        traditional_ira_balance=600_000,
+        roth_ira_balance=40_000,
+        drawdown_start_age=65,
+        planning_horizon_age=90,
+        inflation_rate=0.025,
+    ),
+    "limits": DEMO_SCENARIO.model_copy(
         update={
             "conversion_preferences": ConversionPreferences(
                 max_conversion_per_year=60_000, min_conversion_years=3
