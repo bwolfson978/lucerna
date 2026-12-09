@@ -95,9 +95,9 @@ def bracket_fill_view(result: OptimizationResult) -> BracketFill:
     filing_status = result.input.filing_status
     brackets = [
         TaxBracketLine(
-            rate=b["rate"],
-            min=_round(b["min"]),
-            max=None if b["max"] == float("inf") else _round(b["max"]),
+            rate=b.rate,
+            min=_round(b.min),
+            max=None if b.max == float("inf") else _round(b.max),
         )
         for b in BRACKETS[filing_status]
     ]

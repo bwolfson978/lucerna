@@ -30,6 +30,10 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
+from pydantic import ValidationError
+
+from app.engine.rules import RULES_DIR, load_rules, newest_rules_file
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
@@ -39,8 +43,8 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def discover_data_files() -> list[Path]:
-    """Find all JSON data files in backend/data/."""
-    return sorted(DATA_DIR.glob("*.json"))
+    """Find all JSON data files in backend/data/ and its tax rules (data/rules/)."""
+    return sorted(DATA_DIR.glob("*.json")) + sorted(RULES_DIR.glob("*.json"))
 
 
 # ──────────────────────────────────────────────
@@ -89,50 +93,6 @@ def validate_metadata(data: dict, filepath: Path) -> list[str]:
 # ──────────────────────────────────────────────
 # File-specific validators
 # ──────────────────────────────────────────────
-
-
-def validate_tax_brackets(data: dict, filepath: Path) -> list[str]:
-    """Validate the tax brackets JSON structure."""
-    warnings: list[str] = []
-    name = filepath.stem
-
-    federal = data.get("federal")
-    if federal is None:
-        warnings.append(f"[{name}] missing 'federal' section")
-        return warnings
-
-    std_ded = federal.get("standard_deduction", {})
-    for fs in ("single", "married_filing_jointly"):
-        if fs not in std_ded:
-            warnings.append(f"[{name}] federal.standard_deduction missing '{fs}'")
-
-    brackets = federal.get("brackets", {})
-    for fs in ("single", "married_filing_jointly"):
-        fs_brackets = brackets.get(fs, [])
-        if not fs_brackets:
-            warnings.append(f"[{name}] federal.brackets.{fs} is empty")
-            continue
-
-        rates = [b["rate"] for b in fs_brackets]
-        if rates != sorted(rates):
-            warnings.append(f"[{name}] federal.brackets.{fs}: rates not ascending")
-
-        for i in range(1, len(fs_brackets)):
-            prev_max = fs_brackets[i - 1]["max"]
-            curr_min = fs_brackets[i]["min"]
-            if prev_max != "inf" and prev_max != curr_min:
-                warnings.append(
-                    f"[{name}] federal.brackets.{fs}: gap between bracket {i - 1} "
-                    f"(max={prev_max}) and bracket {i} (min={curr_min})"
-                )
-
-        last_max = fs_brackets[-1]["max"]
-        if last_max != "inf" and last_max is not None:
-            warnings.append(
-                f"[{name}] federal.brackets.{fs}: last bracket max should be 'inf', got {last_max}"
-            )
-
-    return warnings
 
 
 def validate_rmd_tables(data: dict, filepath: Path) -> list[str]:
@@ -203,7 +163,6 @@ def validate_rmd_tables(data: dict, filepath: Path) -> list[str]:
 
 
 FILE_VALIDATORS = {
-    "tax_brackets_2026": validate_tax_brackets,
     "rmd_tables": validate_rmd_tables,
 }
 
@@ -214,9 +173,17 @@ FILE_VALIDATORS = {
 
 
 def validate_file(filepath: Path) -> list[str]:
-    """Run metadata + file-specific validations on a single JSON file."""
+    """Run metadata + file-specific validations on a single JSON file.
+
+    A year's tax rules are checked by the model the engine loads them with."""
     warnings: list[str] = []
     name = filepath.stem
+    if filepath.parent.name == RULES_DIR.name:
+        try:
+            load_rules(filepath)
+        except (ValidationError, ValueError) as e:
+            return [f"[rules/{name}] {e}"]
+        return []
 
     try:
         with open(filepath) as f:
@@ -263,9 +230,7 @@ def get_tax_year(filepath: Path) -> int | None:
 
 def is_stale(filepath: Path, target_year: int) -> bool:
     """Check if a data file needs updating for the target year."""
-    name = filepath.stem
-
-    if "tax_brackets" in name:
+    if filepath.parent.name == RULES_DIR.name:
         current_year = get_tax_year(filepath)
         return current_year is None or current_year < target_year
 
@@ -304,7 +269,7 @@ def fetch_federal_brackets(year: int) -> dict | None:
         print(f"  Checking Tax Foundation for {year} federal brackets...")
         print(f"  URL: {url}")
         print("  Note: Automated parsing not yet implemented.")
-        print(f"  To update manually, edit backend/data/tax_brackets_{year}.json")
+        print(f"  To update manually, edit backend/data/rules/{year}.json")
         return None
     except Exception as e:
         print(f"  Could not fetch federal brackets: {e}")
@@ -316,13 +281,7 @@ def update_tax_brackets(target_year: int, dry_run: bool = False) -> str:
 
     Returns a status string: "updated", "up-to-date", or "needs-review".
     """
-    # Find the most recent tax brackets file
-    bracket_files = sorted(DATA_DIR.glob("tax_brackets_*.json"))
-    if not bracket_files:
-        return "error: no tax_brackets file found"
-
-    current_file = bracket_files[-1]
-    current_year = get_tax_year(current_file)
+    current_year = get_tax_year(newest_rules_file())
 
     if current_year and current_year >= target_year:
         return "up-to-date"
@@ -331,7 +290,7 @@ def update_tax_brackets(target_year: int, dry_run: bool = False) -> str:
     new_data = fetch_federal_brackets(target_year)
 
     if new_data is not None:
-        output_path = DATA_DIR / f"tax_brackets_{target_year}.json"
+        output_path = RULES_DIR / f"{target_year}.json"
         if dry_run:
             print(f"  [DRY RUN] Would write {output_path}")
         else:

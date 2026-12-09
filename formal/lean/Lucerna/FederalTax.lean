@@ -99,7 +99,7 @@ theorem g_slope {lo w x y : Int} (hw : 0 ≤ w) (h : x ≤ y) : g lo w y - g lo 
 /-- Upper end of the top bracket, as in `vectorized_federal_tax` (any large value works). -/
 def TOP : Int := 1000000000000
 
-/-- 2026 single brackets (backend/data/tax_brackets_2026.json), tax times 100. -/
+/-- 2026 single brackets (backend/data/rules/2026.json), tax times 100. -/
 def single : List Bracket :=
   [⟨0, 12400, 10⟩, ⟨12400, 50400, 12⟩, ⟨50400, 105700, 22⟩, ⟨105700, 201775, 24⟩,
    ⟨201775, 256225, 32⟩, ⟨256225, 640600, 35⟩, ⟨640600, TOP, 37⟩]

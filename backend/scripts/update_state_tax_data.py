@@ -22,6 +22,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from app.engine.rules import RULES_DIR, load_rules, newest_rules_file
+
 try:
     import openpyxl
 except ImportError:
@@ -49,13 +51,8 @@ NO_TAX_NOTES = {
 
 
 def load_current_data() -> dict:
-    """Load the current tax brackets JSON file."""
-    current_file = sorted(DATA_DIR.glob("tax_brackets_*.json"))
-    if not current_file:
-        print("WARNING: No existing tax_brackets_*.json found in data/")
-        return {}
-    filepath = current_file[-1]  # Most recent year
-    with open(filepath) as f:
+    """Load the newest year's tax rules (data/rules/<year>.json)."""
+    with open(newest_rules_file()) as f:
         return json.load(f)
 
 
@@ -204,7 +201,7 @@ def validate_against_current(new_data: dict, current_data: dict) -> list[str]:
 
 def write_output(data: dict, year: int, dry_run: bool = False) -> Path:
     """Write the updated JSON file."""
-    output_path = DATA_DIR / f"tax_brackets_{year}.json"
+    output_path = RULES_DIR / f"{year}.json"
 
     if dry_run:
         print(f"\n[DRY RUN] Would write to: {output_path}")
@@ -232,25 +229,17 @@ def build_scaffold(year: int) -> dict:
     point, then apply updates from the XLSX or manual edits.
     """
     current = load_current_data()
-    if not current:
-        print("ERROR: No current data to scaffold from. Create the initial JSON manually.")
-        sys.exit(1)
-
-    scaffold = {
+    metadata = current["metadata"]
+    return {
+        **current,
         "metadata": {
+            **metadata,
             "tax_year": year,
-            "primary_source": "Tax Foundation - State Individual Income Tax Rates and Brackets",
-            "primary_source_url": "https://taxfoundation.org/data/all/state/state-income-tax-rates/",
-            "federal_source": f"IRS Revenue Procedure (check for {year} update)",
             "last_updated": date.today().isoformat(),
-            "notes": f"Scaffolded from {current.get('metadata', {}).get('tax_year', '?')} data. "
-            f"Review and update all bracket thresholds and rates for {year}.",
+            "notes": f"Scaffolded from {metadata['tax_year']} data. Review every figure "
+            f"(federal, IRMAA, ACA, states) for {year}.",
         },
-        "federal": current.get("federal", {}),
-        "states": current.get("states", {}),
     }
-
-    return scaffold
 
 
 def print_summary(data: dict) -> None:
@@ -337,10 +326,11 @@ def main():
     # Validation-only mode
     if args.validate:
         print(f"\nValidating: {args.validate}")
+        load_rules(Path(args.validate))  # stops with what is wrong in the file
         with open(args.validate) as f:
             new_data = json.load(f)
-        current = load_current_data()
-        warnings = validate_against_current(new_data, current)
+        with open(RULES_DIR / f"{args.year - 1}.json") as f:
+            warnings = validate_against_current(new_data, json.load(f))
         if warnings:
             print(f"\n{len(warnings)} warning(s):")
             for w in warnings:
@@ -361,9 +351,8 @@ def main():
             print(f"  1. Download the Tax Foundation {args.year} XLSX")
             print("  2. Manually update bracket thresholds in the JSON")
             print(
-                f"  3. Run: python -m scripts.update_state_tax_data --year {args.year} --validate data/tax_brackets_{args.year}.json"
+                f"  3. Run: python -m scripts.update_state_tax_data --year {args.year} --validate data/rules/{args.year}.json"
             )
-            print("  4. Update the engine import if the filename changed")
         return
 
     # Full mode: download/parse XLSX + scaffold
@@ -408,7 +397,7 @@ def main():
     print("  2. Manually update the JSON for any changed states")
     print("  3. Check for new legislation (states switching to flat tax, etc.)")
     print(
-        f"  4. Run: python -m scripts.update_state_tax_data --year {args.year} --validate data/tax_brackets_{args.year}.json"
+        f"  4. Run: python -m scripts.update_state_tax_data --year {args.year} --validate data/rules/{args.year}.json"
     )
     print("  5. Run the test suite: python -m pytest tests/ -v")
 

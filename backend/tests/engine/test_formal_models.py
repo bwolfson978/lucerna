@@ -16,12 +16,13 @@ import pytest
 
 from app.engine.optimizer import _build_rmd_projection
 from app.engine.rmd import rmd_start_age
+from app.engine.rules import RULES
 from app.engine.tax import BRACKETS, calculate_federal_tax, vectorized_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
-from app.engine.year_tax import SS_THRESHOLDS, taxable_social_security
+from app.engine.year_tax import taxable_social_security
 
 ROOT = Path(__file__).resolve().parents[3]
-DATA = json.loads((ROOT / "backend" / "data" / "tax_brackets_2026.json").read_text())
+DATA = json.loads((ROOT / "backend" / "data" / "rules" / "2026.json").read_text())
 LEAN = ROOT / "formal" / "lean" / "Lucerna"
 
 
@@ -60,7 +61,7 @@ def test_lean_federal_brackets_match_the_data():
         triples = re.findall(r"⟨(\d+), (\w+), (\d+)⟩", block)
         status = FilingStatus.SINGLE if key == "single" else FilingStatus.MFJ
         expected = [
-            (b["min"], "TOP" if b["max"] == float("inf") else b["max"], round(b["rate"] * 100))
+            (b.min, "TOP" if b.max == float("inf") else b.max, round(b.rate * 100))
             for b in BRACKETS[status]
         ]
         got = [(int(lo), hi if hi == "TOP" else int(hi), int(r)) for lo, hi, r in triples]
@@ -90,7 +91,7 @@ def _worksheet(other: float, benefits: float, low: float, high: float) -> float:
 @pytest.mark.parametrize("status", [FilingStatus.SINGLE, FilingStatus.MFJ])
 @pytest.mark.parametrize("scale", [1.0, 0.8])
 def test_social_security_matches_the_worksheet(status, scale):
-    low, high = (t * scale for t in SS_THRESHOLDS[status])
+    low, high = (t * scale for t in RULES.federal.social_security_thresholds[status])
     for benefits in (1_000, 18_000, 40_000, 90_000):
         for other in range(0, 120_001, 250):
             got = taxable_social_security(float(other), benefits, status, scale)

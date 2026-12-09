@@ -20,7 +20,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from app.engine.state_tax import _TAX_DATA
+from app.engine.rules import RULES
 from app.engine.types import (
     ConversionTaxSource,
     FilingStatus,
@@ -31,7 +31,7 @@ from app.engine.types import (
 )
 
 # Valid state codes come from the same data file the engine uses.
-VALID_STATES: frozenset[str] = frozenset(_TAX_DATA.get("states", {}).keys()) | {"custom"}
+VALID_STATES: frozenset[str] = frozenset(RULES.states) | {"custom"}
 
 # Shown with missing birth fields, so the user knows why we ask.
 BIRTH_REASON = "Some parts of the analysis depend on the month and year you were born."

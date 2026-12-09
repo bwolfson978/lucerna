@@ -5,13 +5,14 @@ Roth conversions increase MAGI, which can reduce or eliminate the premium tax
 credit — making the "true cost" of a conversion higher than just the federal
 tax. This module calculates that hidden cost.
 
-Uses 2026 rules (post-cliff reversion to original ACA percentages) with
-2025 Federal Poverty Level guidelines per IRS Rev. Proc. 2025-25.
+The poverty line and the applicable percentages are in the year's rules
+(``app.engine.rules``).
 """
 
 import numpy as np
 
 from app.engine.irmaa import MEDICARE_START_AGE
+from app.engine.rules import RULES
 from app.engine.types import FilingStatus, ScenarioInput
 
 __all__ = [
@@ -24,35 +25,11 @@ __all__ = [
     "calculate_combined_marginal_rate",
 ]
 
-# =====================================================================
-# 2025 Federal Poverty Level Guidelines (used for 2026 ACA coverage)
-# Source: HHS/ASPE 2025 Poverty Guidelines
-# =====================================================================
-
-FPL_BASE = 15650  # Household size 1
-FPL_INCREMENT = 5500  # Per additional household member
-
 
 def federal_poverty_level(household_size: int) -> float:
     """Return the 100% FPL for a given household size (48 contiguous states)."""
-    return FPL_BASE + FPL_INCREMENT * max(0, household_size - 1)
-
-
-# =====================================================================
-# 2026 Applicable Percentage Table (ACA-only rules, cliff at 400% FPL)
-# Source: IRS Rev. Proc. 2025-25
-#
-# Each tier specifies (fpl_min%, fpl_max%, pct_initial, pct_final).
-# Within a tier, the applicable percentage interpolates linearly.
-# =====================================================================
-
-APPLICABLE_PCT_TABLE = [
-    (100, 150, 0.0210, 0.0419),
-    (150, 200, 0.0419, 0.0663),
-    (200, 250, 0.0663, 0.0837),
-    (250, 300, 0.0837, 0.0996),
-    (300, 400, 0.0996, 0.0996),
-]
+    line = RULES.aca.poverty_line
+    return line.first_person + line.each_additional_person * max(0, household_size - 1)
 
 
 def _applicable_percentage(income_as_pct_fpl: float) -> float | None:
@@ -64,12 +41,12 @@ def _applicable_percentage(income_as_pct_fpl: float) -> float | None:
     if income_as_pct_fpl < 100 or income_as_pct_fpl > 400:
         return None
 
-    for fpl_min, fpl_max, pct_start, pct_end in APPLICABLE_PCT_TABLE:
-        if income_as_pct_fpl <= fpl_max:
-            # Linear interpolation within the tier
-            tier_span = fpl_max - fpl_min
-            position = (income_as_pct_fpl - fpl_min) / tier_span
-            return pct_start + position * (pct_end - pct_start)
+    for band in RULES.aca.applicable_percentages:
+        if income_as_pct_fpl <= band.to_percent_of_poverty:
+            # Linear interpolation within the band
+            fpl_min = band.from_percent_of_poverty
+            position = (income_as_pct_fpl - fpl_min) / (band.to_percent_of_poverty - fpl_min)
+            return band.start + position * (band.end - band.start)
 
     return None
 
@@ -147,15 +124,15 @@ def vectorized_aca_subsidy(
     pct_fpls = (magis / fpl) * 100
     subsidies = np.zeros_like(magis)
 
-    for fpl_min, fpl_max, pct_start, pct_end in reversed(APPLICABLE_PCT_TABLE):
-        # Reversed, so an income on a tier boundary takes the lower tier, as the
+    for band in reversed(RULES.aca.applicable_percentages):
+        # Reversed, so an income on a band boundary takes the lower band, as the
         # scalar version does
+        fpl_min, fpl_max = band.from_percent_of_poverty, band.to_percent_of_poverty
         mask = (pct_fpls >= fpl_min) & (pct_fpls <= fpl_max)
         if not np.any(mask):
             continue
-        tier_span = fpl_max - fpl_min
-        position = (pct_fpls[mask] - fpl_min) / tier_span
-        applicable_pct = pct_start + position * (pct_end - pct_start)
+        position = (pct_fpls[mask] - fpl_min) / (fpl_max - fpl_min)
+        applicable_pct = band.start + position * (band.end - band.start)
         expected_contribution = magis[mask] * applicable_pct
         subsidies[mask] = np.maximum(0.0, annual_slcsp - expected_contribution)
 

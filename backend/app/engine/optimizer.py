@@ -672,8 +672,8 @@ def _irmaa_explanation(
     if with_conversion:
         explanation = (
             f"Medicare surcharges (IRMAA) are triggered when income exceeds "
-            f"${IRMAA_TIERS[0]['mfj_max']:,.0f} (MFJ) "
-            f"or ${IRMAA_TIERS[0]['single_max']:,.0f} (single). The recommended conversions are projected to incur "
+            f"${IRMAA_TIERS[0].mfj_max:,.0f} (MFJ) "
+            f"or ${IRMAA_TIERS[0].single_max:,.0f} (single). The recommended conversions are projected to incur "
             f"${with_conversion.total_irmaa_cost:,.0f} in total IRMAA surcharges, "
             f"factored into the optimization."
         )

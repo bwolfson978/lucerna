@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.engine.irmaa import IRMAA_LOOKBACK_YEARS, MEDICARE_START_AGE, lookback_threshold_scale
+from app.engine.rules import RULES
 from app.engine.state_tax import (
     calculate_state_tax,
     resolve_state_for_year,
@@ -30,35 +31,18 @@ from app.engine.tax import (
 )
 from app.engine.types import FilingStatus, ScenarioInput
 
-# Provisional income thresholds where 50% and then 85% of benefits become taxable
-SS_THRESHOLDS = {
-    FilingStatus.SINGLE: (25_000, 34_000),
-    FilingStatus.MFJ: (32_000, 44_000),
-}
-
-# 2026 additional standard deduction per person 65 or older
-ADDITIONAL_DEDUCTION_65 = {
-    FilingStatus.SINGLE: 2_050,
-    FilingStatus.MFJ: 1_650,
-}
 SENIOR_DEDUCTION_AGE = 65
 
-# Senior deduction from the 2025 reconciliation law (IRC 151(d)(5)(C)), tax
-# years 2025 to 2028: $6,000 per person 65 or older, each cut by 6% of MAGI
-# over the threshold (Schedule 1-A applies the cut to each spouse's $6,000).
-# Fixed in law, not indexed. MAGI is AGI here: the foreign income it adds
-# back isn't modeled.
-SENIOR_BONUS_DEDUCTION = 6_000
-SENIOR_BONUS_YEARS = range(2025, 2029)
-SENIOR_BONUS_PHASEOUT_RATE = 0.06
-SENIOR_BONUS_PHASEOUT_START = {
-    FilingStatus.SINGLE: 75_000,
-    FilingStatus.MFJ: 150_000,
-}
+# The senior deduction from the 2025 reconciliation law (IRC 151(d)(5)(C)):
+# per person 65 or older, each cut by a share of MAGI over a start (Schedule 1-A
+# applies the cut to each spouse's amount). Fixed in law, not indexed. MAGI is
+# AGI here: the foreign income it adds back isn't modeled.
+SENIOR_DEDUCTION = RULES.federal.senior_deduction
 
-# States that tax some Social Security in 2026. They have their own exemptions,
-# which are not modeled: benefits are taxed in full there.
-STATES_TAXING_SOCIAL_SECURITY = frozenset({"CO", "CT", "MN", "MT", "NM", "RI", "UT", "VT"})
+
+def _taxes_social_security(state: str | None) -> bool:
+    rules = RULES.states.get(state) if state else None
+    return bool(rules and rules.taxes_social_security)
 
 
 def taxable_social_security(
@@ -71,7 +55,10 @@ def taxable_social_security(
     """
     if benefits <= 0:
         return np.zeros_like(other_income, dtype=float) if np.ndim(other_income) else 0.0
-    low, high = (threshold * fixed_scale for threshold in SS_THRESHOLDS[filing_status])
+    low, high = (
+        threshold * fixed_scale
+        for threshold in RULES.federal.social_security_thresholds[filing_status]
+    )
     if not np.ndim(other_income):
         # The same worksheet in plain arithmetic: one income is the engine's hot path
         provisional = float(other_income) + 0.5 * benefits
@@ -134,15 +121,15 @@ class YearTax:
         """The senior deduction left after the phase-out, at ``agi`` (scalar or array)."""
         if self.senior_bonus_people <= 0:
             return np.zeros_like(agi, dtype=float) if np.ndim(agi) else 0.0
-        start = SENIOR_BONUS_PHASEOUT_START[self.filing_status] * self.fixed_scale
+        start = SENIOR_DEDUCTION.phaseout_start[self.filing_status] * self.fixed_scale
         if not np.ndim(agi):
-            cut = SENIOR_BONUS_PHASEOUT_RATE * max(0.0, float(agi) - start)
-            each = max(0.0, SENIOR_BONUS_DEDUCTION * self.fixed_scale - cut)
+            cut = SENIOR_DEDUCTION.phaseout_rate * max(0.0, float(agi) - start)
+            each = max(0.0, SENIOR_DEDUCTION.amount * self.fixed_scale - cut)
             return self.senior_bonus_people * each
         excess = np.maximum(0.0, np.asarray(agi, dtype=float) - start)
         each = np.maximum(
             0.0,
-            SENIOR_BONUS_DEDUCTION * self.fixed_scale - SENIOR_BONUS_PHASEOUT_RATE * excess,
+            SENIOR_DEDUCTION.amount * self.fixed_scale - SENIOR_DEDUCTION.phaseout_rate * excess,
         )
         out = self.senior_bonus_people * each
         return out if np.ndim(agi) else float(out)
@@ -179,7 +166,7 @@ class YearTax:
                     self.agi(income),
                     self.fixed_scale,
                 )
-            if self.social_security > 0 and self.state not in STATES_TAXING_SOCIAL_SECURITY:
+            if self.social_security > 0 and not _taxes_social_security(self.state):
                 out = max(0.0, out - self.social_security)
             return out
         out = np.asarray(income, dtype=float)
@@ -192,7 +179,7 @@ class YearTax:
                 self.agi(income),
                 self.fixed_scale,
             )
-        if self.social_security > 0 and self.state not in STATES_TAXING_SOCIAL_SECURITY:
+        if self.social_security > 0 and not _taxes_social_security(self.state):
             out = np.maximum(0.0, out - self.social_security)
         return out if np.ndim(income) else float(out)
 
@@ -232,8 +219,8 @@ def year_tax(scenario: ScenarioInput, t: int, state: str | None = None) -> YearT
         state=state if state is not None else resolve_state_for_year(entry.state, scenario.state),
         custom_state_rate=scenario.custom_state_rate,
         social_security=min(entry.social_security or 0.0, entry.gross_income),
-        extra_deduction=seniors * ADDITIONAL_DEDUCTION_65[scenario.filing_status],
-        senior_bonus_people=seniors if entry.year in SENIOR_BONUS_YEARS else 0,
+        extra_deduction=seniors * RULES.federal.additional_deduction_65[scenario.filing_status],
+        senior_bonus_people=seniors if SENIOR_DEDUCTION.applies_in(entry.year) else 0,
         medicare_people=scenario.people_at_least(MEDICARE_START_AGE, t + IRMAA_LOOKBACK_YEARS),
         fixed_scale=scenario.fixed_dollar_scale(t),
         irmaa_scale=lookback_threshold_scale(scenario.inflation_rate),

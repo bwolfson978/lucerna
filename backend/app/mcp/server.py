@@ -33,6 +33,7 @@ from starlette.routing import Route
 
 from app.config import settings
 from app.db import scenarios as saved_store
+from app.engine.rules import RULES
 from app.engine.types import FilingStatus, OptimizationResult, ScenarioInput
 from app.mcp import analytics
 from app.mcp import auth as mcp_auth
@@ -51,8 +52,8 @@ from app.tools.models import MethodologyTopic, ScenarioUpdate
 from app.tools.outputs import Analysis, WhatIf
 from app.tools.views import VIEW_META_KEY, browser_result, result_view
 
-INSTRUCTIONS = """Roth Conversions Optimizer runs a deterministic multi-year optimizer that finds the Roth \
-conversion schedule with the highest after-tax wealth for a scenario, using 2026 federal and \
+INSTRUCTIONS = f"""Roth Conversions Optimizer runs a deterministic multi-year optimizer that finds the Roth \
+conversion schedule with the highest after-tax wealth for a scenario, using {RULES.year} federal and \
 state brackets, RMDs, IRMAA and ACA subsidies. Results are educational scenario analysis, not \
 financial advice: present them as "the analysis shows" and as trade-offs, never as \
 instructions. Quote numbers only from tool results. Required inputs: the month and year the user was \
@@ -486,7 +487,7 @@ async def compare_roth_scenarios(
     title="Get tax brackets",
     annotations=_READ_ONLY,
     meta=_NO_AUTH,
-    description="2026 federal (and optionally state) income tax brackets and standard deductions.",
+    description=f"{RULES.year} federal (and optionally state) income tax brackets and standard deductions.",
 )
 @_tracked
 async def get_tax_brackets(

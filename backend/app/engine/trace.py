@@ -187,9 +187,9 @@ def just_under_irmaa_threshold(scenario: ScenarioInput, t: int, magi: float) -> 
     key = "mfj_max" if scenario.filing_status == FilingStatus.MFJ else "single_max"
     scale = lookback_threshold_scale(scenario.inflation_rate)
     return any(
-        0 <= tier[key] * scale - magi <= IRMAA_NEAR_THRESHOLD
+        0 <= getattr(tier, key) * scale - magi <= IRMAA_NEAR_THRESHOLD
         for tier in IRMAA_TIERS
-        if tier[key] != float("inf")
+        if getattr(tier, key) != float("inf")
     )
 
 
@@ -204,9 +204,9 @@ def _federal_slices(
     (bracket rate, dollars taxed in it), lowest bracket first."""
     slices = []
     for bracket in BRACKETS[filing_status]:
-        amount = min(after, bracket["max"]) - max(before, bracket["min"])
+        amount = min(after, bracket.max) - max(before, bracket.min)
         if amount > 0:
-            slices.append((bracket["rate"], amount))
+            slices.append((bracket.rate, amount))
     return slices
 
 
@@ -265,13 +265,13 @@ def _cost_of_converting_more(
         out["state_tax"] = state_tax
 
     # Where the schedule's last converted dollar sits that year
-    stop = next((b for b in brackets if b["min"] < before <= b["max"]), None)
+    stop = next((b for b in brackets if b.min < before <= b.max), None)
     if stop is not None:
-        out["schedule_stops_in_bracket"] = _bracket_label(stop["rate"])
-        higher = [b for b in brackets if b["min"] >= stop["max"]]
+        out["schedule_stops_in_bracket"] = _bracket_label(stop.rate)
+        higher = [b for b in brackets if b.min >= stop.max]
         if higher:
-            out["room_left_in_that_bracket"] = round(stop["max"] - before)
-            out["next_bracket"] = _bracket_label(higher[0]["rate"])
+            out["room_left_in_that_bracket"] = round(stop.max - before)
+            out["next_bracket"] = _bracket_label(higher[0].rate)
 
     pieces = [f"${p['amount_taxed']:,} in the {p['bracket']} bracket" for p in by_bracket]
     text = f"Converting ${extra:,} more in {entry.year} would cost ${additional_tax:,} in additional tax"
@@ -463,7 +463,7 @@ def _build_sensitivity_notes(
             )
         rule = retirement_rule(code)
         if rule:
-            note += f". {rule['summary'].rstrip('.')}"
+            note += f". {rule.summary.rstrip('.')}"
         notes.append(note)
 
     return notes

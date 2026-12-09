@@ -71,15 +71,15 @@ def greedy_bracket_fill(scenario: ScenarioInput) -> list[float]:
         # Find how much room there is in brackets up to and including the retirement rate
         fill_target = 0.0
         for bracket in brackets:
-            if bracket["rate"] > retirement_rate:
+            if bracket.rate > retirement_rate:
                 break
-            bracket_top = bracket["max"]
+            bracket_top = bracket.max
             if bracket_top == float("inf"):
                 break
             if taxable_income >= bracket_top:
                 continue
             # Room in this bracket
-            room = bracket_top - max(taxable_income, bracket["min"])
+            room = bracket_top - max(taxable_income, bracket.min)
             fill_target += room
 
         conversion = min(fill_target, remaining_balance)
@@ -151,9 +151,9 @@ def _global_bracket_fill_for_cap(
             slots.append((0.0, t, deduction_gap))
 
         for bracket in brackets:
-            rate = bracket["rate"]
-            b_min = bracket["min"]
-            b_max = bracket["max"]
+            rate = bracket.rate
+            b_min = bracket.min
+            b_max = bracket.max
 
             if b_max == float("inf"):
                 # Cap top bracket room at IRA balance (generous bound)

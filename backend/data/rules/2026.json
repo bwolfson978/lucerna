@@ -6,6 +6,8 @@
     "federal_source": "IRS Revenue Procedure 2025-32",
     "last_updated": "2026-04-09",
     "notes": "Bracket thresholds are on taxable income (after standard deduction). Rates verified against official state department of revenue publications. TCJA provisions made permanent by One Big Beautiful Bill Act (July 2025).",
+    "irmaa_source": "CMS, 2026 Medicare Parts B and D premiums and IRMAA",
+    "aca_source": "IRS Rev. Proc. 2025-25 (applicable percentages, 400% cliff); HHS 2025 poverty guidelines, used for 2026 coverage",
     "retirement_income_notes": "States with a retirement_income entry exempt part or all of IRA and 401(k) money, including Roth conversions. Amounts are per person and counted once (for the account owner). Not modeled: rules that exclude Roth conversions (Delaware, Maine, Maryland, Rhode Island), rules that phase out at low incomes (Missouri), age deductions on any income (Montana, New Mexico, Virginia, West Virginia), credits (Ohio, Oregon, Utah) and government-only pensions."
   },
   "federal": {
@@ -32,7 +34,42 @@
         { "min": 512450, "max": 768700, "rate": 0.35 },
         { "min": 768700, "max": "inf", "rate": 0.37 }
       ]
+    },
+    "additional_deduction_65": {
+      "single": 2050,
+      "married_filing_jointly": 1650
+    },
+    "senior_deduction": {
+      "amount": 6000,
+      "first_year": 2025,
+      "last_year": 2028,
+      "phaseout_rate": 0.06,
+      "phaseout_start": { "single": 75000, "married_filing_jointly": 150000 }
+    },
+    "social_security_thresholds": {
+      "single": [25000, 34000],
+      "married_filing_jointly": [32000, 44000]
     }
+  },
+  "irmaa": {
+    "tiers": [
+      { "single_max": 109000, "mfj_max": 218000, "annual_per_person": 0.0 },
+      { "single_max": 137000, "mfj_max": 274000, "annual_per_person": 1148.40 },
+      { "single_max": 171000, "mfj_max": 342000, "annual_per_person": 2884.80 },
+      { "single_max": 205000, "mfj_max": 410000, "annual_per_person": 4620.00 },
+      { "single_max": 500000, "mfj_max": 750000, "annual_per_person": 6355.20 },
+      { "single_max": "inf", "mfj_max": "inf", "annual_per_person": 6936.00 }
+    ]
+  },
+  "aca": {
+    "poverty_line": { "first_person": 15650, "each_additional_person": 5500 },
+    "applicable_percentages": [
+      { "from_percent_of_poverty": 100, "to_percent_of_poverty": 150, "start": 0.0210, "end": 0.0419 },
+      { "from_percent_of_poverty": 150, "to_percent_of_poverty": 200, "start": 0.0419, "end": 0.0663 },
+      { "from_percent_of_poverty": 200, "to_percent_of_poverty": 250, "start": 0.0663, "end": 0.0837 },
+      { "from_percent_of_poverty": 250, "to_percent_of_poverty": 300, "start": 0.0837, "end": 0.0996 },
+      { "from_percent_of_poverty": 300, "to_percent_of_poverty": 400, "start": 0.0996, "end": 0.0996 }
+    ]
   },
   "states": {
     "AL": {
@@ -153,6 +190,7 @@
     },
     "CO": {
       "name": "Colorado",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "flat",
       "standard_deduction": { "single": 15000, "married_filing_jointly": 30000 },
@@ -186,6 +224,7 @@
     },
     "CT": {
       "name": "Connecticut",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "progressive",
       "standard_deduction": { "single": 15000, "married_filing_jointly": 24000 },
@@ -625,6 +664,7 @@
     },
     "MN": {
       "name": "Minnesota",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "progressive",
       "standard_deduction": { "single": 14950, "married_filing_jointly": 29900 },
@@ -706,6 +746,7 @@
     },
     "MT": {
       "name": "Montana",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "progressive",
       "standard_deduction": { "single": 15000, "married_filing_jointly": 30000 },
@@ -807,6 +848,7 @@
     },
     "NM": {
       "name": "New Mexico",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "progressive",
       "standard_deduction": { "single": 15000, "married_filing_jointly": 30000 },
@@ -1018,6 +1060,7 @@
     },
     "RI": {
       "name": "Rhode Island",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "progressive",
       "standard_deduction": { "single": 10900, "married_filing_jointly": 21800 },
@@ -1086,6 +1129,7 @@
     },
     "UT": {
       "name": "Utah",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "flat",
       "standard_deduction": { "single": 15000, "married_filing_jointly": 30000 },
@@ -1101,6 +1145,7 @@
     },
     "VT": {
       "name": "Vermont",
+      "taxes_social_security": true,
       "has_income_tax": true,
       "tax_type": "progressive",
       "standard_deduction": { "single": 7400, "married_filing_jointly": 14850 },

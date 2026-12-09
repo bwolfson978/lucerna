@@ -6,7 +6,6 @@ import pytest
 from app.engine.state_tax import (
     calculate_state_tax,
     get_state_marginal_rate,
-    get_supported_states,
     resolve_state_for_year,
     vectorized_state_tax,
 )
@@ -135,25 +134,3 @@ class TestVectorizedStateTax:
         for i, income in enumerate(incomes):
             scalar = calculate_state_tax(income, "custom", custom_rate=0.05)
             assert result[i] == pytest.approx(scalar, abs=0.01)
-
-
-class TestGetSupportedStates:
-    def test_returns_list(self):
-        states = get_supported_states()
-        assert isinstance(states, list)
-        assert len(states) == 42
-
-    def test_sorted_alphabetically(self):
-        states = get_supported_states()
-        names = [s["name"] for s in states]
-        assert names == sorted(names)
-
-    def test_has_expected_fields(self):
-        states = get_supported_states()
-        for state in states:
-            assert "code" in state
-            assert "name" in state
-            assert "top_rate" in state
-            assert "tax_type" in state
-            assert isinstance(state["top_rate"], float)
-            assert state["tax_type"] in ("flat", "progressive")

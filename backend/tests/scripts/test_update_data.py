@@ -2,15 +2,16 @@
 
 import json
 
+from app.engine.rules import RULES_DIR
 from scripts.update_data import (
     DATA_DIR,
     discover_data_files,
     get_tax_year,
     is_stale,
     validate_all,
+    validate_file,
     validate_metadata,
     validate_rmd_tables,
-    validate_tax_brackets,
 )
 
 # ── Discovery ──
@@ -22,12 +23,11 @@ class TestDiscoverDataFiles:
         assert len(files) >= 2
         stems = [f.stem for f in files]
         assert "rmd_tables" in stems
-        assert "tax_brackets_2026" in stems
+        assert "2026" in stems
 
-    def test_returns_sorted(self):
+    def test_lists_data_files_then_tax_rules(self):
         files = discover_data_files()
-        names = [f.name for f in files]
-        assert names == sorted(names)
+        assert files == sorted(DATA_DIR.glob("*.json")) + sorted(RULES_DIR.glob("*.json"))
 
 
 # ── Metadata validation ──
@@ -65,56 +65,22 @@ class TestValidateMetadata:
         assert not any("description field" in w for w in warnings)
 
 
-# ── Tax bracket validation ──
+# ── Tax rules ──
 
 
-class TestValidateTaxBrackets:
+class TestValidateRules:
     def test_real_file_passes(self):
-        filepath = DATA_DIR / "tax_brackets_2026.json"
-        with open(filepath) as f:
-            data = json.load(f)
-        warnings = validate_tax_brackets(data, filepath)
-        assert warnings == []
+        assert validate_file(RULES_DIR / "2026.json") == []
 
-    def test_missing_federal(self, tmp_path):
-        data = {"metadata": {}}
-        filepath = tmp_path / "tax_brackets_2026.json"
-        warnings = validate_tax_brackets(data, filepath)
-        assert any("missing 'federal'" in w for w in warnings)
-
-    def test_non_ascending_rates(self, tmp_path):
-        data = {
-            "federal": {
-                "standard_deduction": {"single": 15000, "married_filing_jointly": 30000},
-                "brackets": {
-                    "single": [
-                        {"min": 0, "max": 10000, "rate": 0.12},
-                        {"min": 10000, "max": "inf", "rate": 0.10},
-                    ],
-                    "married_filing_jointly": [],
-                },
-            }
-        }
-        filepath = tmp_path / "tax_brackets_2026.json"
-        warnings = validate_tax_brackets(data, filepath)
-        assert any("not ascending" in w for w in warnings)
-
-    def test_gap_between_brackets(self, tmp_path):
-        data = {
-            "federal": {
-                "standard_deduction": {"single": 15000, "married_filing_jointly": 30000},
-                "brackets": {
-                    "single": [
-                        {"min": 0, "max": 10000, "rate": 0.10},
-                        {"min": 11000, "max": "inf", "rate": 0.12},
-                    ],
-                    "married_filing_jointly": [],
-                },
-            }
-        }
-        filepath = tmp_path / "tax_brackets_2026.json"
-        warnings = validate_tax_brackets(data, filepath)
-        assert any("gap" in w for w in warnings)
+    def test_reports_what_the_model_rejects(self, tmp_path):
+        data = json.loads((RULES_DIR / "2026.json").read_text())
+        data["federal"]["brackets"]["single"][1]["min"] += 1
+        (tmp_path / "rules").mkdir()
+        bad = tmp_path / "rules" / "2026.json"
+        bad.write_text(json.dumps(data))
+        warnings = validate_file(bad)
+        assert len(warnings) == 1
+        assert "each bracket must start where the last ends" in warnings[0]
 
 
 # ── RMD validation ──
@@ -193,15 +159,15 @@ class TestValidateAll:
 
 class TestFreshness:
     def test_get_tax_year(self):
-        filepath = DATA_DIR / "tax_brackets_2026.json"
+        filepath = RULES_DIR / "2026.json"
         assert get_tax_year(filepath) == 2026
 
     def test_tax_brackets_stale_for_future_year(self):
-        filepath = DATA_DIR / "tax_brackets_2026.json"
+        filepath = RULES_DIR / "2026.json"
         assert is_stale(filepath, 2028) is True
 
     def test_tax_brackets_fresh_for_current_year(self):
-        filepath = DATA_DIR / "tax_brackets_2026.json"
+        filepath = RULES_DIR / "2026.json"
         assert is_stale(filepath, 2026) is False
 
     def test_rmd_tables_fresh_when_recently_updated(self):

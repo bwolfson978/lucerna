@@ -131,8 +131,8 @@ class TestBindingConstraint:
         )
 
     def _top_of_bracket_gross(self, filing_status, rate):
-        bracket = next(b for b in BRACKETS[filing_status] if b["rate"] == rate)
-        return bracket["max"] + STANDARD_DEDUCTION[filing_status]
+        bracket = next(b for b in BRACKETS[filing_status] if b.rate == rate)
+        return bracket.max + STANDARD_DEDUCTION[filing_status]
 
     def test_stopping_mid_bracket_names_that_bracket(self):
         # Fills 12% completely, then stops partway into 22%. The old label said "Top of 12%".
@@ -151,7 +151,7 @@ class TestBindingConstraint:
 
     def test_stopping_under_irmaa_threshold(self):
         scenario = self._scenario(age=64, filing_status=FilingStatus.MFJ, income=20000)
-        first_tier = IRMAA_TIERS[0]["mfj_max"]
+        first_tier = IRMAA_TIERS[0].mfj_max
         conversion = first_tier - 20000 - 1_000
         fills = [analyze_bracket_fill(20000, conversion, FilingStatus.MFJ)]
         label = _find_binding_constraint(scenario, [conversion], fills)
@@ -159,7 +159,7 @@ class TestBindingConstraint:
 
     def test_irmaa_ignored_before_lookback_age(self):
         scenario = self._scenario(age=50, filing_status=FilingStatus.MFJ, income=20000)
-        conversion = IRMAA_TIERS[0]["mfj_max"] - 20000 - 1_000
+        conversion = IRMAA_TIERS[0].mfj_max - 20000 - 1_000
         fills = [analyze_bracket_fill(20000, conversion, FilingStatus.MFJ)]
         label = _find_binding_constraint(scenario, [conversion], fills)
         assert "Medicare" not in label
@@ -219,7 +219,7 @@ class TestCostOfConvertingMore:
         # MFJ 24% bracket ends at $403,550 taxable; put $650 of the extra $1,000 below it.
         # It used to report the blend ($188 on $1,000) as "the 19% rate", which reads
         # like a tax bracket and is not one.
-        edge = BRACKETS[FilingStatus.MFJ][3]["max"] + STANDARD_DEDUCTION[FilingStatus.MFJ]
+        edge = BRACKETS[FilingStatus.MFJ][3].max + STANDARD_DEDUCTION[FilingStatus.MFJ]
         scenario = ScenarioInput(
             age=58,
             filing_status=FilingStatus.MFJ,
@@ -238,7 +238,7 @@ class TestCostOfConvertingMore:
         assert "$650 in the 24% bracket and $350 in the 32% bracket" in cost.explanation
 
     def test_a_schedule_that_fills_a_bracket_prices_the_next_one(self):
-        edge = BRACKETS[FilingStatus.SINGLE][1]["max"] + STANDARD_DEDUCTION[FilingStatus.SINGLE]
+        edge = BRACKETS[FilingStatus.SINGLE][1].max + STANDARD_DEDUCTION[FilingStatus.SINGLE]
         scenario = ScenarioInput(
             age=62,
             filing_status=FilingStatus.SINGLE,
@@ -301,7 +301,7 @@ class TestNothingCalledABracketIsABlend:
     """The assistant repeats what the reasoning says. A blended or average rate under a
     bracket's name becomes a tax bracket that does not exist ("the 17% bracket")."""
 
-    FEDERAL = {f"{b['rate']:.0%}" for brackets in BRACKETS.values() for b in brackets}
+    FEDERAL = {f"{b.rate:.0%}" for brackets in BRACKETS.values() for b in brackets}
 
     @pytest.mark.parametrize(
         ("filing_status", "income", "balance", "retire_at"),
