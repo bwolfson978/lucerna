@@ -97,9 +97,9 @@ function useCountUp(target: number, reduced: boolean): number {
 
 /**
  * Landing hero: pick a life situation and read, in one sentence whose colours are the
- * chart's legend, how much the optimizer converts and when; the chart stacks each
- * year's conversion on the household's other taxable income against the bracket
- * lines, and the payoff sits right under it.
+ * chart's legend, how much the optimizer converts and when, with the payoff right under it;
+ * the chart stacks each year's conversion on the household's other taxable income
+ * against the bracket lines.
  */
 export function HeroWindowTimeline() {
   const [ref, inView] = useInView<HTMLDivElement>(0.3);
@@ -214,7 +214,7 @@ export function HeroWindowTimeline() {
             begin at {situation.rmdAge}.
           </p>
 
-          <div className="order-3 grid grid-cols-2 items-end gap-3 border-t border-border pt-3 [font-variant-numeric:lining-nums_tabular-nums] sm:gap-6 sm:pt-4">
+          <div className="order-2 grid grid-cols-2 items-end gap-3 border-t border-border pt-3 [font-variant-numeric:lining-nums_tabular-nums] sm:gap-6 sm:pt-4">
             <div>
               <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#3d5a4c] sm:text-[11px]">
                 Lifetime tax saved by converting
@@ -265,7 +265,7 @@ export function HeroWindowTimeline() {
         <div
           role="img"
           aria-label={`${situation.label}: the optimizer converts between ages ${firstAge} and ${lastAge}, before required withdrawals begin at ${situation.rmdAge}.`}
-          className="order-2 flex min-w-0 flex-1 flex-col justify-end"
+          className="order-3 flex min-w-0 flex-1 flex-col justify-end"
         >
           <div
             aria-hidden="true"
