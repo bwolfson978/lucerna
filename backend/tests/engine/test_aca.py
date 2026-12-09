@@ -9,6 +9,9 @@ Tests cover:
 6. Integration with the optimizer (subsidy-aware NPV)
 """
 
+import numpy as np
+import pytest
+
 from app.engine.aca import (
     _applicable_percentage,
     calculate_aca_subsidy,
@@ -372,3 +375,17 @@ class TestOptimizerWithACA:
                 assert detail.subsidy_lost is not None
                 assert detail.combined_cost is not None
                 assert detail.combined_rate is not None
+
+
+def test_vectorized_subsidy_matches_the_scalar_one():
+    """Every band of the table, its edges, and both ends of eligibility."""
+    from app.engine.aca import vectorized_aca_subsidy
+
+    fpl = federal_poverty_level(2)
+    percents = [50, 99.9, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350, 400, 400.1, 500]
+    magis = [fpl * p / 100 for p in percents]
+    vectorized = vectorized_aca_subsidy(np.array(magis), 2, 1500)
+    scalar = [calculate_aca_subsidy(m, 2, 1500) for m in magis]
+    assert vectorized.tolist() == pytest.approx(scalar, abs=1e-9)
+    assert scalar[0] == scalar[1] == scalar[-1] == scalar[-2] == 0.0
+    assert all(s > 0 for s in scalar[2:-2])

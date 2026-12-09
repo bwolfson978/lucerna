@@ -72,6 +72,10 @@ def _state_without_brackets(d):
     del d["states"]["AL"]["brackets"]
 
 
+def _state_without_deduction(d):
+    del d["states"]["NY"]["standard_deduction"]["married_filing_jointly"]
+
+
 def _irmaa_falls(d):
     d["irmaa"]["tiers"][2]["mfj_max"] = 1
 
@@ -101,6 +105,7 @@ def _bad_date(d):
         (_not_from_zero, "brackets must start at 0"),
         (_missing_status, "needs single and married_filing_jointly"),
         (_state_without_brackets, "Alabama brackets needs single"),
+        (_state_without_deduction, "New York standard_deduction needs single"),
         (_irmaa_falls, "must rise"),
         (_irmaa_no_top, 'end at "inf"'),
         (_misspelled, "Extra inputs are not permitted"),

@@ -58,11 +58,7 @@ def _get_deduction(state: str, filing_status: FilingStatus, fixed_scale: float =
     A deduction fixed in law is worth ``fixed_scale`` of its face value
     (see ``app.engine.inflation``).
     """
-    state_data = _get_state_data(state)
-    deductions = state_data.standard_deduction if state_data else None
-    if deductions is None or filing_status not in deductions:
-        return _get_federal_deduction(filing_status)
-    deduction = deductions[filing_status]
+    deduction = RULES.states[state].standard_deduction[filing_status]
     return deduction if _indexed(state, "deduction") else deduction * fixed_scale
 
 
@@ -79,7 +75,7 @@ def _get_brackets(
     Thresholds fixed in law are worth ``fixed_scale`` of their face value.
     """
     state_data = _get_state_data(state)
-    if not state_data or not state_data.has_income_tax or not state_data.brackets:
+    if not state_data or not state_data.has_income_tax:
         return None
     bracket_list = state_data.brackets[filing_status]
     if fixed_scale == 1.0 or _indexed(state, "brackets"):

@@ -72,9 +72,9 @@ SHOWN_BRACKETS = (0.10, 0.12, 0.22)
 
 def _bracket_tops(filing_status: FilingStatus) -> list[dict]:
     return [
-        {"rate": round(b["rate"] * 100), "top": round(b["max"])}
+        {"rate": round(b.rate * 100), "top": round(b.max)}
         for b in BRACKETS[filing_status]
-        if b["rate"] in SHOWN_BRACKETS
+        if b.rate in SHOWN_BRACKETS
     ]
 
 

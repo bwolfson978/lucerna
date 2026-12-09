@@ -171,6 +171,7 @@ class StateRules(_Rules):
     @model_validator(mode="after")
     def _complete(self):
         if self.has_income_tax:
+            _both_statuses(f"{self.name} standard_deduction", self.standard_deduction or {})
             _both_statuses(f"{self.name} brackets", self.brackets or {})
             _check_brackets(f"{self.name} brackets", self.brackets)
         return self

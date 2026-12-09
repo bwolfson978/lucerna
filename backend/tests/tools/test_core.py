@@ -300,6 +300,33 @@ def test_reference_data():
         core.tax_brackets(FilingStatus.SINGLE, "ZZ")
 
 
+def test_state_brackets_and_retirement_rule():
+    out = core.tax_brackets(FilingStatus.MFJ, "al")
+    assert out["tax_year"] == 2026
+    assert out["federal"]["brackets_on_taxable_income"][-1] == {
+        "rate": 0.37,
+        "income_from": 768700,
+        "income_to": None,
+    }
+    state = out["state"]
+    assert state["code"] == "AL" and state["has_income_tax"] is True
+    assert state["standard_deduction"] == 8500
+    assert state["brackets_on_taxable_income"][0] == {
+        "rate": 0.02,
+        "income_from": 0,
+        "income_to": 1000,
+    }
+    assert state["retirement_income"]["exclusions_by_age"] == [
+        {"from_age": 65, "max_excluded_per_year": 6000}
+    ]
+    unlimited = core.tax_brackets(FilingStatus.SINGLE, "IL")["state"]["retirement_income"]
+    assert unlimited["exclusions_by_age"] == [{"from_age": 0, "max_excluded_per_year": "no limit"}]
+    no_rule = core.tax_brackets(FilingStatus.SINGLE, "CA")["state"]["retirement_income"]
+    assert no_rule == {
+        "summary": "IRA and 401(k) withdrawals and Roth conversions are taxed in full."
+    }
+
+
 def test_result_cache_returns_same_object(sample_single_input):
     scenario: ScenarioInput = sample_single_input()
     assert core.run_optimization(scenario) is core.run_optimization(scenario)

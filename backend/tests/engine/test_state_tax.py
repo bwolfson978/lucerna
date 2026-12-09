@@ -134,3 +134,18 @@ class TestVectorizedStateTax:
         for i, income in enumerate(incomes):
             scalar = calculate_state_tax(income, "custom", custom_rate=0.05)
             assert result[i] == pytest.approx(scalar, abs=0.01)
+
+
+class TestThresholdsFixedInLaw:
+    """A state that doesn't index its brackets loses ground to inflation:
+    in today's dollars its thresholds shrink by ``fixed_scale``."""
+
+    def test_unindexed_brackets_shrink(self):
+        from app.engine.rules import RULES
+        from app.engine.state_tax import _get_brackets
+
+        face = RULES.states["AL"].brackets[FilingStatus.SINGLE]
+        scaled = _get_brackets("AL", FilingStatus.SINGLE, fixed_scale=0.5)
+        assert [(b.min, b.max, b.rate) for b in scaled] == [
+            (b.min * 0.5, b.max * 0.5, b.rate) for b in face
+        ]
