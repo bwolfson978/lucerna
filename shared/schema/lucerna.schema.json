@@ -10,6 +10,9 @@
     "AcaSummary": {
       "$ref": "#/$defs/AcaSummary"
     },
+    "AgentEvent": {
+      "$ref": "#/$defs/AgentEvent"
+    },
     "Alternative": {
       "$ref": "#/$defs/Alternative"
     },
@@ -37,6 +40,9 @@
     "BracketTaxed": {
       "$ref": "#/$defs/BracketTaxed"
     },
+    "BrowserResult": {
+      "$ref": "#/$defs/BrowserResult"
+    },
     "Comparison": {
       "$ref": "#/$defs/Comparison"
     },
@@ -61,8 +67,17 @@
     "CurvePoint": {
       "$ref": "#/$defs/CurvePoint"
     },
+    "DoneEvent": {
+      "$ref": "#/$defs/DoneEvent"
+    },
+    "DraftEvent": {
+      "$ref": "#/$defs/DraftEvent"
+    },
     "EarlyWithdrawalSummary": {
       "$ref": "#/$defs/EarlyWithdrawalSummary"
+    },
+    "ErrorEvent": {
+      "$ref": "#/$defs/ErrorEvent"
     },
     "FilingStatus": {
       "$ref": "#/$defs/FilingStatus"
@@ -82,8 +97,17 @@
     "IrmaaYearDetail": {
       "$ref": "#/$defs/IrmaaYearDetail"
     },
+    "McpAppPart": {
+      "$ref": "#/$defs/McpAppPart"
+    },
+    "McpToolResult": {
+      "$ref": "#/$defs/McpToolResult"
+    },
     "OptimizationResult": {
       "$ref": "#/$defs/OptimizationResult"
+    },
+    "PartEvent": {
+      "$ref": "#/$defs/PartEvent"
     },
     "PlanYear": {
       "$ref": "#/$defs/PlanYear"
@@ -93,6 +117,9 @@
     },
     "ResultDisplay": {
       "$ref": "#/$defs/ResultDisplay"
+    },
+    "ResultEvent": {
+      "$ref": "#/$defs/ResultEvent"
     },
     "ResultReasoning": {
       "$ref": "#/$defs/ResultReasoning"
@@ -127,8 +154,17 @@
     "ScenarioInput": {
       "$ref": "#/$defs/ScenarioInput"
     },
+    "ScenarioSummaryPart": {
+      "$ref": "#/$defs/ScenarioSummaryPart"
+    },
     "ScheduleYear": {
       "$ref": "#/$defs/ScheduleYear"
+    },
+    "StatusEvent": {
+      "$ref": "#/$defs/StatusEvent"
+    },
+    "SuggestionsPart": {
+      "$ref": "#/$defs/SuggestionsPart"
     },
     "SummaryPoints": {
       "$ref": "#/$defs/SummaryPoints"
@@ -142,11 +178,17 @@
     "TaxBreakdownCompared": {
       "$ref": "#/$defs/TaxBreakdownCompared"
     },
+    "TextDeltaEvent": {
+      "$ref": "#/$defs/TextDeltaEvent"
+    },
     "TimelineChartRow": {
       "$ref": "#/$defs/TimelineChartRow"
     },
     "TimelineYear": {
       "$ref": "#/$defs/TimelineYear"
+    },
+    "ToolStartEvent": {
+      "$ref": "#/$defs/ToolStartEvent"
     },
     "WhatIf": {
       "$ref": "#/$defs/WhatIf"
@@ -167,6 +209,7 @@
   "required": [
     "AcaSubsidyDetail",
     "AcaSummary",
+    "AgentEvent",
     "Alternative",
     "AmountCompared",
     "Analysis",
@@ -176,6 +219,7 @@
     "BracketFillResult",
     "BracketFillYear",
     "BracketTaxed",
+    "BrowserResult",
     "Comparison",
     "ConversionCurve",
     "ConversionCurvePoint",
@@ -184,17 +228,24 @@
     "CostAndBenefit",
     "CostOfConvertingMore",
     "CurvePoint",
+    "DoneEvent",
+    "DraftEvent",
     "EarlyWithdrawalSummary",
+    "ErrorEvent",
     "FilingStatus",
     "HealthcareInput",
     "IncomeSource",
     "IrmaaProjection",
     "IrmaaSummary",
     "IrmaaYearDetail",
+    "McpAppPart",
+    "McpToolResult",
     "OptimizationResult",
+    "PartEvent",
     "PlanYear",
     "ReasoningTrace",
     "ResultDisplay",
+    "ResultEvent",
     "ResultReasoning",
     "ResultSummary",
     "ResultView",
@@ -206,13 +257,18 @@
     "ScenarioDescription",
     "ScenarioDraft",
     "ScenarioInput",
+    "ScenarioSummaryPart",
     "ScheduleYear",
+    "StatusEvent",
+    "SuggestionsPart",
     "SummaryPoints",
     "TaxBracketLine",
     "TaxBreakdown",
     "TaxBreakdownCompared",
+    "TextDeltaEvent",
     "TimelineChartRow",
     "TimelineYear",
+    "ToolStartEvent",
     "WhatIf",
     "YearAmount",
     "YearCompared",
@@ -320,6 +376,49 @@
       ],
       "title": "AcaSummary",
       "type": "object"
+    },
+    "AgentEvent": {
+      "description": "Any event of a turn, as the browser reads it.",
+      "discriminator": {
+        "mapping": {
+          "done": "#/$defs/DoneEvent",
+          "draft": "#/$defs/DraftEvent",
+          "error": "#/$defs/ErrorEvent",
+          "part": "#/$defs/PartEvent",
+          "result": "#/$defs/ResultEvent",
+          "status": "#/$defs/StatusEvent",
+          "text_delta": "#/$defs/TextDeltaEvent",
+          "tool_start": "#/$defs/ToolStartEvent"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextDeltaEvent"
+        },
+        {
+          "$ref": "#/$defs/ToolStartEvent"
+        },
+        {
+          "$ref": "#/$defs/StatusEvent"
+        },
+        {
+          "$ref": "#/$defs/DraftEvent"
+        },
+        {
+          "$ref": "#/$defs/ResultEvent"
+        },
+        {
+          "$ref": "#/$defs/PartEvent"
+        },
+        {
+          "$ref": "#/$defs/ErrorEvent"
+        },
+        {
+          "$ref": "#/$defs/DoneEvent"
+        }
+      ],
+      "title": "AgentEvent"
     },
     "Alternative": {
       "properties": {
@@ -651,6 +750,235 @@
         "tax"
       ],
       "title": "BracketTaxed",
+      "type": "object"
+    },
+    "BrowserResult": {
+      "description": "A full engine result as the web app receives it (app/tools/views.py\nbrowser_result): the result, without the conversion curve, plus what the result card\nand results page show for it, so the web app doesn't rebuild that itself.",
+      "properties": {
+        "yearly_conversions": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "total_conversion": {
+          "type": "number"
+        },
+        "total_tax_on_conversions": {
+          "type": "number"
+        },
+        "overall_effective_rate": {
+          "type": "number"
+        },
+        "estimated_lifetime_tax_savings": {
+          "type": "number"
+        },
+        "npv_at_optimal": {
+          "type": "number"
+        },
+        "npv_at_zero": {
+          "type": "number"
+        },
+        "conversion_cost_today": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "yearly_detail": {
+          "items": {
+            "$ref": "#/$defs/YearDetail"
+          },
+          "type": "array"
+        },
+        "yearly_bracket_fill": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/BracketFillResult"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "scenarios": {
+          "items": {
+            "$ref": "#/$defs/ScenarioComparison"
+          },
+          "type": "array"
+        },
+        "reasoning_trace": {
+          "$ref": "#/$defs/ReasoningTrace"
+        },
+        "traditional_at_retirement": {
+          "type": "number"
+        },
+        "roth_at_retirement": {
+          "type": "number"
+        },
+        "timeline_chart": {
+          "items": {
+            "$ref": "#/$defs/TimelineChartRow"
+          },
+          "type": "array"
+        },
+        "conversion_curve": {
+          "items": {
+            "$ref": "#/$defs/ConversionCurvePoint"
+          },
+          "type": "array"
+        },
+        "unconstrained_npv": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unconstrained_conversions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "aca_subsidy_impact": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AcaSubsidyDetail"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total_subsidy_lost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "subsidy_cliff_income": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "npv_without_aca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rmd_projection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RmdProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rmd_projection_no_conversion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RmdProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "irmaa_projection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IrmaaProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "irmaa_projection_no_conversion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IrmaaProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "input": {
+          "$ref": "#/$defs/ScenarioInput"
+        },
+        "display": {
+          "$ref": "#/$defs/ResultDisplay"
+        }
+      },
+      "required": [
+        "yearly_conversions",
+        "total_conversion",
+        "total_tax_on_conversions",
+        "overall_effective_rate",
+        "estimated_lifetime_tax_savings",
+        "npv_at_optimal",
+        "npv_at_zero",
+        "conversion_cost_today",
+        "yearly_detail",
+        "yearly_bracket_fill",
+        "scenarios",
+        "reasoning_trace",
+        "traditional_at_retirement",
+        "roth_at_retirement",
+        "timeline_chart",
+        "conversion_curve",
+        "unconstrained_npv",
+        "unconstrained_conversions",
+        "aca_subsidy_impact",
+        "total_subsidy_lost",
+        "subsidy_cliff_income",
+        "npv_without_aca",
+        "rmd_projection",
+        "rmd_projection_no_conversion",
+        "irmaa_projection",
+        "irmaa_projection_no_conversion",
+        "input",
+        "display"
+      ],
+      "title": "BrowserResult",
       "type": "object"
     },
     "Comparison": {
@@ -1012,6 +1340,66 @@
       "title": "CurvePoint",
       "type": "object"
     },
+    "DoneEvent": {
+      "description": "The turn is over. ``messages`` is the turn in Messages API format, for the page to\nsend back as history; ``trace_id`` names the reply for a rating, when there is one.",
+      "properties": {
+        "type": {
+          "const": "done",
+          "default": "done",
+          "type": "string"
+        },
+        "messages": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "messages"
+      ],
+      "title": "DoneEvent",
+      "type": "object"
+    },
+    "DraftEvent": {
+      "description": "The scenario changed: the page's draft and what it still needs.",
+      "properties": {
+        "type": {
+          "const": "draft",
+          "default": "draft",
+          "type": "string"
+        },
+        "draft": {
+          "$ref": "#/$defs/ScenarioDraft"
+        },
+        "missing": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "draft",
+        "missing"
+      ],
+      "title": "DraftEvent",
+      "type": "object"
+    },
     "EarlyWithdrawalSummary": {
       "description": "When 59½ is reached and what spending before then pays in penalties.",
       "properties": {
@@ -1071,6 +1459,35 @@
         "explanation"
       ],
       "title": "EarlyWithdrawalSummary",
+      "type": "object"
+    },
+    "ErrorEvent": {
+      "properties": {
+        "type": {
+          "const": "error",
+          "default": "error",
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "unavailable",
+            "conversation_limit",
+            "daily_limit",
+            "refusal",
+            "too_long"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
+      "title": "ErrorEvent",
       "type": "object"
     },
     "FilingStatus": {
@@ -1325,6 +1742,83 @@
       "title": "IrmaaYearDetail",
       "type": "object"
     },
+    "McpAppPart": {
+      "description": "A tool result rendered by the MCP server's own View (MCP Apps).",
+      "properties": {
+        "kind": {
+          "const": "mcp_app",
+          "default": "mcp_app",
+          "type": "string"
+        },
+        "resource_uri": {
+          "type": "string"
+        },
+        "tool_name": {
+          "type": "string"
+        },
+        "tool_input": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "tool_result": {
+          "$ref": "#/$defs/McpToolResult"
+        }
+      },
+      "required": [
+        "kind",
+        "resource_uri",
+        "tool_name",
+        "tool_input",
+        "tool_result"
+      ],
+      "title": "McpAppPart",
+      "type": "object"
+    },
+    "McpToolResult": {
+      "description": "A tools/call result as an MCP App View receives it.",
+      "properties": {
+        "_meta": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "content": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "structuredContent": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "isError": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "content",
+        "isError"
+      ],
+      "title": "McpToolResult",
+      "type": "object"
+    },
     "OptimizationResult": {
       "description": "Complete output from the multi-year optimizer.",
       "properties": {
@@ -1550,6 +2044,42 @@
       "title": "OptimizationResult",
       "type": "object"
     },
+    "PartEvent": {
+      "properties": {
+        "type": {
+          "const": "part",
+          "default": "part",
+          "type": "string"
+        },
+        "part": {
+          "discriminator": {
+            "mapping": {
+              "mcp_app": "#/$defs/McpAppPart",
+              "scenario_summary": "#/$defs/ScenarioSummaryPart",
+              "suggestions": "#/$defs/SuggestionsPart"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ScenarioSummaryPart"
+            },
+            {
+              "$ref": "#/$defs/SuggestionsPart"
+            },
+            {
+              "$ref": "#/$defs/McpAppPart"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "part"
+      ],
+      "title": "PartEvent",
+      "type": "object"
+    },
     "PlanYear": {
       "description": "A single year in the planning timeline. Amounts are in today's dollars.",
       "properties": {
@@ -1725,6 +2255,44 @@
         "view"
       ],
       "title": "ResultDisplay",
+      "type": "object"
+    },
+    "ResultEvent": {
+      "description": "A full result for the page to keep; a what-if's carries the scenario behind it.",
+      "properties": {
+        "type": {
+          "const": "result",
+          "default": "result",
+          "type": "string"
+        },
+        "result_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/BrowserResult"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScenarioDraft"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "result_id",
+        "label",
+        "result"
+      ],
+      "title": "ResultEvent",
       "type": "object"
     },
     "ResultReasoning": {
@@ -2756,6 +3324,29 @@
       "title": "ScenarioInput",
       "type": "object"
     },
+    "ScenarioSummaryPart": {
+      "description": "The scenario is ready to run: the card for the person to check it.",
+      "properties": {
+        "kind": {
+          "const": "scenario_summary",
+          "default": "scenario_summary",
+          "type": "string"
+        },
+        "draft": {
+          "$ref": "#/$defs/ScenarioDraft"
+        },
+        "draft_hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "draft",
+        "draft_hash"
+      ],
+      "title": "ScenarioSummaryPart",
+      "type": "object"
+    },
     "ScheduleYear": {
       "description": "One year of the conversion schedule, today's dollars.",
       "properties": {
@@ -2831,6 +3422,47 @@
         "marginal_bracket"
       ],
       "title": "ScheduleYear",
+      "type": "object"
+    },
+    "StatusEvent": {
+      "description": "The line beside the progress dot moved on (a tool is running, the reply is next).",
+      "properties": {
+        "type": {
+          "const": "status",
+          "default": "status",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "title": "StatusEvent",
+      "type": "object"
+    },
+    "SuggestionsPart": {
+      "description": "Follow-up questions under the reply.",
+      "properties": {
+        "kind": {
+          "const": "suggestions",
+          "default": "suggestions",
+          "type": "string"
+        },
+        "suggestions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "suggestions"
+      ],
+      "title": "SuggestionsPart",
       "type": "object"
     },
     "SummaryPoints": {
@@ -2918,6 +3550,24 @@
       "title": "TaxBreakdownCompared",
       "type": "object"
     },
+    "TextDeltaEvent": {
+      "properties": {
+        "type": {
+          "const": "text_delta",
+          "default": "text_delta",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "title": "TextDeltaEvent",
+      "type": "object"
+    },
     "TimelineChartRow": {
       "description": "A year of the income timeline chart: income, RMD and conversion stacked, with the\nyear's bracket tops.",
       "properties": {
@@ -2976,6 +3626,28 @@
         "gross_income"
       ],
       "title": "TimelineYear",
+      "type": "object"
+    },
+    "ToolStartEvent": {
+      "properties": {
+        "type": {
+          "const": "tool_start",
+          "default": "tool_start",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "status"
+      ],
+      "title": "ToolStartEvent",
       "type": "object"
     },
     "WhatIf": {

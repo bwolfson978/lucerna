@@ -77,6 +77,11 @@ export { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "./fi
 // Types generated from the backend's models (shared/schema/lucerna.schema.json).
 export type {
   AcaSubsidyDetail,
+  AgentEvent,
+  DoneEvent,
+  ErrorEvent,
+  McpToolResult,
+  PartEvent,
   BracketFillResult,
   ConversionCurvePoint,
   ConversionPreferences,
@@ -89,6 +94,7 @@ export type {
   ReasoningTrace,
   RmdProjection,
   RmdSummary,
+  ResultEvent,
   RmdYearDetail,
   ScenarioComparison,
   ScenarioDraft,

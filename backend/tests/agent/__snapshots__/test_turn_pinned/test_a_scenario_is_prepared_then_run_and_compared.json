@@ -2020,6 +2020,7 @@
           "traditional_at_retirement",
           "roth_at_retirement",
           "timeline_chart",
+          "conversion_curve",
           "unconstrained_npv",
           "unconstrained_conversions",
           "aca_subsidy_impact",
@@ -2031,7 +2032,6 @@
           "irmaa_projection",
           "irmaa_projection_no_conversion",
           "input",
-          "conversion_curve",
           "display"
         ]
       }
@@ -2120,6 +2120,7 @@
           "traditional_at_retirement",
           "roth_at_retirement",
           "timeline_chart",
+          "conversion_curve",
           "unconstrained_npv",
           "unconstrained_conversions",
           "aca_subsidy_impact",
@@ -2131,7 +2132,6 @@
           "irmaa_projection",
           "irmaa_projection_no_conversion",
           "input",
-          "conversion_curve",
           "display"
         ]
       }
@@ -2157,6 +2157,7 @@
           "traditional_at_retirement",
           "roth_at_retirement",
           "timeline_chart",
+          "conversion_curve",
           "unconstrained_npv",
           "unconstrained_conversions",
           "aca_subsidy_impact",
@@ -2168,7 +2169,6 @@
           "irmaa_projection",
           "irmaa_projection_no_conversion",
           "input",
-          "conversion_curve",
           "display"
         ]
       },
