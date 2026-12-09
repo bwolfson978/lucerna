@@ -17,17 +17,17 @@ import { AUTH_ENABLED, SignInButton, useAuth, useUser } from "@/lib/auth";
 import { Header } from "@/components/common/Header";
 import { PageFooter } from "@/components/common/PageFooter";
 import { GlowButton } from "@/components/common/GlowButton";
-import { SaveResultsBanner, type SaveBannerState } from "@/components/common/SaveResultsBanner";
+import { SaveResultsBanner } from "@/components/common/SaveResultsBanner";
 import { SignInRequired } from "@/components/common/SignInRequired";
 import { MethodologyProvider } from "@/components/methodology/MethodologyContext";
 import { MethodologyLayout } from "@/components/methodology/MethodologyLayout";
 import { apiClient } from "@/lib/api/client";
-import { ScenariosApiError, createScenariosApi } from "@/lib/api/scenarios";
+import { createScenariosApi } from "@/lib/api/scenarios";
 import { fetchDemoConversation } from "@/lib/agent/client";
 import type { DemoTour } from "@/lib/demo/tour";
 import { loadConversation, latestResultId } from "@/lib/agent/conversation";
 import type { AgentErrorCode, ConversationEvent, DemoConversation } from "@/lib/agent/types";
-import type { OptimizationResult, ScenarioInput } from "@/lib/types";
+import type { OptimizationResult } from "@/lib/types";
 import {
   EMPTY_DRAFT,
   applyDraftPatch,
@@ -55,6 +55,7 @@ import {
   type View,
 } from "@/lib/scenario/views";
 import { CURRENT_YEAR } from "@/lib/utils/constants";
+import { useAutoSave } from "@/hooks/useAutoSave";
 import { useConversation } from "@/hooks/useConversation";
 import { usePrefersReducedMotion } from "@/hooks/useInView";
 import { cn } from "@/lib/utils";
@@ -205,53 +206,13 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   // account, from the header or the save banner.
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
-  const [saveStates, setSaveStates] = useState<Record<string, SaveBannerState>>({});
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  // Saves run one at a time, so a second run can't create a copy while the first
-  // save is still waiting for its id.
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  // What each failed save needs to be tried again from the banner.
-  const failedSaves = useRef<Record<string, [ScenarioInput, OptimizationResult, ScenarioDraft]>>(
-    {}
-  );
-
-  const saveResult = useCallback(
-    (id: string, input: ScenarioInput, result: OptimizationResult, draft: ScenarioDraft) => {
-      if (!AUTH_ENABLED || isDemo) return;
-      if (!isSignedIn) {
-        writeSession(keys.unsaved, [id]);
-        return;
-      }
-      setBannerDismissed(false);
-      setSaveStates((s) => ({ ...s, [id]: "saving" }));
-      delete failedSaves.current[id];
-      const api = createScenariosApi(getToken);
-      saveQueue.current = saveQueue.current.then(async () => {
-        try {
-          const savedId = readSession<string>(keys.saved);
-          const updated = savedId
-            ? await api.update(savedId, input, result, draft).catch((err: unknown) => {
-                // Deleted since (here or in a chat): save it again as new.
-                if (err instanceof ScenariosApiError && err.status === 404) return null;
-                throw err;
-              })
-            : null;
-          if (!updated) writeSession(keys.saved, (await api.save(input, result, draft)).id);
-          setSaveStates((s) => ({ ...s, [id]: "saved" }));
-        } catch {
-          failedSaves.current[id] = [input, result, draft];
-          setSaveStates((s) => ({ ...s, [id]: "failed" }));
-        }
-      });
-    },
-    [isDemo, isSignedIn, getToken, keys.unsaved, keys.saved]
-  );
-
-  /** Begin a new scenario: later runs save a new copy instead of overwriting. */
-  const startNewScenario = useCallback(() => {
-    removeSession(keys.saved);
-    removeSession(keys.unsaved);
-  }, [keys.saved, keys.unsaved]);
+  const autoSave = useAutoSave({
+    enabled: AUTH_ENABLED && !isDemo,
+    signedIn: !!isSignedIn,
+    keys,
+    getToken,
+  });
+  const { ran: saveRun, flushUnsaved, startNew: startNewScenario, adopt: adoptSaved } = autoSave;
 
   // A run from the Run button is waiting for the assistant's result.
   const pendingRun = useRef(false);
@@ -264,10 +225,14 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
       if (pendingRun.current) {
         pendingRun.current = false;
         posthog.capture("scenario_completed", { via: "assistant" });
-        saveResult(event.result_id, event.result.input, event.result, draftRef.current);
+        saveRun(event.result_id, {
+          input: event.result.input,
+          result: event.result,
+          draft: draftRef.current,
+        });
       }
     },
-    [markRan, saveResult]
+    [markRan, saveRun]
   );
 
   // ----------------------------------------------------------- conversation
@@ -382,22 +347,10 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   // page reload a Google sign-in brings; an id whose result isn't restored yet waits. A
   // result too big to keep in storage comes back empty: it is recomputed from its input
   // and saved once it arrives.
-  useEffect(() => {
-    if (!isSignedIn) return;
-    const unsaved = readSession<string[]>(keys.unsaved);
-    if (!unsaved?.length) return;
-    const waiting = unsaved.filter((id) => {
-      const stored = state.results[id];
-      if (!stored) return true;
-      if (!stored.result) {
-        ensureResult(id);
-        return true;
-      }
-      saveResult(id, stored.result.input, stored.result, draftRef.current);
-      return false;
-    });
-    if (waiting.length !== unsaved.length) writeSession(keys.unsaved, waiting);
-  }, [isSignedIn, state.results, keys.unsaved, saveResult, ensureResult]);
+  useEffect(
+    () => flushUnsaved(state.results, ensureResult, draftRef.current),
+    [flushUnsaved, state.results, ensureResult]
+  );
 
   // ------------------------------------------------------------------ views
   const [view, setView] = useState<View>(CONVERSATION);
@@ -536,8 +489,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
           updateDraft(opened);
           markRan(opened);
         }
-        removeSession(keys.unsaved);
-        writeSession(keys.saved, savedId);
+        adoptSaved(savedId);
         addResult({ result_id: id, label: detail.name, result });
         posthog.capture("saved_scenario_opened");
         window.history.replaceState(null, "", window.location.pathname);
@@ -559,11 +511,10 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
     isSignedIn,
     getToken,
     keys.conversation,
-    keys.saved,
-    keys.unsaved,
     addResult,
     updateDraft,
     markRan,
+    adoptSaved,
   ]);
 
   const applyWhatIf = useCallback(
@@ -605,7 +556,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
         addResult({ result_id: id, label: "Your scenario", result });
         markRan(current);
         posthog.capture("scenario_completed", { via: "direct" });
-        saveResult(id, result.input, result, current);
+        saveRun(id, { input: result.input, result, draft: current });
         openView({ kind: "results", id });
       } catch {
         setRunError("Your scenario couldn't be run just now. Try again in a moment.");
@@ -613,7 +564,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
         setRunning(false);
       }
     },
-    [addResult, markRan, saveResult, openView]
+    [addResult, markRan, saveRun, openView]
   );
 
   const runScenario = useCallback(async () => {
@@ -745,13 +696,8 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
     );
   } else if (openStored && view.kind === "results") {
     const isOwn = openStored.label === "Your scenario" && !isDemo;
-    const saveState = saveStates[view.id];
-    const showBanner =
-      AUTH_ENABLED &&
-      isOwn &&
-      isLoaded &&
-      !bannerDismissed &&
-      (!isSignedIn || saveState === "saving" || saveState === "saved" || saveState === "failed");
+    const saveBanner = autoSave.banner(view.id);
+    const showBanner = AUTH_ENABLED && isOwn && isLoaded && saveBanner !== null;
     body = (
       <FullResultsView
         stored={openStored}
@@ -762,12 +708,9 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
           showBanner ? (
             <SaveResultsBanner
               show
-              state={isSignedIn ? saveState : "prompt"}
-              onDismiss={() => setBannerDismissed(true)}
-              onRetry={() => {
-                const failed = failedSaves.current[view.id];
-                if (failed) saveResult(view.id, ...failed);
-              }}
+              state={saveBanner ?? undefined}
+              onDismiss={autoSave.dismiss}
+              onRetry={() => autoSave.retry(view.id)}
               signInButton={
                 <SignInButton>
                   <GlowButton size="sm">Save with a free account</GlowButton>
@@ -849,7 +792,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
             }}
           />
         )}
-        {!isDemo && state.messages.length > 0 && !state.streaming && (
+        {!isDemo && state.messages.length > 0 && !state.streaming && !autoSave.saving && (
           <StartOver
             onConfirm={() => {
               reset();
