@@ -228,18 +228,18 @@
   },
   "career-break": {
     "start_age": 44,
-    "estimated_lifetime_tax_savings": 3201,
-    "after_tax_wealth_without": 334711,
-    "after_tax_wealth_with": 337912,
-    "total_converted": 92300,
-    "average_tax_rate": 0.104,
+    "estimated_lifetime_tax_savings": 16880,
+    "after_tax_wealth_without": 562387,
+    "after_tax_wealth_with": 579267,
+    "total_converted": 193900,
+    "average_tax_rate": 0.156,
     "conversions_by_year": [
-      53500,
-      38800
+      109800,
+      84100
     ],
     "taxable_by_year": [
-      49400,
-      34700,
+      105700,
+      80000,
       108900,
       108900,
       108900,
@@ -261,8 +261,8 @@
       108900
     ],
     "converted_by_year": [
-      53500,
-      38800,
+      109800,
+      84100,
       0,
       0,
       0,

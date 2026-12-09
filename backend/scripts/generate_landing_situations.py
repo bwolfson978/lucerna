@@ -52,12 +52,12 @@ SITUATIONS: dict[str, ScenarioInput] = {
         planning_horizon_age=92,
         inflation_rate=0.025,
     ),
-    # Single, 44, out of work for two years, then back to a $125K salary.
+    # Single, 44, $600K in a 401(k), out of work for two years, then back to a $125K salary.
     "career-break": ScenarioInput(
         age=44,
         filing_status=FilingStatus.SINGLE,
         timeline=_timeline([12000, 12000] + [125000] * 19),
-        traditional_ira_balance=320_000,
+        traditional_ira_balance=600_000,
         roth_ira_balance=40_000,
         drawdown_start_age=65,
         planning_horizon_age=90,
