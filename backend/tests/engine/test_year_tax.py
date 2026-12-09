@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from app.engine.cashflow import calculate_npv
-from app.engine.optimizer import _build_year_detail
+from app.engine.report.year_detail import build_year_detail
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 from app.engine.year_tax import YearTax, taxable_social_security, year_tax
@@ -207,7 +207,7 @@ class TestOptimizerUsesTaxableBenefits:
         full = _scenario(state="OR")
         partial = _scenario(social_security=28_000, state="OR")
         schedule = [60_000.0]
-        cost = lambda s: _build_year_detail(s, schedule)[0][0].tax_cost  # noqa: E731
+        cost = lambda s: build_year_detail(s, schedule)[0][0].tax_cost  # noqa: E731
         assert cost(partial) < cost(full)
         gain = lambda s: calculate_npv(s, schedule) - calculate_npv(s, [0.0])  # noqa: E731
         assert gain(partial) > gain(full)

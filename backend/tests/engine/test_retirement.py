@@ -3,7 +3,7 @@
 import pytest
 
 from app.engine.cashflow import calculate_npv, fundable_conversions, plan_for, walk
-from app.engine.optimizer import _build_rmd_projection
+from app.engine.report.rmd import build_rmd_projection
 from app.engine.retirement import (
     post_timeline_start,
     post_timeline_tax,
@@ -188,7 +188,7 @@ class TestBudgets:
 
     def test_rmd_projection_includes_first_drawdown_year(self):
         """Margaret starts drawing at 73; her RMDs begin at 75 (born 1963)."""
-        projection = _build_rmd_projection(_margaret(), [0.0] * 10)
+        projection = build_rmd_projection(_margaret(), [0.0] * 10)
         assert projection.yearly_detail[0].age == 75
         assert projection.yearly_detail[-1].age == 93
 
