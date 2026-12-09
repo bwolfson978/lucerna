@@ -13,12 +13,9 @@ import {
 } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { HowItWorksButton } from "@/components/methodology/HowItWorksButton";
-import { SparkleIcon } from "@/components/common/icons";
 import { Wordmark } from "@/components/common/Wordmark";
 import { AccountMenu, type AccountIdentity } from "@/components/common/AccountMenu";
-
-/** First in the nav so people find they can use the tool from their own AI assistant. */
-const ASSISTANT_LINK = { href: "/connect", label: "Claude & ChatGPT" } as const;
+import { ConnectAgentMenu, ConnectAgentSheetButton } from "@/components/connect/ConnectAgentMenu";
 
 const NAV_LINKS = [
   { href: "/demo", label: "Demo" },
@@ -36,12 +33,15 @@ interface HeaderProps {
   account?: AccountIdentity;
   /** Opens the account menu on first render (Storybook, screenshots). */
   accountMenuOpen?: boolean;
+  /** Opens the connect-your-agent chooser on first render (Storybook, screenshots). */
+  connectMenuOpen?: boolean;
 }
 
 export function Header({
   isSignedIn: signedInOverride,
   account: accountOverride,
   accountMenuOpen,
+  connectMenuOpen,
 }: HeaderProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -70,17 +70,8 @@ export function Header({
               line. Labels never wrap; the "How does it work?" pill drops to its icon when
               space is tight. */}
           <nav className="hidden items-center gap-3.5 lg:flex xl:gap-7" aria-label="Main">
-            <Link
-              href={ASSISTANT_LINK.href}
-              aria-current={pathname === ASSISTANT_LINK.href ? "page" : undefined}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-medium transition-colors duration-200 hover:text-text-primary",
-                pathname === ASSISTANT_LINK.href ? "text-pine" : "text-text-secondary"
-              )}
-            >
-              <SparkleIcon size={12} className="text-pine-mid" />
-              {ASSISTANT_LINK.label}
-            </Link>
+            {/* First, so people find they can use the tool from their own AI agent. */}
+            <ConnectAgentMenu active={pathname === "/connect"} defaultOpen={connectMenuOpen} />
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -167,14 +158,7 @@ export function Header({
             className="absolute left-0 right-0 top-full z-50 flex flex-col gap-1 border-b border-border bg-paper px-default py-3 shadow-elevated lg:hidden"
             aria-label="Mobile"
           >
-            <Link
-              href={ASSISTANT_LINK.href}
-              onClick={() => handleNavClick(ASSISTANT_LINK.href)}
-              className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-2.5 text-body text-text-secondary transition-colors duration-200 hover:bg-paper-warm hover:text-pine"
-            >
-              <SparkleIcon size={13} className="text-pine-mid" />
-              {ASSISTANT_LINK.label}
-            </Link>
+            <ConnectAgentSheetButton />
             {[{ href: "/", label: "Home" }, ...NAV_LINKS].map((link) => (
               <Link
                 key={link.href}

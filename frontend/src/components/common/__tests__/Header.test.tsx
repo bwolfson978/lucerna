@@ -28,13 +28,23 @@ describe("Header", () => {
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
-  it("lists Claude & ChatGPT first, on desktop and in the phone menu", () => {
+  it("puts Connect your agent first, on desktop and in the phone menu", () => {
     render(<Header />);
     const main = screen.getByRole("navigation", { name: "Main" });
-    expect(within(main).getAllByRole("link")[0]).toHaveAttribute("href", "/connect");
+    const first = within(main).getAllByRole("button")[0];
+    expect(first).toHaveTextContent("Connect your agent");
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: /Add to Claude/ })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(first).toHaveAttribute("aria-expanded", "false");
+
     fireEvent.click(screen.getByRole("button", { name: "Toggle menu" }));
     const menu = screen.getByRole("navigation", { name: "Mobile" });
-    expect(within(menu).getAllByRole("link")[0]).toHaveTextContent("Claude & ChatGPT");
+    const item = within(menu).getAllByRole("button")[0];
+    expect(item).toHaveTextContent("Connect your agent");
+    fireEvent.click(item);
+    expect(screen.getByRole("dialog", { name: "Connect your agent" })).toBeInTheDocument();
   });
 
   it("keeps My scenarios in the account menu, not the main nav", () => {

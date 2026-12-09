@@ -6,7 +6,7 @@ const meta: Meta<typeof IconTile> = {
   component: IconTile,
   args: { glyph: "optimizer", seal: "best", size: 44 },
   argTypes: {
-    glyph: { control: "select", options: ["inputs", "optimizer", "scenario", "search"] },
+    glyph: { control: "select", options: ["agent", "inputs", "optimizer", "scenario", "search"] },
     seal: { control: "select", options: [undefined, "best", "done", "draft", "lock"] },
     size: { control: { type: "range", min: 24, max: 96, step: 4 } },
   },
@@ -34,6 +34,7 @@ const ALL: { glyph: IconGlyph; seal: IconSeal; name: string }[] = [
   { glyph: "scenario", seal: "done", name: "Keep" },
   { glyph: "scenario", seal: "lock", name: "Sign in" },
   { glyph: "search", seal: "draft", name: "No match" },
+  { glyph: "agent", seal: "draft", name: "Your agent" },
 ];
 
 /** Every glyph and seal in use, at the sizes the app shows them. */

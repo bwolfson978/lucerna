@@ -4,17 +4,16 @@ import Link from "next/link";
 import { Header } from "@/components/common/Header";
 import { PageFooter } from "@/components/common/PageFooter";
 import { Reveal } from "@/components/common/Reveal";
-import { CopyField } from "@/components/common/CopyField";
-import { SparkleIcon } from "@/components/common/icons";
 import { DocSection } from "@/components/legal/DocPage";
 import { AssistantChatPreview } from "@/components/connect/AssistantChatPreview";
-import { MCP_SERVER_URL, SUPPORT_EMAIL } from "@/lib/utils/constants";
+import { ConnectAgentChooser } from "@/components/connect/ConnectAgent";
+import { SUPPORT_EMAIL } from "@/lib/utils/constants";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/connect" },
-  title: "Claude & ChatGPT | Roth Conversions Optimizer",
+  title: "Connect your agent | Roth Conversions Optimizer",
   description:
-    "Analyze Roth conversions with Claude or ChatGPT: add Roth Conversions Optimizer to your agent, see what each tool does, and fix common problems.",
+    "Analyze Roth conversions with Claude, ChatGPT or another AI agent: add Roth Conversions Optimizer to your agent, see what each tool does, and fix common problems.",
 };
 
 const FEATURES = [
@@ -30,27 +29,6 @@ const FEATURES = [
     "Private, no account needed",
     "It only sees the numbers your agent sends, never your chat history. Sign in only if you want to save scenarios.",
   ],
-] as const;
-
-const SETUP = [
-  {
-    id: "claude",
-    name: "Claude",
-    steps: [
-      "In Claude, open Settings, then Connectors.",
-      "Search for Roth Conversions Optimizer and select Connect. If it isn't listed yet, choose Add custom connector and paste the server URL.",
-      "Start a chat and ask about Roth conversions.",
-    ],
-  },
-  {
-    id: "chatgpt",
-    name: "ChatGPT",
-    steps: [
-      "In ChatGPT, open Settings, then Apps.",
-      "Search for Roth Conversions Optimizer and connect. If it isn't listed yet, turn on Developer mode in the advanced settings, create an app and paste the server URL.",
-      "Start a chat and mention the app by name, or just ask about Roth conversions.",
-    ],
-  },
 ] as const;
 
 const PROMPTS = [
@@ -117,27 +95,14 @@ export default function ConnectPage() {
                 delay={2}
                 className="max-w-[560px] text-[1.08rem] leading-[1.65] text-text-secondary sm:text-[1.2rem]"
               >
-                Add Roth Conversions Optimizer to Claude or ChatGPT and ask about your conversions
-                in plain words. The analysis comes back as cards in your chat.
+                Add Roth Conversions Optimizer to your AI agent and ask about your conversions in
+                plain words. The analysis comes back as cards in your chat.
               </Reveal>
-              <Reveal as="ul" delay={2} className="mt-8 flex flex-col gap-5">
-                {FEATURES.map(([title, body]) => (
-                  <li key={title} className="flex gap-4">
-                    <SparkleIcon size={16} className="mt-1 shrink-0 text-pine" />
-                    <div className="flex flex-col gap-1">
-                      <span className="font-semibold text-text-primary">{title}</span>
-                      <span className="text-body leading-relaxed text-text-secondary">{body}</span>
-                    </div>
-                  </li>
-                ))}
-              </Reveal>
-              <Reveal delay={3} className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap">
-                <a href="#setup" className="btn-dark">
-                  Connect your agent
-                </a>
-                <a href="#try" className="btn-ghost">
-                  Ask your agent
-                </a>
+              <Reveal
+                delay={2}
+                className="mt-8 max-w-[560px] rounded-[20px] border border-border bg-white p-4 sm:p-5"
+              >
+                <ConnectAgentChooser surface="connect-page" howItWorks={false} />
               </Reveal>
             </div>
             {/* min-w-0: the chart scrolls inside the card instead of widening the column */}
@@ -147,38 +112,15 @@ export default function ConnectPage() {
           </div>
         </section>
 
-        <section
-          id="setup"
-          className="scroll-mt-20 border-y border-border bg-paper-warm px-default py-[72px] sm:px-7 lg:py-[110px]"
-        >
-          <div className="mx-auto max-w-wide">
-            <SectionHeading eyebrow="Set it up">
-              Connect in <em>three steps.</em>
-            </SectionHeading>
-            <div className="mb-8 flex max-w-[640px] flex-col gap-3">
-              <p className="text-body text-text-secondary">
-                If your agent asks for a server URL, use this one:
-              </p>
-              <CopyField value={MCP_SERVER_URL} label="server URL" />
-            </div>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {SETUP.map((app) => (
-                <div key={app.id} id={app.id} className="card scroll-mt-24">
-                  <h3 className="mb-4 font-serif text-h1 text-text-primary">{app.name}</h3>
-                  <ol className="flex flex-col gap-3">
-                    {app.steps.map((step, i) => (
-                      <li key={step} className="flex gap-3 text-body leading-relaxed">
-                        <span className="w-5 shrink-0 font-mono text-caption leading-[1.7] text-sage">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                        <span className="text-text-secondary">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          </div>
+        <section className="border-y border-border bg-paper-warm px-default py-[56px] sm:px-7 lg:py-[72px]">
+          <ul className="mx-auto grid max-w-wide grid-cols-1 gap-8 md:grid-cols-3">
+            {FEATURES.map(([title, body]) => (
+              <li key={title} className="flex flex-col gap-1.5">
+                <span className="font-semibold text-text-primary">{title}</span>
+                <span className="text-body leading-relaxed text-text-secondary">{body}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="try" className="scroll-mt-20 px-default py-[72px] sm:px-7 lg:py-[110px]">
