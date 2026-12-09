@@ -7,6 +7,7 @@ from app.engine.cashflow import (
     calculate_npv,
     walk,
 )
+from app.engine.report.curve import conversion_curve as conversion_curve_for
 from app.engine.report.early_withdrawal import build_early_withdrawal_summary
 from app.engine.report.irmaa import build_irmaa_projection, build_irmaa_summary, irmaa_watch
 from app.engine.report.rmd import build_rmd_projection, build_rmd_summary
@@ -17,8 +18,8 @@ from app.engine.report.year_detail import (
     value_and_cost_today,
 )
 from app.engine.retirement import post_timeline_start
+from app.engine.search import Searched
 from app.engine.types import (
-    ConversionCurvePoint,
     OptimizationResult,
     ScenarioInput,
     TimelineChartRow,
@@ -26,15 +27,12 @@ from app.engine.types import (
 
 
 def build_result(
-    original: ScenarioInput,
-    scenario: ScenarioInput,
-    final_conversions: list[float],
-    conversion_curve: list[ConversionCurvePoint],
-    unconstrained: tuple[list[float], float] | None,
+    original: ScenarioInput, scenario: ScenarioInput, found: Searched
 ) -> OptimizationResult:
-    """The result for ``final_conversions``. ``scenario`` is ``original`` with its states
-    resolved; ``unconstrained`` is the schedule and value without the person's limits, when
-    they set limits and the schedule differs."""
+    """The result for the schedule the search found. ``scenario`` is ``original`` with its
+    states resolved."""
+    final_conversions = found.conversions
+    conversion_curve = conversion_curve_for(scenario, found)
     n_years = len(scenario.timeline)
     total_conversion = sum(final_conversions)
 
@@ -127,8 +125,8 @@ def build_result(
         roth_at_retirement=round(roth_balance, 2),
         timeline_chart=timeline_chart,
         conversion_curve=conversion_curve,
-        unconstrained_npv=round(unconstrained[1], 2) if unconstrained else None,
-        unconstrained_conversions=unconstrained[0] if unconstrained else None,
+        unconstrained_npv=round(found.unconstrained[1], 2) if found.unconstrained else None,
+        unconstrained_conversions=found.unconstrained[0] if found.unconstrained else None,
         aca_subsidy_impact=aca_details,
         total_subsidy_lost=total_subsidy_lost,
         subsidy_cliff_income=cliff_income,

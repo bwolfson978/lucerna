@@ -43,3 +43,22 @@ known-first-party = ["app"]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+# The engine's layers (AGENTS.md "Engine layers import one way"): each imports only
+# the layers below it. The rule modules at the bottom may import one another.
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Engine layers import one way"
+type = "layers"
+containers = ["app.engine"]
+layers = [
+    "demo",
+    "optimizer",
+    "report",
+    "search",
+    "cashflow",
+    "aca : constants : early_withdrawal : inflation : irmaa : retirement : rmd : state_tax : tax : tax_cost : types : year_tax",
+]
+exhaustive = true

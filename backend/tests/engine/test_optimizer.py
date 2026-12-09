@@ -3,18 +3,18 @@
 import pytest
 
 from app.engine.cashflow import calculate_npv
-from app.engine.heuristic import greedy_bracket_fill
-from app.engine.optimizer import (
+from app.engine.optimizer import optimize
+from app.engine.report.rmd import build_rmd_projection
+from app.engine.report.year_detail import build_year_detail
+from app.engine.rmd import get_distribution_period
+from app.engine.search.heuristic import greedy_bracket_fill
+from app.engine.search.steps import (
     _alike_groups,
     _runs,
     _Simplifier,
     _simplify_schedule,
     _strays,
-    optimize,
 )
-from app.engine.report.rmd import build_rmd_projection
-from app.engine.report.year_detail import build_year_detail
-from app.engine.rmd import get_distribution_period
 from app.engine.types import (
     ConversionPreferences,
     FilingStatus,

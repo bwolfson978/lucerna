@@ -7,5 +7,6 @@ syrupy  # exact snapshots of what models read (tests/**/__snapshots__/)
 time-machine  # a fixed date for those snapshots
 httpx
 ruff
+import-linter  # engine layers import one way ([tool.importlinter] in pyproject.toml)
 pyyaml==6.0.3  # LLM judge definitions (evals/judges/*.yaml)
 pillow  # pr-evidence screenshot pairs (.agents/skills/pr-evidence/scripts/annotate.py)

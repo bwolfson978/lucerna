@@ -1,6 +1,6 @@
 """Tests for the greedy bracket-fill heuristic."""
 
-from app.engine.heuristic import greedy_bracket_fill
+from app.engine.search.heuristic import greedy_bracket_fill
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 
 
