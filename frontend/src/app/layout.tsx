@@ -3,7 +3,6 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { TaxConfigProvider } from "@/lib/tax/TaxConfigProvider";
 import { PostHogIdentifier } from "@/components/providers/PostHogIdentifier";
 import { SITE_URL } from "@/lib/utils/constants";
 import "./globals.css";
@@ -71,12 +70,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <TaxConfigProvider>
-          <TooltipProvider delayDuration={300}>
-            <PostHogIdentifier />
-            {children}
-          </TooltipProvider>
-        </TaxConfigProvider>
+        <TooltipProvider delayDuration={300}>
+          <PostHogIdentifier />
+          {children}
+        </TooltipProvider>
         <Analytics />
         <SpeedInsights />
       </body>

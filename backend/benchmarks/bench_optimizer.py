@@ -16,7 +16,6 @@ from app.engine.optimizer import (
     _finalize_conversions,
     _run_scipy,
     calculate_npv,
-    compute_conversion_curve,
     optimize,
 )
 from app.engine.types import FilingStatus, ScenarioInput, YearlyIncome
@@ -146,9 +145,6 @@ def run_benchmarks():
     with timer("_run_scipy (main, 5 restarts)"):
         raw = _run_scipy(DEMO_SCENARIO, bounds, constraints)
     conversions = _finalize_conversions(raw, max_balance)
-
-    with timer("compute_conversion_curve (8 points)"):
-        compute_conversion_curve(DEMO_SCENARIO)
 
     with timer("calculate_npv (single call)"):
         for _ in range(100):

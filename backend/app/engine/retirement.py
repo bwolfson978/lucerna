@@ -5,7 +5,7 @@ engine funds spending from the accounts until ``planning_horizon_age``, with no
 other income and no conversions. Each of those years runs through the same year
 step as a timeline year (``app.engine.cashflow``). The traditional balance left at
 the planning horizon is valued at the household's marginal rate in the final plan
-year (``terminal_tax_rate``).
+year (``Plan.terminal_rate`` in ``app.engine.cashflow``).
 """
 
 from app.engine.types import ScenarioInput
@@ -30,24 +30,6 @@ def post_timeline_tax(scenario: ScenarioInput, t: float = 0) -> YearTax:
         other_income=0.0,
         age=scenario.age + post_timeline_start(scenario),
     )
-
-
-def withdrawal_tax(scenario: ScenarioInput, amount: float, t: float = 0) -> float:
-    """Federal and retirement-state tax on an account withdrawal in plan year ``t``."""
-    return float(post_timeline_tax(scenario, t).total(amount))
-
-
-def terminal_tax_rate(scenario: ScenarioInput) -> float:
-    """Combined federal and state marginal rate in the final plan year.
-
-    Measured on the next $1,000 of income on top of that year's income without
-    any conversions: Social Security, pensions and other income, the RMD and the
-    traditional withdrawal for spending. It is fixed for the scenario, so every
-    conversion schedule values its leftover balance at the same rate.
-    """
-    from app.engine.cashflow import plan_for  # lazy: cashflow builds on this module
-
-    return plan_for(scenario).terminal_rate
 
 
 def resolve_states(scenario: ScenarioInput) -> ScenarioInput:

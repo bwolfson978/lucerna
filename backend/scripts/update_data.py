@@ -2,8 +2,7 @@
 """Idempotent data updater for Lucerna's static JSON config files.
 
 Single entry point that checks all data files against their upstream sources,
-updates them if stale, validates the result, and regenerates derived files
-(e.g., frontend tax data). Safe to run at any time — if data is already
+updates them if stale and validates the result. Safe to run at any time — if data is already
 current, it reports "up to date" and exits cleanly.
 
 Usage:
@@ -32,8 +31,6 @@ from datetime import date, datetime
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-FRONTEND_FALLBACK = ROOT_DIR / "frontend" / "src" / "lib" / "tax" / "federal-brackets-2026.json"
 
 
 # ──────────────────────────────────────────────
@@ -381,81 +378,6 @@ FILE_UPDATERS = {
 
 
 # ──────────────────────────────────────────────
-# Frontend fallback sync
-# ──────────────────────────────────────────────
-
-
-def _transform_brackets_for_frontend(backend_brackets: list[dict]) -> list[dict]:
-    """Convert backend bracket format to frontend format (inf -> null)."""
-    return [
-        {"min": b["min"], "max": None if b["max"] == "inf" else b["max"], "rate": b["rate"]}
-        for b in backend_brackets
-    ]
-
-
-def sync_frontend_fallback(dry_run: bool = False) -> bool:
-    """Update the frontend fallback JSON from the backend's tax brackets.
-
-    The frontend fetches live data from /api/tax-config at runtime, but
-    keeps a bundled JSON as fallback when the backend is unreachable.
-    This function keeps that fallback in sync.
-    """
-    # Load backend data
-    bracket_files = sorted(DATA_DIR.glob("tax_brackets_*.json"))
-    if not bracket_files:
-        print("  No tax_brackets file found — skipping frontend sync")
-        return False
-
-    with open(bracket_files[-1]) as f:
-        backend_data = json.load(f)
-
-    federal = backend_data["federal"]
-    backend_meta = backend_data.get("metadata", {})
-
-    frontend_json = {
-        "metadata": {
-            "tax_year": backend_meta.get("tax_year", 2026),
-            "source": backend_meta.get("federal_source", "IRS Revenue Procedure 2025-32"),
-            "notes": "Fallback data — frontend fetches live data from /api/tax-config at runtime.",
-        },
-        "standard_deduction": federal["standard_deduction"],
-        "brackets": {
-            "single": _transform_brackets_for_frontend(federal["brackets"]["single"]),
-            "married_filing_jointly": _transform_brackets_for_frontend(
-                federal["brackets"]["married_filing_jointly"]
-            ),
-        },
-    }
-
-    # Check if already in sync
-    if FRONTEND_FALLBACK.exists():
-        with open(FRONTEND_FALLBACK) as f:
-            current = json.load(f)
-        current_data = {
-            "standard_deduction": current.get("standard_deduction"),
-            "brackets": current.get("brackets"),
-        }
-        new_data = {
-            "standard_deduction": frontend_json["standard_deduction"],
-            "brackets": frontend_json["brackets"],
-        }
-        if current_data == new_data:
-            print("  Frontend fallback already in sync")
-            return False
-
-    if dry_run:
-        print(f"  [DRY RUN] Would update {FRONTEND_FALLBACK}")
-        return True
-
-    FRONTEND_FALLBACK.parent.mkdir(parents=True, exist_ok=True)
-    with open(FRONTEND_FALLBACK, "w") as f:
-        json.dump(frontend_json, f, indent=2)
-        f.write("\n")
-    print(f"  Updated frontend fallback: {FRONTEND_FALLBACK}")
-    return True
-
-
-# ──────────────────────────────────────────────
 # Summary dashboard
 # ──────────────────────────────────────────────
 
@@ -515,31 +437,6 @@ def print_summary() -> None:
             print(f"    ⚠ {w}")
     else:
         print("  All files pass validation.")
-
-    # Frontend sync check
-    print("\n  Frontend fallback:")
-    if FRONTEND_FALLBACK.exists():
-        # Quick check: does a sync report changes?
-        bracket_files = sorted(DATA_DIR.glob("tax_brackets_*.json"))
-        if bracket_files:
-            with open(bracket_files[-1]) as f:
-                backend = json.load(f)
-            with open(FRONTEND_FALLBACK) as f:
-                frontend = json.load(f)
-            backend_fed = backend["federal"]
-            fe_brackets = frontend.get("brackets", {})
-            be_single = [
-                {"min": b["min"], "max": None if b["max"] == "inf" else b["max"], "rate": b["rate"]}
-                for b in backend_fed["brackets"].get("single", [])
-            ]
-            if fe_brackets.get("single") == be_single:
-                print("  In sync with backend")
-            else:
-                print("  OUT OF SYNC — run: python -m scripts.update_data")
-        else:
-            print("  No backend tax brackets to compare against")
-    else:
-        print(f"  Fallback file not found: {FRONTEND_FALLBACK}")
 
     print()
 
@@ -633,10 +530,6 @@ def main():
             print(f"    ⚠ {w}")
     else:
         print("  All files pass validation.")
-
-    # Sync frontend fallback
-    print("\nSyncing frontend fallback...")
-    sync_frontend_fallback(dry_run=args.dry_run)
 
     if not any_changes:
         print("\nAll data files are up to date.")
