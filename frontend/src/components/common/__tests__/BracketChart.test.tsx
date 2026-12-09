@@ -2,12 +2,18 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { render } from "@testing-library/react";
 import { BracketChart, barTop, bracketLegend } from "@lucerna/ui";
 import { CHART_COLORS } from "@/lib/utils/constants";
-import { getFallbackTaxConfig } from "@/lib/tax/TaxConfigProvider";
-
-const tax = getFallbackTaxConfig();
+// 2026 federal brackets for a single filer
 const single = {
-  brackets: tax.brackets.single,
-  standardDeduction: tax.standard_deduction.single,
+  brackets: [
+    { min: 0, max: 12400, rate: 0.1 },
+    { min: 12400, max: 50400, rate: 0.12 },
+    { min: 50400, max: 105700, rate: 0.22 },
+    { min: 105700, max: 201775, rate: 0.24 },
+    { min: 201775, max: 256225, rate: 0.32 },
+    { min: 256225, max: 640600, rate: 0.35 },
+    { min: 640600, max: null, rate: 0.37 },
+  ],
+  standardDeduction: 16100,
 };
 
 // Stub SVG getBBox for jsdom

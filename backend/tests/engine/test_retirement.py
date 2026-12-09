@@ -7,8 +7,6 @@ from app.engine.optimizer import _build_rmd_projection
 from app.engine.retirement import (
     post_timeline_start,
     post_timeline_tax,
-    terminal_tax_rate,
-    withdrawal_tax,
 )
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
@@ -57,7 +55,7 @@ class TestTerminalRate:
         income = walk(s, [0.0] * 3).timeline()[-1].base_income
         yt = year_tax(s, 2)
         expected = (yt.total(income + 1_000) - yt.total(income)) / 1_000
-        assert terminal_tax_rate(s) == pytest.approx(expected)
+        assert plan_for(s).terminal_rate == pytest.approx(expected)
         # $80k after tax takes more than $40k from the account on top of $40k income
         assert income - yt.total(income) == pytest.approx(80_000, abs=0.01)
 
@@ -66,15 +64,15 @@ class TestTerminalRate:
         s = _scenario()  # one drawdown year at 61 funding $80k after tax
         final = plan_for(s).no_conversion.flows[-1]
         expected = (
-            withdrawal_tax(s, final.taxed_income + 1_000, 1)
-            - withdrawal_tax(s, final.taxed_income, 1)
+            post_timeline_tax(s, 1).total(final.taxed_income + 1_000)
+            - post_timeline_tax(s, 1).total(final.taxed_income)
         ) / 1_000
-        assert terminal_tax_rate(s) == pytest.approx(expected)
+        assert plan_for(s).terminal_rate == pytest.approx(expected)
 
     def test_leftover_trad_at_flat_rate_and_roth_tax_free(self):
         s = _scenario(state="NY", roth_ira_balance=100_000)
         plan = plan_for(s)
-        rate = terminal_tax_rate(s)
+        rate = plan_for(s).terminal_rate
         walk = plan.no_conversion
         without_leftover = sum(
             (f.rule.from_accounts + f.outside) * plan.discount(f.rule.index) for f in walk.flows
@@ -118,7 +116,7 @@ class TestPhaseTiming:
         assert draw - tax == pytest.approx(80_000, abs=0.01)
 
         remaining = (trad - draw) * (1 + g)
-        expected = 80_000 / (1 + g) + remaining * (1 - terminal_tax_rate(s)) / (1 + g) ** 2
+        expected = 80_000 / (1 + g) + remaining * (1 - plan_for(s).terminal_rate) / (1 + g) ** 2
         assert calculate_npv(s, [0.0]) == pytest.approx(expected)
 
 

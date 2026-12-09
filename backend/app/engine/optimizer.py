@@ -265,54 +265,6 @@ def _has_active_preferences(scenario: ScenarioInput) -> bool:
     )
 
 
-def _run_scipy_light(
-    scenario: ScenarioInput,
-    total_cap: float,
-    cached_greedy: list[float] | None = None,
-) -> list[float]:
-    """Lighter optimizer for conversion curve: single restart, lower precision."""
-    n_years = len(scenario.timeline)
-    max_balance = min(scenario.traditional_ira_balance, total_cap)
-
-    bounds = [(0, max_balance) for _ in range(n_years)]
-    constraints = [
-        {"type": "ineq", "fun": lambda x: max_balance - np.sum(x)},
-    ]
-
-    greedy = cached_greedy if cached_greedy is not None else greedy_bracket_fill(scenario)
-    remaining = total_cap
-    capped_greedy = []
-    for c in greedy:
-        c = min(c, remaining)
-        capped_greedy.append(c)
-        remaining -= c
-    greedy = capped_greedy
-
-    maxiter = min(50, max(20, 100 // max(1, n_years)))
-
-    x0_arr = np.array(greedy, dtype=float)
-    for i, (lo, hi) in enumerate(bounds):
-        x0_arr[i] = np.clip(x0_arr[i], lo, hi)
-    if np.sum(x0_arr) > max_balance:
-        x0_arr = x0_arr * (max_balance / np.sum(x0_arr))
-
-    try:
-        result = minimize(
-            _objective,
-            x0_arr,
-            args=(scenario,),
-            method="SLSQP",
-            bounds=bounds,
-            constraints=constraints,
-            options={"maxiter": maxiter, "ftol": 1e-4},
-        )
-        best_conversions = result.x.tolist()
-    except Exception:
-        best_conversions = greedy
-
-    return _finalize_conversions(best_conversions, max_balance)
-
-
 def _build_year_detail(
     scenario: ScenarioInput,
     conversions: list[float],
@@ -464,50 +416,6 @@ def _build_irmaa_projection(
         peak_irmaa_year=peak.surcharge_year,
         peak_irmaa_amount=peak.irmaa_annual_cost,
     )
-
-
-def compute_conversion_curve(
-    scenario: ScenarioInput,
-    n_points: int = 25,
-) -> list[ConversionCurvePoint]:
-    """Run optimizer at multiple total conversion caps to power the slider."""
-    max_balance = scenario.traditional_ira_balance
-    n_years = len(scenario.timeline)
-
-    if n_years > 15:
-        n_points = min(n_points, 6)
-    elif n_years > 10:
-        n_points = min(n_points, 10)
-
-    cached_greedy = greedy_bracket_fill(scenario)
-    points = []
-
-    for cap in np.linspace(0, max_balance, n_points):
-        cap = round_to_resolution(cap)
-
-        if cap == 0:
-            conversions = [0.0] * n_years
-        else:
-            conversions = _run_scipy_light(scenario, cap, cached_greedy=cached_greedy)
-
-        yearly_detail, yearly_bracket_fill, total_tax, _ = _build_year_detail(
-            scenario,
-            conversions,
-        )
-        npv = calculate_npv(scenario, conversions)
-
-        points.append(
-            ConversionCurvePoint(
-                total_cap=cap,
-                yearly_conversions=conversions,
-                yearly_bracket_fill=yearly_bracket_fill,
-                yearly_detail=yearly_detail,
-                total_tax=round(total_tax, 2),
-                npv=round(npv, 2),
-            )
-        )
-
-    return points
 
 
 def _build_rmd_projection(
