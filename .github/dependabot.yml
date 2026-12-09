@@ -1,11 +1,13 @@
 # Keeps the PostHog SDKs and Playwright current. PostHog's SDK health page flags
 # old versions; a stale Playwright stops installing browsers when GitHub moves
 # ubuntu-latest to a newer Ubuntu (it broke CI on the 26.04 switch in 2026-11).
-# Each entry gets one grouped PR a week, and a release must be 3 days old before
-# Dependabot proposes it, the safety window PostHog recommends after the
-# Shai-Hulud npm attack:
+# Each entry gets one grouped PR a week for minor and patch updates, and a release
+# must be 3 days old before Dependabot proposes it, the safety window PostHog
+# recommends after the Shai-Hulud npm attack:
 # https://posthog.com/docs/health-checks/keeping-sdks-current
-# Green PRs merge themselves via .github/workflows/dependabot-auto-merge.yml.
+# Green minor and patch PRs merge themselves via
+# .github/workflows/dependabot-auto-merge.yml. A major update comes as its own PR
+# and waits for review, so one breaking release never holds back the others.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -21,6 +23,7 @@ updates:
     groups:
       posthog:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: deps
 
@@ -37,6 +40,7 @@ updates:
     groups:
       posthog:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: deps
 
@@ -54,5 +58,6 @@ updates:
     groups:
       playwright:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: deps

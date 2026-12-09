@@ -50,7 +50,11 @@ jobs:
           msg=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq .commit.message)
           if grep -q 'update-type: version-update:semver-major' <<<"$msg"; then
             echo "Major version bump; leaving PR #${{ steps.pr.outputs.number }} for review."
-            gh pr comment "${{ steps.pr.outputs.number }}" --body "This includes a major version bump, so it was not auto-merged. Review the changelog before merging."
+            note="This includes a major version bump, so it was not auto-merged. Review the changelog before merging."
+            # Tests runs again on every rebase; say it once.
+            said=$(gh api "repos/$GH_REPO/issues/${{ steps.pr.outputs.number }}/comments" \
+              --jq "[.[] | select(.body == \"$note\")] | length")
+            if [ "$said" = "0" ]; then gh pr comment "${{ steps.pr.outputs.number }}" --body "$note"; fi
             exit 0
           fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
