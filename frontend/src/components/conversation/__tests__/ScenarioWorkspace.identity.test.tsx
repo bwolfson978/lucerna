@@ -206,3 +206,36 @@ it("remembers only the latest signed-out run", async () => {
   expect(JSON.parse(sessionStorage.getItem("lucerna:unsaved-runs:v1")!)).toEqual(["r_0000000001"]);
   expect(calls).toHaveLength(0);
 });
+
+// AutoSave.tla lets a new start happen only with no save out (StartNew needs inflight
+// empty). Starting over while the first save still waited for its id let that answer
+// land after the start, so the new scenario overwrote the old one's row.
+it("offers Start over only once the run's save has its row", async () => {
+  const calls = setUp();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  server.use(
+    http.post(`${API}/api/scenarios`, async ({ request }) => {
+      calls.push({
+        method: "POST",
+        path: "/api/scenarios",
+        body: (await request.json()) as Call["body"],
+      });
+      await held;
+      return HttpResponse.json({ id: `new-${calls.length}`, name: "Saved" });
+    })
+  );
+  renderWorkspace();
+  await run(calls, 1);
+  await screen.findByTestId("result-headline");
+  expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+
+  release();
+  fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  await run(calls, 2);
+  expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+    "POST /api/scenarios",
+    "POST /api/scenarios",
+  ]);
+});
