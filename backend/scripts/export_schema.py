@@ -19,6 +19,7 @@ from pydantic.json_schema import GenerateJsonSchema, JsonSchemaMode, models_json
 
 from app.engine.types import OptimizationResult, ScenarioInput
 from app.tools.draft import ScenarioDraft
+from app.tools.outputs import Analysis, Comparison, ResultDisplay, ScenarioDescription, WhatIf
 
 OUTPUT = Path(__file__).resolve().parents[2] / "shared" / "schema" / "lucerna.schema.json"
 
@@ -29,6 +30,11 @@ MODELS: list[tuple[type[BaseModel], JsonSchemaMode]] = [
     (ScenarioInput, "validation"),
     (ScenarioDraft, "serialization"),
     (OptimizationResult, "serialization"),
+    (ScenarioDescription, "serialization"),
+    (Analysis, "serialization"),
+    (Comparison, "serialization"),
+    (WhatIf, "serialization"),
+    (ResultDisplay, "serialization"),
 ]
 
 

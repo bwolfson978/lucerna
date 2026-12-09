@@ -10,11 +10,38 @@
     "AcaSummary": {
       "$ref": "#/$defs/AcaSummary"
     },
+    "Alternative": {
+      "$ref": "#/$defs/Alternative"
+    },
+    "AmountCompared": {
+      "$ref": "#/$defs/AmountCompared"
+    },
+    "Analysis": {
+      "$ref": "#/$defs/Analysis"
+    },
+    "Assumptions": {
+      "$ref": "#/$defs/Assumptions"
+    },
+    "Balances": {
+      "$ref": "#/$defs/Balances"
+    },
+    "BracketFill": {
+      "$ref": "#/$defs/BracketFill"
+    },
     "BracketFillResult": {
       "$ref": "#/$defs/BracketFillResult"
     },
+    "BracketFillYear": {
+      "$ref": "#/$defs/BracketFillYear"
+    },
     "BracketTaxed": {
       "$ref": "#/$defs/BracketTaxed"
+    },
+    "Comparison": {
+      "$ref": "#/$defs/Comparison"
+    },
+    "ConversionCurve": {
+      "$ref": "#/$defs/ConversionCurve"
     },
     "ConversionCurvePoint": {
       "$ref": "#/$defs/ConversionCurvePoint"
@@ -30,6 +57,9 @@
     },
     "CostOfConvertingMore": {
       "$ref": "#/$defs/CostOfConvertingMore"
+    },
+    "CurvePoint": {
+      "$ref": "#/$defs/CurvePoint"
     },
     "EarlyWithdrawalSummary": {
       "$ref": "#/$defs/EarlyWithdrawalSummary"
@@ -61,6 +91,18 @@
     "ReasoningTrace": {
       "$ref": "#/$defs/ReasoningTrace"
     },
+    "ResultDisplay": {
+      "$ref": "#/$defs/ResultDisplay"
+    },
+    "ResultReasoning": {
+      "$ref": "#/$defs/ResultReasoning"
+    },
+    "ResultSummary": {
+      "$ref": "#/$defs/ResultSummary"
+    },
+    "ResultView": {
+      "$ref": "#/$defs/ResultView"
+    },
     "RmdProjection": {
       "$ref": "#/$defs/RmdProjection"
     },
@@ -70,8 +112,14 @@
     "RmdYearDetail": {
       "$ref": "#/$defs/RmdYearDetail"
     },
+    "SavingsCompared": {
+      "$ref": "#/$defs/SavingsCompared"
+    },
     "ScenarioComparison": {
       "$ref": "#/$defs/ScenarioComparison"
+    },
+    "ScenarioDescription": {
+      "$ref": "#/$defs/ScenarioDescription"
     },
     "ScenarioDraft": {
       "$ref": "#/$defs/ScenarioDraft"
@@ -79,14 +127,35 @@
     "ScenarioInput": {
       "$ref": "#/$defs/ScenarioInput"
     },
+    "ScheduleYear": {
+      "$ref": "#/$defs/ScheduleYear"
+    },
     "SummaryPoints": {
       "$ref": "#/$defs/SummaryPoints"
+    },
+    "TaxBracketLine": {
+      "$ref": "#/$defs/TaxBracketLine"
+    },
+    "TaxBreakdown": {
+      "$ref": "#/$defs/TaxBreakdown"
+    },
+    "TaxBreakdownCompared": {
+      "$ref": "#/$defs/TaxBreakdownCompared"
     },
     "TimelineChartRow": {
       "$ref": "#/$defs/TimelineChartRow"
     },
+    "TimelineYear": {
+      "$ref": "#/$defs/TimelineYear"
+    },
+    "WhatIf": {
+      "$ref": "#/$defs/WhatIf"
+    },
     "YearAmount": {
       "$ref": "#/$defs/YearAmount"
+    },
+    "YearCompared": {
+      "$ref": "#/$defs/YearCompared"
     },
     "YearDetail": {
       "$ref": "#/$defs/YearDetail"
@@ -98,13 +167,23 @@
   "required": [
     "AcaSubsidyDetail",
     "AcaSummary",
+    "Alternative",
+    "AmountCompared",
+    "Analysis",
+    "Assumptions",
+    "Balances",
+    "BracketFill",
     "BracketFillResult",
+    "BracketFillYear",
     "BracketTaxed",
+    "Comparison",
+    "ConversionCurve",
     "ConversionCurvePoint",
     "ConversionPreferences",
     "ConversionTaxSource",
     "CostAndBenefit",
     "CostOfConvertingMore",
+    "CurvePoint",
     "EarlyWithdrawalSummary",
     "FilingStatus",
     "HealthcareInput",
@@ -115,15 +194,28 @@
     "OptimizationResult",
     "PlanYear",
     "ReasoningTrace",
+    "ResultDisplay",
+    "ResultReasoning",
+    "ResultSummary",
+    "ResultView",
     "RmdProjection",
     "RmdSummary",
     "RmdYearDetail",
+    "SavingsCompared",
     "ScenarioComparison",
+    "ScenarioDescription",
     "ScenarioDraft",
     "ScenarioInput",
+    "ScheduleYear",
     "SummaryPoints",
+    "TaxBracketLine",
+    "TaxBreakdown",
+    "TaxBreakdownCompared",
     "TimelineChartRow",
+    "TimelineYear",
+    "WhatIf",
     "YearAmount",
+    "YearCompared",
     "YearDetail",
     "YearPenalty"
   ],
@@ -229,6 +321,224 @@
       "title": "AcaSummary",
       "type": "object"
     },
+    "Alternative": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "total_conversion": {
+          "type": "integer"
+        },
+        "estimated_lifetime_tax_savings": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "total_conversion",
+        "estimated_lifetime_tax_savings"
+      ],
+      "title": "Alternative",
+      "type": "object"
+    },
+    "AmountCompared": {
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "what_if": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "current",
+        "what_if"
+      ],
+      "title": "AmountCompared",
+      "type": "object"
+    },
+    "Analysis": {
+      "description": "analyze_roth_conversions' result: the summary, the scenario to pass on, and the\nlink to the full results on the website.",
+      "properties": {
+        "result_id": {
+          "type": "string"
+        },
+        "estimated_lifetime_tax_savings_todays_dollars": {
+          "type": "integer"
+        },
+        "total_conversion": {
+          "type": "integer"
+        },
+        "total_tax_on_conversions": {
+          "type": "integer"
+        },
+        "average_tax_rate_on_conversions": {
+          "type": "number"
+        },
+        "years_with_conversions": {
+          "type": "integer"
+        },
+        "schedule_by_year": {
+          "items": {
+            "$ref": "#/$defs/ScheduleYear"
+          },
+          "type": "array"
+        },
+        "balances_at_retirement": {
+          "$ref": "#/$defs/Balances"
+        },
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array"
+        },
+        "reasoning": {
+          "$ref": "#/$defs/ResultReasoning"
+        },
+        "assumptions": {
+          "$ref": "#/$defs/Assumptions"
+        },
+        "aca_total_subsidy_lost": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scenario": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "full_results_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "result_id",
+        "estimated_lifetime_tax_savings_todays_dollars",
+        "total_conversion",
+        "total_tax_on_conversions",
+        "average_tax_rate_on_conversions",
+        "years_with_conversions",
+        "schedule_by_year",
+        "balances_at_retirement",
+        "alternatives",
+        "reasoning",
+        "assumptions",
+        "scenario",
+        "full_results_url"
+      ],
+      "title": "Analysis",
+      "type": "object"
+    },
+    "Assumptions": {
+      "description": "What the analysis assumed, in words a model can repeat.",
+      "properties": {
+        "amounts_in": {
+          "type": "string"
+        },
+        "investment_return": {
+          "type": "number"
+        },
+        "inflation": {
+          "type": "number"
+        },
+        "planning_horizon_age": {
+          "type": "integer"
+        },
+        "retirement_spending": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "spending_is": {
+          "type": "string"
+        },
+        "conversion_tax_paid_from": {
+          "type": "string"
+        },
+        "savings_outside_the_accounts": {
+          "type": "string"
+        },
+        "later_amounts_valued_today_at": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "retirement_state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amounts_in",
+        "investment_return",
+        "inflation",
+        "planning_horizon_age",
+        "retirement_spending",
+        "spending_is",
+        "conversion_tax_paid_from",
+        "savings_outside_the_accounts",
+        "later_amounts_valued_today_at",
+        "state",
+        "retirement_state"
+      ],
+      "title": "Assumptions",
+      "type": "object"
+    },
+    "Balances": {
+      "properties": {
+        "traditional": {
+          "type": "integer"
+        },
+        "roth": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "traditional",
+        "roth"
+      ],
+      "title": "Balances",
+      "type": "object"
+    },
+    "BracketFill": {
+      "description": "The tax bracket chart at the optimal schedule.",
+      "properties": {
+        "years": {
+          "items": {
+            "$ref": "#/$defs/BracketFillYear"
+          },
+          "type": "array"
+        },
+        "brackets": {
+          "items": {
+            "$ref": "#/$defs/TaxBracketLine"
+          },
+          "type": "array"
+        },
+        "standard_deduction": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "years",
+        "brackets",
+        "standard_deduction"
+      ],
+      "title": "BracketFill",
+      "type": "object"
+    },
     "BracketFillResult": {
       "description": "How a single tax bracket is filled by income and conversion.",
       "properties": {
@@ -270,6 +580,59 @@
       "title": "BracketFillResult",
       "type": "object"
     },
+    "BracketFillYear": {
+      "description": "One year's bar in the tax bracket chart, whole dollars.",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "age": {
+          "type": "integer"
+        },
+        "income": {
+          "type": "integer"
+        },
+        "rmd": {
+          "type": "integer"
+        },
+        "withdrawal": {
+          "type": "integer"
+        },
+        "taxable_social_security": {
+          "type": "integer"
+        },
+        "conversion": {
+          "type": "integer"
+        },
+        "extra_deduction": {
+          "type": "integer"
+        },
+        "tax": {
+          "type": "integer"
+        },
+        "tax_from": {
+          "enum": [
+            "savings",
+            "accounts"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "year",
+        "age",
+        "income",
+        "rmd",
+        "withdrawal",
+        "taxable_social_security",
+        "conversion",
+        "extra_deduction",
+        "tax",
+        "tax_from"
+      ],
+      "title": "BracketFillYear",
+      "type": "object"
+    },
     "BracketTaxed": {
       "properties": {
         "bracket": {
@@ -288,6 +651,69 @@
         "tax"
       ],
       "title": "BracketTaxed",
+      "type": "object"
+    },
+    "Comparison": {
+      "description": "The scenario and a what-if side by side, today's dollars.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "base_result_id": {
+          "type": "string"
+        },
+        "variant_result_id": {
+          "type": "string"
+        },
+        "estimated_lifetime_tax_savings": {
+          "$ref": "#/$defs/SavingsCompared"
+        },
+        "tax_breakdown": {
+          "$ref": "#/$defs/TaxBreakdownCompared"
+        },
+        "total_conversion": {
+          "$ref": "#/$defs/AmountCompared"
+        },
+        "total_tax_on_conversions": {
+          "$ref": "#/$defs/AmountCompared"
+        },
+        "conversions_by_year": {
+          "items": {
+            "$ref": "#/$defs/YearCompared"
+          },
+          "type": "array"
+        },
+        "what_if_reasoning": {
+          "$ref": "#/$defs/SummaryPoints"
+        }
+      },
+      "required": [
+        "label",
+        "base_result_id",
+        "variant_result_id",
+        "estimated_lifetime_tax_savings",
+        "tax_breakdown",
+        "total_conversion",
+        "total_tax_on_conversions",
+        "conversions_by_year",
+        "what_if_reasoning"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    },
+    "ConversionCurve": {
+      "properties": {
+        "points": {
+          "items": {
+            "$ref": "#/$defs/CurvePoint"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points"
+      ],
+      "title": "ConversionCurve",
       "type": "object"
     },
     "ConversionCurvePoint": {
@@ -521,6 +947,69 @@
         "explanation"
       ],
       "title": "CostOfConvertingMore",
+      "type": "object"
+    },
+    "CurvePoint": {
+      "description": "One total the card's slider can move to, with each year's parts of the chart that\nchange with the amount converted.",
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "savings": {
+          "type": "integer"
+        },
+        "tax": {
+          "type": "integer"
+        },
+        "conversions": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "rmds": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "withdrawals": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "taxable_social_security": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "extra_deductions": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "taxes": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "total",
+        "savings",
+        "tax",
+        "conversions",
+        "rmds",
+        "withdrawals",
+        "taxable_social_security",
+        "extra_deductions",
+        "taxes"
+      ],
+      "title": "CurvePoint",
       "type": "object"
     },
     "EarlyWithdrawalSummary": {
@@ -1221,6 +1710,193 @@
       "title": "ReasoningTrace",
       "type": "object"
     },
+    "ResultDisplay": {
+      "description": "What the shared result card shows for a result: its data (``card``) and its charts\n(``view``).",
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/ResultSummary"
+        },
+        "view": {
+          "$ref": "#/$defs/ResultView"
+        }
+      },
+      "required": [
+        "card",
+        "view"
+      ],
+      "title": "ResultDisplay",
+      "type": "object"
+    },
+    "ResultReasoning": {
+      "description": "The engine's reasoning trace, as a model reads it.",
+      "properties": {
+        "binding_constraint": {
+          "type": "string"
+        },
+        "cost_of_converting_more": {
+          "$ref": "#/$defs/CostOfConvertingMore"
+        },
+        "cost_and_benefit_of_conversions": {
+          "$ref": "#/$defs/CostAndBenefit"
+        },
+        "summary_points": {
+          "$ref": "#/$defs/SummaryPoints"
+        },
+        "sensitivity_notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rmd_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RmdSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "irmaa_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IrmaaSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "aca_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AcaSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "early_withdrawal_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EarlyWithdrawalSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "binding_constraint",
+        "cost_of_converting_more",
+        "cost_and_benefit_of_conversions",
+        "summary_points",
+        "sensitivity_notes"
+      ],
+      "title": "ResultReasoning",
+      "type": "object"
+    },
+    "ResultSummary": {
+      "description": "Everything a model needs to explain a result, without the chart data. The result\ncard reads the same object.",
+      "properties": {
+        "result_id": {
+          "type": "string"
+        },
+        "estimated_lifetime_tax_savings_todays_dollars": {
+          "type": "integer"
+        },
+        "total_conversion": {
+          "type": "integer"
+        },
+        "total_tax_on_conversions": {
+          "type": "integer"
+        },
+        "average_tax_rate_on_conversions": {
+          "type": "number"
+        },
+        "years_with_conversions": {
+          "type": "integer"
+        },
+        "schedule_by_year": {
+          "items": {
+            "$ref": "#/$defs/ScheduleYear"
+          },
+          "type": "array"
+        },
+        "balances_at_retirement": {
+          "$ref": "#/$defs/Balances"
+        },
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array"
+        },
+        "reasoning": {
+          "$ref": "#/$defs/ResultReasoning"
+        },
+        "assumptions": {
+          "$ref": "#/$defs/Assumptions"
+        },
+        "aca_total_subsidy_lost": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "result_id",
+        "estimated_lifetime_tax_savings_todays_dollars",
+        "total_conversion",
+        "total_tax_on_conversions",
+        "average_tax_rate_on_conversions",
+        "years_with_conversions",
+        "schedule_by_year",
+        "balances_at_retirement",
+        "alternatives",
+        "reasoning",
+        "assumptions"
+      ],
+      "title": "ResultSummary",
+      "type": "object"
+    },
+    "ResultView": {
+      "description": "The chart data a result's View and the web app's results page draw.",
+      "properties": {
+        "bracket_fill": {
+          "$ref": "#/$defs/BracketFill"
+        },
+        "curve": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversionCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "bracket_fill"
+      ],
+      "title": "ResultView",
+      "type": "object"
+    },
     "RmdProjection": {
       "description": "Summary of projected RMD impact across retirement.",
       "properties": {
@@ -1411,6 +2087,26 @@
       "title": "RmdYearDetail",
       "type": "object"
     },
+    "SavingsCompared": {
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "what_if": {
+          "type": "integer"
+        },
+        "difference": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "current",
+        "what_if",
+        "difference"
+      ],
+      "title": "SavingsCompared",
+      "type": "object"
+    },
     "ScenarioComparison": {
       "description": "A single scenario for comparison (no conversion, optimal, full, etc.).",
       "properties": {
@@ -1457,6 +2153,60 @@
         "years"
       ],
       "title": "ScenarioComparison",
+      "type": "object"
+    },
+    "ScenarioDescription": {
+      "description": "What a model needs about a scenario: the values to pass to the next tool call, the\nprojected timeline, and what is still missing.",
+      "properties": {
+        "scenario": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/TimelineYear"
+          },
+          "type": "array"
+        },
+        "missing_required": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "why_birth_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "problems": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ready_to_run": {
+          "type": "boolean"
+        },
+        "draft_hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "timeline",
+        "missing_required",
+        "problems",
+        "ready_to_run",
+        "draft_hash"
+      ],
+      "title": "ScenarioDescription",
       "type": "object"
     },
     "ScenarioDraft": {
@@ -2006,6 +2756,83 @@
       "title": "ScenarioInput",
       "type": "object"
     },
+    "ScheduleYear": {
+      "description": "One year of the conversion schedule, today's dollars.",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "income": {
+          "type": "integer"
+        },
+        "conversion": {
+          "type": "integer"
+        },
+        "conversion_in_that_years_dollars": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tax_on_conversion": {
+          "type": "integer"
+        },
+        "taxable_income": {
+          "type": "integer"
+        },
+        "marginal_bracket": {
+          "type": "string"
+        },
+        "rmd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "spending_from_traditional": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "spending_from_roth": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "year",
+        "income",
+        "conversion",
+        "tax_on_conversion",
+        "taxable_income",
+        "marginal_bracket"
+      ],
+      "title": "ScheduleYear",
+      "type": "object"
+    },
     "SummaryPoints": {
       "properties": {
         "what_to_convert": {
@@ -2028,6 +2855,67 @@
         "key_tradeoff"
       ],
       "title": "SummaryPoints",
+      "type": "object"
+    },
+    "TaxBracketLine": {
+      "description": "A federal bracket in taxable income; ``max`` is None for the top bracket.",
+      "properties": {
+        "rate": {
+          "type": "number"
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rate",
+        "min",
+        "max"
+      ],
+      "title": "TaxBracketLine",
+      "type": "object"
+    },
+    "TaxBreakdown": {
+      "description": "Savings split into what the conversions cost and what they avoid, today's dollars:\nsavings = avoided_later - paid_now.",
+      "properties": {
+        "paid_now": {
+          "type": "integer"
+        },
+        "avoided_later": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paid_now",
+        "avoided_later"
+      ],
+      "title": "TaxBreakdown",
+      "type": "object"
+    },
+    "TaxBreakdownCompared": {
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/TaxBreakdown"
+        },
+        "what_if": {
+          "$ref": "#/$defs/TaxBreakdown"
+        }
+      },
+      "required": [
+        "current",
+        "what_if"
+      ],
+      "title": "TaxBreakdownCompared",
       "type": "object"
     },
     "TimelineChartRow": {
@@ -2062,6 +2950,91 @@
       "title": "TimelineChartRow",
       "type": "object"
     },
+    "TimelineYear": {
+      "description": "One year of the projected income; ``note`` marks a year the user described.",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "gross_income": {
+          "type": "number"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "year",
+        "gross_income"
+      ],
+      "title": "TimelineYear",
+      "type": "object"
+    },
+    "WhatIf": {
+      "description": "compare_roth_scenarios' result: the comparison, the what-if as a scenario to adopt,\nand the link to its full results on the website.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "base_result_id": {
+          "type": "string"
+        },
+        "variant_result_id": {
+          "type": "string"
+        },
+        "estimated_lifetime_tax_savings": {
+          "$ref": "#/$defs/SavingsCompared"
+        },
+        "tax_breakdown": {
+          "$ref": "#/$defs/TaxBreakdownCompared"
+        },
+        "total_conversion": {
+          "$ref": "#/$defs/AmountCompared"
+        },
+        "total_tax_on_conversions": {
+          "$ref": "#/$defs/AmountCompared"
+        },
+        "conversions_by_year": {
+          "items": {
+            "$ref": "#/$defs/YearCompared"
+          },
+          "type": "array"
+        },
+        "what_if_reasoning": {
+          "$ref": "#/$defs/SummaryPoints"
+        },
+        "what_if_scenario": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "what_if_full_results_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "base_result_id",
+        "variant_result_id",
+        "estimated_lifetime_tax_savings",
+        "tax_breakdown",
+        "total_conversion",
+        "total_tax_on_conversions",
+        "conversions_by_year",
+        "what_if_reasoning",
+        "what_if_scenario",
+        "what_if_full_results_url"
+      ],
+      "title": "WhatIf",
+      "type": "object"
+    },
     "YearAmount": {
       "properties": {
         "year": {
@@ -2076,6 +3049,26 @@
         "amount"
       ],
       "title": "YearAmount",
+      "type": "object"
+    },
+    "YearCompared": {
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "current": {
+          "type": "integer"
+        },
+        "what_if": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "current",
+        "what_if"
+      ],
+      "title": "YearCompared",
       "type": "object"
     },
     "YearDetail": {

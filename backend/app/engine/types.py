@@ -302,7 +302,7 @@ class IrmaaProjection(BaseModel):
     peak_irmaa_amount: float
 
 
-def _only_when_set(**kwargs):
+def only_when_set(**kwargs):
     """A field the server leaves out of a row or summary when it has nothing to say."""
     return Field(default=None, exclude_if=lambda value: value is None, **kwargs)
 
@@ -336,9 +336,9 @@ class YearDetail(BaseModel):
     irmaa_cost: float
     irmaa_tier: int
     # Marketplace years only
-    subsidy_lost: float | None = _only_when_set()
-    combined_cost: float | None = _only_when_set()
-    combined_rate: float | None = _only_when_set()
+    subsidy_lost: float | None = only_when_set()
+    combined_cost: float | None = only_when_set()
+    combined_rate: float | None = only_when_set()
 
 
 class TimelineChartRow(BaseModel):
@@ -366,11 +366,11 @@ class CostOfConvertingMore(BaseModel):
     extra_conversion: int
     additional_tax: int
     federal_tax_by_bracket: list[BracketTaxed]
-    state_tax: int | None = _only_when_set()
-    schedule_stops_in_bracket: str | None = _only_when_set()
-    room_left_in_that_bracket: int | None = _only_when_set()
-    next_bracket: str | None = _only_when_set()
-    taxable_income_added: int | None = _only_when_set()
+    state_tax: int | None = only_when_set()
+    schedule_stops_in_bracket: str | None = only_when_set()
+    room_left_in_that_bracket: int | None = only_when_set()
+    next_bracket: str | None = only_when_set()
+    taxable_income_added: int | None = only_when_set()
     explanation: str
 
 
@@ -398,33 +398,33 @@ class AcaSummary(BaseModel):
     years_with_subsidy_loss: int
     years_hitting_cliff: int
     explanation: str
-    worst_year_note: str | None = _only_when_set()
+    worst_year_note: str | None = only_when_set()
 
 
 class RmdSummary(BaseModel):
     """RMDs with and without the conversions. Each side's figures are there only when
     that side has RMDs."""
 
-    rmd_start_age: int | None = _only_when_set()
-    rmd_start_year: int | None = _only_when_set()
-    total_rmd_taxes_no_conversion: float | None = _only_when_set()
-    peak_rmd_no_conversion: float | None = _only_when_set()
-    peak_rmd_year_no_conversion: int | None = _only_when_set()
-    total_rmd_taxes_with_conversion: float | None = _only_when_set()
-    peak_rmd_with_conversion: float | None = _only_when_set()
-    rmd_tax_savings: float | None = _only_when_set()
-    peak_rmd_reduction: float | None = _only_when_set()
-    explanation: str | None = _only_when_set()
+    rmd_start_age: int | None = only_when_set()
+    rmd_start_year: int | None = only_when_set()
+    total_rmd_taxes_no_conversion: float | None = only_when_set()
+    peak_rmd_no_conversion: float | None = only_when_set()
+    peak_rmd_year_no_conversion: int | None = only_when_set()
+    total_rmd_taxes_with_conversion: float | None = only_when_set()
+    peak_rmd_with_conversion: float | None = only_when_set()
+    rmd_tax_savings: float | None = only_when_set()
+    peak_rmd_reduction: float | None = only_when_set()
+    explanation: str | None = only_when_set()
 
 
 class IrmaaSummary(BaseModel):
     """Medicare surcharges with and without the conversions."""
 
-    total_irmaa_no_conversion: float | None = _only_when_set()
-    peak_irmaa_no_conversion: float | None = _only_when_set()
-    total_irmaa_with_conversion: float | None = _only_when_set()
-    peak_irmaa_with_conversion: float | None = _only_when_set()
-    irmaa_additional_cost: float | None = _only_when_set()
+    total_irmaa_no_conversion: float | None = only_when_set()
+    peak_irmaa_no_conversion: float | None = only_when_set()
+    total_irmaa_with_conversion: float | None = only_when_set()
+    peak_irmaa_with_conversion: float | None = only_when_set()
+    irmaa_additional_cost: float | None = only_when_set()
     explanation: str
 
 

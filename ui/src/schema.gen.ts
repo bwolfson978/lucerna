@@ -16,13 +16,23 @@ export type FilingStatus = "single" | "married_filing_jointly";
 export interface LucernaModels {
   AcaSubsidyDetail: AcaSubsidyDetail;
   AcaSummary: AcaSummary;
+  Alternative: Alternative;
+  AmountCompared: AmountCompared;
+  Analysis: Analysis;
+  Assumptions: Assumptions;
+  Balances: Balances;
+  BracketFill: BracketFill;
   BracketFillResult: BracketFillResult;
+  BracketFillYear: BracketFillYear;
   BracketTaxed: BracketTaxed;
+  Comparison: Comparison;
+  ConversionCurve: ConversionCurve;
   ConversionCurvePoint: ConversionCurvePoint;
   ConversionPreferences: ConversionPreferences;
   ConversionTaxSource: ConversionTaxSource;
   CostAndBenefit: CostAndBenefit;
   CostOfConvertingMore: CostOfConvertingMore;
+  CurvePoint: CurvePoint;
   EarlyWithdrawalSummary: EarlyWithdrawalSummary;
   FilingStatus: FilingStatus;
   HealthcareInput: HealthcareInput;
@@ -33,15 +43,28 @@ export interface LucernaModels {
   OptimizationResult: OptimizationResult;
   PlanYear: PlanYear;
   ReasoningTrace: ReasoningTrace;
+  ResultDisplay: ResultDisplay;
+  ResultReasoning: ResultReasoning;
+  ResultSummary: ResultSummary;
+  ResultView: ResultView;
   RmdProjection: RmdProjection;
   RmdSummary: RmdSummary;
   RmdYearDetail: RmdYearDetail;
+  SavingsCompared: SavingsCompared;
   ScenarioComparison: ScenarioComparison;
+  ScenarioDescription: ScenarioDescription;
   ScenarioDraft: ScenarioDraft;
   ScenarioInput: ScenarioInput;
+  ScheduleYear: ScheduleYear;
   SummaryPoints: SummaryPoints;
+  TaxBracketLine: TaxBracketLine;
+  TaxBreakdown: TaxBreakdown;
+  TaxBreakdownCompared: TaxBreakdownCompared;
   TimelineChartRow: TimelineChartRow;
+  TimelineYear: TimelineYear;
+  WhatIf: WhatIf;
   YearAmount: YearAmount;
+  YearCompared: YearCompared;
   YearDetail: YearDetail;
   YearPenalty: YearPenalty;
 }
@@ -71,6 +94,202 @@ export interface AcaSummary {
   explanation: string;
   worst_year_note?: string | null;
 }
+export interface Alternative {
+  label: string;
+  total_conversion: number;
+  estimated_lifetime_tax_savings: number;
+}
+export interface AmountCompared {
+  current: number;
+  what_if: number;
+}
+/**
+ * analyze_roth_conversions' result: the summary, the scenario to pass on, and the
+ * link to the full results on the website.
+ */
+export interface Analysis {
+  result_id: string;
+  estimated_lifetime_tax_savings_todays_dollars: number;
+  total_conversion: number;
+  total_tax_on_conversions: number;
+  average_tax_rate_on_conversions: number;
+  years_with_conversions: number;
+  schedule_by_year: ScheduleYear[];
+  balances_at_retirement: Balances;
+  alternatives: Alternative[];
+  reasoning: ResultReasoning;
+  assumptions: Assumptions;
+  aca_total_subsidy_lost?: number | null;
+  scenario: {
+    [k: string]: unknown;
+  };
+  full_results_url: string;
+}
+/**
+ * One year of the conversion schedule, today's dollars.
+ */
+export interface ScheduleYear {
+  year: number;
+  income: number;
+  conversion: number;
+  conversion_in_that_years_dollars?: number | null;
+  tax_on_conversion: number;
+  taxable_income: number;
+  marginal_bracket: string;
+  rmd?: number | null;
+  spending_from_traditional?: number | null;
+  spending_from_roth?: number | null;
+}
+export interface Balances {
+  traditional: number;
+  roth: number;
+}
+/**
+ * The engine's reasoning trace, as a model reads it.
+ */
+export interface ResultReasoning {
+  binding_constraint: string;
+  cost_of_converting_more: CostOfConvertingMore;
+  cost_and_benefit_of_conversions: CostAndBenefit;
+  summary_points: SummaryPoints;
+  sensitivity_notes: string[];
+  rmd_summary?: RmdSummary | null;
+  irmaa_summary?: IrmaaSummary | null;
+  aca_summary?: AcaSummary | null;
+  early_withdrawal_summary?: EarlyWithdrawalSummary | null;
+}
+/**
+ * What $1,000 more would cost in the first conversion year, bracket by bracket.
+ * Every rate in it is a real federal bracket, never a blend.
+ */
+export interface CostOfConvertingMore {
+  year: number;
+  extra_conversion: number;
+  additional_tax: number;
+  federal_tax_by_bracket: BracketTaxed[];
+  state_tax?: number | null;
+  schedule_stops_in_bracket?: string | null;
+  room_left_in_that_bracket?: number | null;
+  next_bracket?: string | null;
+  taxable_income_added?: number | null;
+  explanation: string;
+}
+export interface BracketTaxed {
+  bracket: string;
+  amount_taxed: number;
+  tax: number;
+}
+/**
+ * What the conversions cost now and avoid later; avoided minus paid is the savings.
+ */
+export interface CostAndBenefit {
+  average_tax_rate: number;
+  tax_paid: number;
+  future_tax_avoided: number;
+  dollars: string;
+}
+export interface SummaryPoints {
+  what_to_convert: string;
+  why_this_amount: string;
+  how_much_you_save: string;
+  key_tradeoff: string;
+}
+/**
+ * RMDs with and without the conversions. Each side's figures are there only when
+ * that side has RMDs.
+ */
+export interface RmdSummary {
+  rmd_start_age?: number | null;
+  rmd_start_year?: number | null;
+  total_rmd_taxes_no_conversion?: number | null;
+  peak_rmd_no_conversion?: number | null;
+  peak_rmd_year_no_conversion?: number | null;
+  total_rmd_taxes_with_conversion?: number | null;
+  peak_rmd_with_conversion?: number | null;
+  rmd_tax_savings?: number | null;
+  peak_rmd_reduction?: number | null;
+  explanation?: string | null;
+}
+/**
+ * Medicare surcharges with and without the conversions.
+ */
+export interface IrmaaSummary {
+  total_irmaa_no_conversion?: number | null;
+  peak_irmaa_no_conversion?: number | null;
+  total_irmaa_with_conversion?: number | null;
+  peak_irmaa_with_conversion?: number | null;
+  irmaa_additional_cost?: number | null;
+  explanation: string;
+}
+/**
+ * When 59½ is reached and what spending before then pays in penalties.
+ */
+export interface EarlyWithdrawalSummary {
+  age_59_half_year: number;
+  age_59_half_month: number | null;
+  penalty_rate: number;
+  total_penalty_with_conversion: number;
+  total_penalty_no_conversion: number;
+  penalty_by_year: YearPenalty[];
+  penalty_free_roth_by_year: YearAmount[];
+  not_modeled: string[];
+  explanation: string;
+}
+export interface YearPenalty {
+  year: number;
+  penalty: number;
+}
+export interface YearAmount {
+  year: number;
+  amount: number;
+}
+/**
+ * What the analysis assumed, in words a model can repeat.
+ */
+export interface Assumptions {
+  amounts_in: string;
+  investment_return: number;
+  inflation: number;
+  planning_horizon_age: number;
+  retirement_spending: number | string;
+  spending_is: string;
+  conversion_tax_paid_from: string;
+  savings_outside_the_accounts: string;
+  later_amounts_valued_today_at: string;
+  state: string;
+  retirement_state: string;
+}
+/**
+ * The tax bracket chart at the optimal schedule.
+ */
+export interface BracketFill {
+  years: BracketFillYear[];
+  brackets: TaxBracketLine[];
+  standard_deduction: number;
+}
+/**
+ * One year's bar in the tax bracket chart, whole dollars.
+ */
+export interface BracketFillYear {
+  year: number;
+  age: number;
+  income: number;
+  rmd: number;
+  withdrawal: number;
+  taxable_social_security: number;
+  conversion: number;
+  extra_deduction: number;
+  tax: number;
+  tax_from: "savings" | "accounts";
+}
+/**
+ * A federal bracket in taxable income; ``max`` is None for the top bracket.
+ */
+export interface TaxBracketLine {
+  rate: number;
+  min: number;
+  max: number | null;
+}
 /**
  * How a single tax bracket is filled by income and conversion.
  */
@@ -84,10 +303,59 @@ export interface BracketFillResult {
   remaining_capacity: number;
   tax_in_bracket: number;
 }
-export interface BracketTaxed {
-  bracket: string;
-  amount_taxed: number;
+/**
+ * The scenario and a what-if side by side, today's dollars.
+ */
+export interface Comparison {
+  label: string;
+  base_result_id: string;
+  variant_result_id: string;
+  estimated_lifetime_tax_savings: SavingsCompared;
+  tax_breakdown: TaxBreakdownCompared;
+  total_conversion: AmountCompared;
+  total_tax_on_conversions: AmountCompared;
+  conversions_by_year: YearCompared[];
+  what_if_reasoning: SummaryPoints;
+}
+export interface SavingsCompared {
+  current: number;
+  what_if: number;
+  difference: number;
+}
+export interface TaxBreakdownCompared {
+  current: TaxBreakdown;
+  what_if: TaxBreakdown;
+}
+/**
+ * Savings split into what the conversions cost and what they avoid, today's dollars:
+ * savings = avoided_later - paid_now.
+ */
+export interface TaxBreakdown {
+  paid_now: number;
+  avoided_later: number;
+}
+export interface YearCompared {
+  year: number;
+  current: number;
+  what_if: number;
+}
+export interface ConversionCurve {
+  points: CurvePoint[];
+}
+/**
+ * One total the card's slider can move to, with each year's parts of the chart that
+ * change with the amount converted.
+ */
+export interface CurvePoint {
+  total: number;
+  savings: number;
   tax: number;
+  conversions: number[];
+  rmds: number[];
+  withdrawals: number[];
+  taxable_social_security: number[];
+  extra_deductions: number[];
+  taxes: number[];
 }
 /**
  * Pre-computed optimizer result at a specific total conversion cap.
@@ -150,53 +418,6 @@ export interface ConversionPreferences {
    * Maximum total conversion across all years
    */
   max_conversion_total?: number | null;
-}
-/**
- * What the conversions cost now and avoid later; avoided minus paid is the savings.
- */
-export interface CostAndBenefit {
-  average_tax_rate: number;
-  tax_paid: number;
-  future_tax_avoided: number;
-  dollars: string;
-}
-/**
- * What $1,000 more would cost in the first conversion year, bracket by bracket.
- * Every rate in it is a real federal bracket, never a blend.
- */
-export interface CostOfConvertingMore {
-  year: number;
-  extra_conversion: number;
-  additional_tax: number;
-  federal_tax_by_bracket: BracketTaxed[];
-  state_tax?: number | null;
-  schedule_stops_in_bracket?: string | null;
-  room_left_in_that_bracket?: number | null;
-  next_bracket?: string | null;
-  taxable_income_added?: number | null;
-  explanation: string;
-}
-/**
- * When 59½ is reached and what spending before then pays in penalties.
- */
-export interface EarlyWithdrawalSummary {
-  age_59_half_year: number;
-  age_59_half_month: number | null;
-  penalty_rate: number;
-  total_penalty_with_conversion: number;
-  total_penalty_no_conversion: number;
-  penalty_by_year: YearPenalty[];
-  penalty_free_roth_by_year: YearAmount[];
-  not_modeled: string[];
-  explanation: string;
-}
-export interface YearPenalty {
-  year: number;
-  penalty: number;
-}
-export interface YearAmount {
-  year: number;
-  amount: number;
 }
 /**
  * ACA marketplace healthcare inputs for subsidy-aware optimization.
@@ -265,17 +486,6 @@ export interface IrmaaYearDetail {
   irmaa_tier: number;
 }
 /**
- * Medicare surcharges with and without the conversions.
- */
-export interface IrmaaSummary {
-  total_irmaa_no_conversion?: number | null;
-  peak_irmaa_no_conversion?: number | null;
-  total_irmaa_with_conversion?: number | null;
-  peak_irmaa_with_conversion?: number | null;
-  irmaa_additional_cost?: number | null;
-  explanation: string;
-}
-/**
  * Complete output from the multi-year optimizer.
  */
 export interface OptimizationResult {
@@ -336,28 +546,6 @@ export interface ReasoningTrace {
   rmd_summary: RmdSummary | null;
   irmaa_summary: IrmaaSummary | null;
   early_withdrawal_summary: EarlyWithdrawalSummary | null;
-}
-export interface SummaryPoints {
-  what_to_convert: string;
-  why_this_amount: string;
-  how_much_you_save: string;
-  key_tradeoff: string;
-}
-/**
- * RMDs with and without the conversions. Each side's figures are there only when
- * that side has RMDs.
- */
-export interface RmdSummary {
-  rmd_start_age?: number | null;
-  rmd_start_year?: number | null;
-  total_rmd_taxes_no_conversion?: number | null;
-  peak_rmd_no_conversion?: number | null;
-  peak_rmd_year_no_conversion?: number | null;
-  total_rmd_taxes_with_conversion?: number | null;
-  peak_rmd_with_conversion?: number | null;
-  rmd_tax_savings?: number | null;
-  peak_rmd_reduction?: number | null;
-  explanation?: string | null;
 }
 /**
  * A year of the income timeline chart: income, RMD and conversion stacked, with the
@@ -487,6 +675,62 @@ export interface PlanYear {
   social_security?: number | null;
 }
 /**
+ * What the shared result card shows for a result: its data (``card``) and its charts
+ * (``view``).
+ */
+export interface ResultDisplay {
+  card: ResultSummary;
+  view: ResultView;
+}
+/**
+ * Everything a model needs to explain a result, without the chart data. The result
+ * card reads the same object.
+ */
+export interface ResultSummary {
+  result_id: string;
+  estimated_lifetime_tax_savings_todays_dollars: number;
+  total_conversion: number;
+  total_tax_on_conversions: number;
+  average_tax_rate_on_conversions: number;
+  years_with_conversions: number;
+  schedule_by_year: ScheduleYear[];
+  balances_at_retirement: Balances;
+  alternatives: Alternative[];
+  reasoning: ResultReasoning;
+  assumptions: Assumptions;
+  aca_total_subsidy_lost?: number | null;
+}
+/**
+ * The chart data a result's View and the web app's results page draw.
+ */
+export interface ResultView {
+  bracket_fill: BracketFill;
+  curve?: ConversionCurve | null;
+}
+/**
+ * What a model needs about a scenario: the values to pass to the next tool call, the
+ * projected timeline, and what is still missing.
+ */
+export interface ScenarioDescription {
+  scenario: {
+    [k: string]: unknown;
+  };
+  timeline: TimelineYear[];
+  missing_required: string[];
+  why_birth_date?: string | null;
+  problems: string[];
+  ready_to_run: boolean;
+  draft_hash: string;
+}
+/**
+ * One year of the projected income; ``note`` marks a year the user described.
+ */
+export interface TimelineYear {
+  year: number;
+  gross_income: number;
+  note?: string | null;
+}
+/**
  * Scenario inputs as the user gives them. ``None`` means not provided yet.
  *
  * The fields the plan needs are asked for in the order they stand here.
@@ -524,4 +768,23 @@ export interface ScenarioDraft {
   employer_coverage_year: number | null;
   income_sources: IncomeSource[];
   timeline: PlanYear[];
+}
+/**
+ * compare_roth_scenarios' result: the comparison, the what-if as a scenario to adopt,
+ * and the link to its full results on the website.
+ */
+export interface WhatIf {
+  label: string;
+  base_result_id: string;
+  variant_result_id: string;
+  estimated_lifetime_tax_savings: SavingsCompared;
+  tax_breakdown: TaxBreakdownCompared;
+  total_conversion: AmountCompared;
+  total_tax_on_conversions: AmountCompared;
+  conversions_by_year: YearCompared[];
+  what_if_reasoning: SummaryPoints;
+  what_if_scenario: {
+    [k: string]: unknown;
+  };
+  what_if_full_results_url: string;
 }

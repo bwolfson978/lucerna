@@ -7,6 +7,7 @@ import anyio
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
+from app.api.optimize import OptimizeResponse
 from app.engine.types import FilingStatus
 from app.tools import core
 from app.tools.draft import ScenarioDraft, current_year
@@ -26,9 +27,9 @@ class OpenLinkResponse(BaseModel):
     result_id: str
     label: str
     # The scenario as the web app's draft (fills the form and the conversation).
-    draft: dict
+    draft: ScenarioDraft
     # The full engine result for the results page, with its display data.
-    result: dict
+    result: OptimizeResponse
 
 
 def _with_assumed_birth_months(draft: ScenarioDraft) -> ScenarioDraft:
@@ -69,6 +70,6 @@ async def open_scenario_link(body: OpenLinkRequest):
     return OpenLinkResponse(
         result_id=result_id,
         label=body.label or "Your scenario",
-        draft=draft.model_dump(mode="json"),
+        draft=draft,
         result=browser_result(result, result_id),
     )

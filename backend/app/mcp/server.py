@@ -26,7 +26,7 @@ import anyio
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -48,6 +48,7 @@ from app.tools import core, feedback
 from app.tools.draft import ScenarioDraft, current_year
 from app.tools.links import full_results_url, site_url, tagged
 from app.tools.models import MethodologyTopic, ScenarioUpdate
+from app.tools.outputs import Analysis, WhatIf
 from app.tools.views import VIEW_META_KEY, browser_result, result_view
 
 INSTRUCTIONS = """Roth Conversions Optimizer runs a deterministic multi-year optimizer that finds the Roth \
@@ -182,8 +183,10 @@ def _wants_ui(ctx: Context | None) -> bool:
 
 
 def _result(
-    data: dict[str, Any], *, error: bool = False, meta: dict | None = None
+    data: BaseModel | dict[str, Any], *, error: bool = False, meta: dict | None = None
 ) -> CallToolResult:
+    if isinstance(data, BaseModel):
+        data = data.model_dump(mode="json")
     return CallToolResult(
         content=[TextContent(type="text", text=json.dumps(data, separators=(",", ":")))],
         structuredContent=data,
@@ -274,16 +277,14 @@ def _ui_results(entries: list[tuple[str, str, ScenarioInput, OptimizationResult]
 
 def _ready_or_error(draft: ScenarioDraft) -> CallToolResult | None:
     described = core.describe_draft(draft, current_year())
-    if described["ready_to_run"]:
+    if described.ready_to_run:
         return None
     return _error(
         "The scenario is incomplete. Ask the user for the missing values.",
-        missing_required=described["missing_required"],
-        **(
-            {"why_birth_date": described["why_birth_date"]} if "why_birth_date" in described else {}
-        ),
-        problems=described["problems"],
-        scenario=described["scenario"],
+        missing_required=described.missing_required,
+        **({"why_birth_date": described.why_birth_date} if described.why_birth_date else {}),
+        problems=described.problems,
+        scenario=described.scenario,
     )
 
 
@@ -408,14 +409,17 @@ async def analyze_roth_conversions(
     except LimitReached as err:
         return _limit_error(err, draft)
     result_id = core.result_id_for(scenario_input)
-    summary = core.summarize_result(result, result_id)
-    summary["scenario"] = core.scenario_from_draft(draft, current_year())
-    summary["full_results_url"] = _results_url(summary["scenario"], result_id)
+    scenario_values = core.scenario_from_draft(draft, current_year())
+    analysis = Analysis(
+        **core.summarize_result(result, result_id).model_dump(),
+        scenario=scenario_values,
+        full_results_url=_results_url(scenario_values, result_id),
+    )
     # Chart series for the View travel in _meta, which hosts don't show the model.
-    meta = {VIEW_META_KEY: result_view(result)}
+    meta = {VIEW_META_KEY: result_view(result).model_dump(mode="json")}
     if _wants_ui(ctx):
         meta |= _ui_results([(result_id, "Your scenario", scenario_input, result)])
-    return _result(summary, meta=meta)
+    return _result(analysis, meta=meta)
 
 
 @mcp.tool(
@@ -455,10 +459,11 @@ async def compare_roth_scenarios(
     except LimitReached as err:
         return _limit_error(err, variant_draft)
     base_id, variant_id = core.result_id_for(base_input), core.result_id_for(variant_input)
-    comparison = core.compare_results(base, variant, base_id, variant_id, label)
-    comparison["what_if_scenario"] = core.scenario_from_draft(variant_draft, year)
-    comparison["what_if_full_results_url"] = _results_url(
-        comparison["what_if_scenario"], variant_id, label
+    what_if_values = core.scenario_from_draft(variant_draft, year)
+    what_if = WhatIf(
+        **core.compare_results(base, variant, base_id, variant_id, label).model_dump(),
+        what_if_scenario=what_if_values,
+        what_if_full_results_url=_results_url(what_if_values, variant_id, label),
     )
     meta = (
         _ui_results(
@@ -470,7 +475,7 @@ async def compare_roth_scenarios(
         if _wants_ui(ctx)
         else None
     )
-    return _result(comparison, meta=meta)
+    return _result(what_if, meta=meta)
 
 
 @mcp.tool(

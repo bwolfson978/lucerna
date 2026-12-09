@@ -1,32 +1,17 @@
 import type { TaxBracket } from "./BracketChart";
+import type { CurvePoint } from "./schema.gen";
+
+/** Series a point lacks in data from earlier releases, which then draws without them. */
+type AddedLater = "withdrawals" | "taxable_social_security" | "extra_deductions" | "taxes";
 
 /**
  * The conversion curve as the result card's slider gets it (backend app/tools/views.py
- * curve_view; the web app gets the same with each full result): real schedules
- * for a range of total amounts, lowest total first.
+ * curve_view; the web app gets the same with each full result): real schedules for a
+ * range of total amounts, lowest total first. Points from earlier releases may lack the
+ * series in `AddedLater`; without `taxes`, each year's federal tax is figured here.
  */
 export interface ConversionCurveData {
-  points: {
-    /** Total converted across all years. */
-    total: number;
-    /** Estimated lifetime tax savings in today's dollars, as the headline. */
-    savings: number;
-    /** Tax on the conversions. */
-    tax: number;
-    /** Each year's conversion, one per plan year. */
-    conversions: number[];
-    /** Each year's required withdrawal, which shrinks as more is converted. */
-    rmds: number[];
-    /** The other parts of each year's bar that change with the amount converted (see
-     * BracketFillData): the withdrawal for spending, the taxable part of Social
-     * Security and the 65+ deductions. Absent from older results. */
-    withdrawals?: number[];
-    taxable_social_security?: number[];
-    extra_deductions?: number[];
-    /** Each year's tax on its conversion (federal and state), adding up to `tax`.
-     * Absent from older results, which then figure each year's federal tax. */
-    taxes?: number[];
-  }[];
+  points: (Omit<CurvePoint, AddedLater> & Partial<Pick<CurvePoint, AddedLater>>)[];
 }
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);

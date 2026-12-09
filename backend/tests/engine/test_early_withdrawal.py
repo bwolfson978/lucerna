@@ -116,7 +116,7 @@ def test_the_tool_summary_carries_the_59_half_explanation():
     s = scenario()
     result = optimize(s)
     summary = core.summarize_result(result, "r_test")
-    assert summary["reasoning"]["early_withdrawal_summary"]["age_59_half_year"] == 2040
+    assert summary.reasoning.early_withdrawal_summary.age_59_half_year == 2040
     assert "early-withdrawals" in {t["id"] for t in core.methodology_topics()}
 
 

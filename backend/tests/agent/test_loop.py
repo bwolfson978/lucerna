@@ -213,7 +213,7 @@ async def test_scenario_state_injected_only_when_draft_changed():
     assert turn["content"][-1]["text"] == "hi"
 
     history = [turn, {"role": "assistant", "content": [text("ok")]}]
-    assert last_seen_draft_hash(history) == core.describe_draft(draft, 2026)["draft_hash"]
+    assert last_seen_draft_hash(history) == core.describe_draft(draft, 2026).draft_hash
     assert len(build_user_turn("again", draft, history, 2026)["content"]) == 1
 
     assert len(build_user_turn("hi", ScenarioDraft(), [], 2026)["content"]) == 1  # nothing entered

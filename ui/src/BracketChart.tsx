@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import type { TaxBracketLine } from "./schema.gen";
 import { BRACKET_COLORS, CHART_COLORS } from "./colors";
 import { formatAxisCurrency, formatCurrency, formatTableCurrency } from "./format";
 import { useContainerWidth, useScrollFade, useViewportHeight } from "./charts/hooks";
@@ -29,11 +30,7 @@ import { ScrollTrack, usePrefersReducedMotion } from "./charts/primitives";
  */
 
 /** A federal bracket in taxable income; `max` is null for the top bracket. */
-export interface TaxBracket {
-  min: number;
-  max: number | null;
-  rate: number;
-}
+export type TaxBracket = TaxBracketLine;
 
 export interface BracketChartYear {
   year: number;
