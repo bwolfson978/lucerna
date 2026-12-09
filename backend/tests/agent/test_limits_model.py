@@ -62,11 +62,10 @@ def test_a_turn_never_released_stops_holding_after_an_hour(monkeypatch):
 def test_the_reserve_covers_every_call_a_turn_can_make():
     # The model's ASSUME Reserve >= Calls * Cost: the tool loop's rounds, plus the small
     # call that writes follow-up questions, each at its largest.
-    from app.agent.limits import _PRICES_PER_MTOK, estimate_cost, worst_case_turn_cost
+    from app.agent.limits import estimate_cost, worst_case_turn_cost
     from app.agent.loop import MAX_MODEL_CALLS_PER_TURN
     from app.agent.model import MAX_TOKENS, TASK_MAX_TOKENS, TASK_MODEL
 
-    assert TASK_MODEL in _PRICES_PER_MTOK  # priced at its own rate, not the fallback
     rounds = MAX_MODEL_CALLS_PER_TURN * estimate_cost(
         "claude-sonnet-5-5", {"input_tokens": 200_000, "output_tokens": MAX_TOKENS}
     )
@@ -75,3 +74,12 @@ def test_the_reserve_covers_every_call_a_turn_can_make():
     )
     assert follow_ups > 0
     assert abs(worst_case_turn_cost("claude-sonnet-5-5") - (rounds + follow_ups)) < 1e-9
+
+
+def test_a_model_without_a_price_is_charged_more_than_any_priced_one():
+    # The models are named in Doppler, so one may be missing from the price table. The
+    # spend cap then holds more per turn, never less.
+    from app.agent.limits import _FALLBACK_PRICE, _PRICES_PER_MTOK
+
+    for price in _PRICES_PER_MTOK.values():
+        assert all(_FALLBACK_PRICE[kind] >= rate for kind, rate in price.items())

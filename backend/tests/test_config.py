@@ -17,6 +17,46 @@ def test_defaults():
     assert config.agent_offline is False
 
 
+def test_no_model_is_named_in_code():
+    # The models come from Doppler, one value per environment, never a code default.
+    assert Settings.model_fields["agent_model"].default == ""
+    assert Settings.model_fields["agent_task_model"].default == ""
+
+
+@pytest.mark.parametrize(
+    "key", ["ANTHROPIC_API_KEY", "LUCERNA_ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
+)
+def test_a_model_key_without_models_stops_startup(monkeypatch, key):
+    monkeypatch.delenv("AGENT_MODEL", raising=False)
+    monkeypatch.delenv("AGENT_TASK_MODEL", raising=False)
+    monkeypatch.setenv(key, "k")
+    with pytest.raises(ValidationError, match="AGENT_MODEL and AGENT_TASK_MODEL"):
+        settings()
+
+
+def test_a_model_key_with_models_starts(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setenv("AGENT_MODEL", "model-a")
+    monkeypatch.setenv("AGENT_TASK_MODEL", "model-b")
+    config = settings()
+    assert (config.agent_model, config.agent_task_model) == ("model-a", "model-b")
+
+
+def test_offline_or_keyless_needs_no_models(monkeypatch):
+    for name in (
+        "AGENT_MODEL",
+        "AGENT_TASK_MODEL",
+        "ANTHROPIC_API_KEY",
+        "LUCERNA_ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    assert settings().agent_model == ""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setenv("AGENT_OFFLINE", "1")
+    assert settings().agent_offline is True
+
+
 def test_reads_environment_each_call(monkeypatch):
     monkeypatch.setenv("SITE_URL", "https://example.com/")
     monkeypatch.setenv("ALLOWED_ORIGINS", " https://a.test, ,https://b.test ")
@@ -56,3 +96,11 @@ def test_env_example_lists_every_setting():
     listed = set(re.findall(r"^([A-Z][A-Z0-9_]*)=", example, re.M))
     declared = {name.upper() for name in Settings.model_fields}
     assert declared == listed
+
+
+def test_both_models_are_needed(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setenv("AGENT_MODEL", "model-a")
+    monkeypatch.delenv("AGENT_TASK_MODEL", raising=False)
+    with pytest.raises(ValidationError, match="AGENT_MODEL and AGENT_TASK_MODEL"):
+        settings()

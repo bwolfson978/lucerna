@@ -23,9 +23,10 @@ from dataclasses import dataclass
 
 from app.config import settings
 
-# Per million tokens. Keep in sync with the models in app.config (agent_model,
-# agent_task_model). Haiku's rate is for prompts up to 100K tokens, which bounds the
-# only call made with it (_MAX_INPUT_TOKENS_PER_TASK_CALL).
+# Per million tokens, for the models AGENT_MODEL and AGENT_TASK_MODEL may name (set in
+# Doppler). A model missing here is charged _FALLBACK_PRICE, above every rate below, so
+# the spend cap only gets stricter. Haiku's rate is for prompts up to 100K tokens, which
+# bounds the only call made with it (_MAX_INPUT_TOKENS_PER_TASK_CALL).
 _PRICES_PER_MTOK = {
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50},

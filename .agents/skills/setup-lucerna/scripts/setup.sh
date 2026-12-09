@@ -7,7 +7,7 @@
 #   --skip-install  don't download Node or uv; fail if they are missing instead
 #
 # What it does, each step skipped when already done:
-#   1. Node 20+: uses the one on PATH, else installs the latest Node 20 into ~/.local/node
+#   1. Node 22+: uses the one on PATH, else installs the latest Node 22 into ~/.local/node
 #      (official nodejs.org tarball, SHA-256 checked).
 #   2. uv: uses the one on PATH, else installs it into ~/.local/bin (GitHub release,
 #      SHA-256 checked). uv provides Python 3.11 for the backend; no system Python needed.
@@ -21,7 +21,7 @@
 # the tools on PATH (run-lucerna and pr-evidence do this themselves).
 set -euo pipefail
 
-NODE_MAJOR=20
+NODE_MAJOR=22
 PYTHON_VERSION=3.11
 CHECK=""
 SKIP_INSTALL=""

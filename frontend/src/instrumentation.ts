@@ -18,17 +18,16 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
     flushInterval: 0,
   });
   try {
-    await posthog.captureExceptionImmediate(
-      err,
-      distinctIdFromCookie(request.headers.cookie, token),
-      {
+    await posthog.captureExceptionImmediate(err, {
+      distinctId: distinctIdFromCookie(request.headers.cookie, token),
+      properties: {
         path: request.path,
         method: request.method,
         router_kind: context.routerKind,
         route_path: context.routePath,
         route_type: context.routeType,
-      }
-    );
+      },
+    });
   } catch {
     // Reporting must never turn into a second error.
   } finally {

@@ -1,6 +1,6 @@
 ---
 name: setup-lucerna
-description: Set up a fresh Lucerna checkout or machine (Node 20, Python 3.11 via uv, backend virtualenv, npm packages, git hooks, the ub-mode tools) with one script, and put those tools on PATH. Use on a new clone, a new laptop, or whenever node, npm, python, uvicorn, ruff, crapper, dryer, mutator or a node_modules folder is missing, before running checks, run-lucerna or pr-evidence.
+description: Set up a fresh Lucerna checkout or machine (Node 22, Python 3.11 via uv, backend virtualenv, npm packages, git hooks, the ub-mode tools) with one script, and put those tools on PATH. Use on a new clone, a new laptop, or whenever node, npm, python, uvicorn, ruff, crapper, dryer, mutator or a node_modules folder is missing, before running checks, run-lucerna or pr-evidence.
 ---
 
 # Set up Lucerna
@@ -19,7 +19,7 @@ source .agents/skills/setup-lucerna/scripts/env.sh       # put the tools on PATH
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| Node 20+ | the one on PATH, else `~/.local/node` | Latest Node 20 from nodejs.org, SHA-256 checked |
+| Node 22+ | the one on PATH, else `~/.local/node` | Latest Node 22 from nodejs.org, SHA-256 checked |
 | uv | the one on PATH, else `~/.local/bin` | From Astral's GitHub release, SHA-256 checked. Supplies Python 3.11 |
 | Backend virtualenv | `backend/.venv` | Python 3.11, `requirements-dev.txt` (includes Pillow for pr-evidence), app installed editable |
 | npm packages | root, `frontend/`, `e2e/`, `mcp-views/` | `npm ci` from the lockfiles. The root install sets up the husky pre-commit hook |
