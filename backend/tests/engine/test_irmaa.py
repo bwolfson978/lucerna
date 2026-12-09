@@ -347,3 +347,67 @@ def test_surcharges_with_the_schedule_alone_have_no_difference_to_report():
     assert summary["total_irmaa_with_conversion"] == 2_297
     assert "irmaa_additional_cost" not in summary
     assert "$2,297 in total IRMAA surcharges" in summary["explanation"]
+
+
+def _surcharges(*years_and_tiers: tuple[int, int, float]):
+    from app.engine.types import IrmaaProjection, IrmaaYearDetail
+
+    detail = [
+        IrmaaYearDetail(
+            conversion_year=year,
+            surcharge_year=year + 2,
+            surcharge_age=70,
+            magi=300_000,
+            irmaa_annual_cost=cost,
+            irmaa_tier=tier,
+        )
+        for year, tier, cost in years_and_tiers
+    ]
+    total = sum(d.irmaa_annual_cost for d in detail)
+    peak = max(detail, key=lambda d: d.irmaa_annual_cost)
+    return IrmaaProjection(
+        yearly_detail=detail,
+        total_irmaa_cost=total,
+        peak_irmaa_year=peak.surcharge_year,
+        peak_irmaa_amount=peak.irmaa_annual_cost,
+    )
+
+
+class TestYearsThePlanTakesPastAThreshold:
+    """Asked why 2029 converts so much more than the years around it, the assistant could
+    only guess: the summary named 2029 among years "just under a surcharge threshold" and
+    never said it was the one year the plan pays a surcharge, nor that a surcharge is a
+    flat amount per threshold, which is why that year fills up to the next one."""
+
+    def test_names_the_year_past_a_threshold_and_the_flat_amount(self):
+        from app.engine.optimizer import _build_irmaa_summary
+
+        with_plan = _surcharges((2029, 1, 2_296.8))
+        text = _build_irmaa_summary(with_plan, None, [2026, 2029, 2035, 2036, 2037, 2038])[
+            "explanation"
+        ]
+        assert (
+            "Income in 2029 goes past the first surcharge threshold, adding $2,297 to "
+            "Medicare premiums, and stays just under the next one." in text
+        )
+        assert "flat amount for each threshold passed" in text
+        assert "Income in 2026 and 2035 to 2038 stays just under a surcharge threshold." in text
+
+    def test_years_past_a_threshold_without_conversions_too_are_not_the_plans_doing(self):
+        from app.engine.optimizer import _build_irmaa_summary
+
+        with_plan = _surcharges((2029, 1, 2_296.8), (2040, 1, 2_296.8), (2041, 2, 5_769.6))
+        without = _surcharges((2040, 1, 2_296.8), (2041, 1, 2_296.8))
+        text = _build_irmaa_summary(with_plan, without, [])["explanation"]
+        assert "Income in 2029 goes past the first surcharge threshold, adding $2,297" in text
+        assert "Income in 2041 goes past the second surcharge threshold, adding $5,770" in text
+        assert "2040" not in text
+
+    def test_says_nothing_of_thresholds_passed_when_the_plan_passes_none(self):
+        from app.engine.optimizer import _build_irmaa_summary
+
+        same = _surcharges((2040, 1, 2_296.8))
+        text = _build_irmaa_summary(same, same, [2030])["explanation"]
+        assert "goes past" not in text
+        assert "flat amount" not in text
+        assert "Income in 2030 stays just under a surcharge threshold." in text

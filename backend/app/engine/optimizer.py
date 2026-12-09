@@ -702,12 +702,56 @@ def _build_irmaa_summary(
         additional = with_conversion.total_irmaa_cost - without_conversion.total_irmaa_cost
         summary["irmaa_additional_cost"] = round(additional, 2)
 
-    summary["explanation"] = _irmaa_explanation(with_conversion, just_under)
+    summary["explanation"] = _irmaa_explanation(
+        with_conversion, just_under, _thresholds_passed(with_conversion, without_conversion)
+    )
     return summary
 
 
+_ORDINALS = ["first", "second", "third", "fourth", "fifth"]
+
+
+def _thresholds_passed(
+    with_conversion: IrmaaProjection | None, without_conversion: IrmaaProjection | None
+) -> dict[int, list[IrmaaYearDetail]]:
+    """The years the schedule takes past a surcharge threshold that income without
+    conversions stays under, by the highest threshold passed."""
+    if with_conversion is None:
+        return {}
+    without = without_conversion.yearly_detail if without_conversion else []
+    tier_without = {d.conversion_year: d.irmaa_tier for d in without}
+    passed: dict[int, list[IrmaaYearDetail]] = {}
+    for d in with_conversion.yearly_detail:
+        if d.irmaa_tier > tier_without.get(d.conversion_year, 0):
+            passed.setdefault(d.irmaa_tier, []).append(d)
+    return passed
+
+
+def _passed_sentences(passed: dict[int, list[IrmaaYearDetail]], just_under: list[int]) -> list[str]:
+    sentences = []
+    for tier, details in sorted(passed.items()):
+        years = [d.conversion_year for d in details]
+        cost = sum(d.irmaa_annual_cost for d in details)
+        sentence = (
+            f"Income in {_year_runs(years)} goes past the {_ORDINALS[tier - 1]} surcharge "
+            f"threshold, adding ${cost:,.0f} to Medicare premiums"
+        )
+        if all(year in just_under for year in years):
+            sentence += ", and stays just under the next one"
+        sentences.append(sentence + ".")
+    if passed:
+        sentences.append(
+            "A surcharge is a flat amount for each threshold passed, not a share of each "
+            "extra dollar, so once a year's income is past one, converting more that year "
+            "adds no surcharge until the next threshold."
+        )
+    return sentences
+
+
 def _irmaa_explanation(
-    with_conversion: IrmaaProjection | None, just_under: list[int] | None
+    with_conversion: IrmaaProjection | None,
+    just_under: list[int] | None,
+    passed: dict[int, list[IrmaaYearDetail]],
 ) -> str:
     # A projection exists only when some year has a surcharge
     if with_conversion:
@@ -723,11 +767,14 @@ def _irmaa_explanation(
             "Medicare surcharges (IRMAA) are counted as a cost of converting. "
             "The recommended conversions are projected to trigger none."
         )
-    if just_under:
-        explanation += (
-            f" Income in {_year_runs(just_under)} stays just under a surcharge threshold."
+    sentences = _passed_sentences(passed, just_under or [])
+    passed_years = {d.conversion_year for details in passed.values() for d in details}
+    under_only = [year for year in just_under or [] if year not in passed_years]
+    if under_only:
+        sentences.append(
+            f"Income in {_year_runs(under_only)} stays just under a surcharge threshold."
         )
-    return explanation
+    return " ".join([explanation, *sentences])
 
 
 def _build_scenarios(
