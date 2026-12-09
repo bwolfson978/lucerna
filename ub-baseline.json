@@ -19,7 +19,7 @@
       "app.engine.heuristic._global_bracket_fill_for_cap": 15.0,
       "app.engine.optimizer._build_year_detail": 11.0,
       "app.engine.optimizer._refine_within_grid": 14.0,
-      "app.engine.optimizer._run_scipy": 10.1,
+      "app.engine.optimizer._run_scipy": 10.0,
       "app.engine.optimizer._with_conversion_ladder": 11.0,
       "app.engine.optimizer._with_optimal_schedule": 10.0,
       "app.engine.optimizer.optimize": 15.0,
