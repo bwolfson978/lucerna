@@ -11,20 +11,15 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import posthog from "posthog-js";
 import { IconTile, RUN_MESSAGE } from "@lucerna/ui";
 import { AUTH_ENABLED, SignInButton, useAuth, useUser } from "@/lib/auth";
 import { Header } from "@/components/common/Header";
 import { PageFooter } from "@/components/common/PageFooter";
-import { Card } from "@/components/ui/card";
 import { GlowButton } from "@/components/common/GlowButton";
 import { SaveResultsBanner, type SaveBannerState } from "@/components/common/SaveResultsBanner";
 import { SignInRequired } from "@/components/common/SignInRequired";
-import {
-  MethodologyProvider,
-  useMethodologyOptional,
-} from "@/components/methodology/MethodologyContext";
+import { MethodologyProvider } from "@/components/methodology/MethodologyContext";
 import { MethodologyLayout } from "@/components/methodology/MethodologyLayout";
 import { apiClient } from "@/lib/api/client";
 import { ScenariosApiError, createScenariosApi } from "@/lib/api/scenarios";
@@ -43,6 +38,22 @@ import {
   type ScenarioDraft,
 } from "@/lib/scenario/draft";
 import { changeSummary, changedFields, detailCount, draftKey } from "@/lib/scenario/changes";
+import {
+  SESSION_KEYS,
+  readPanelChoice,
+  readSession,
+  removeSession,
+  writePanelChoice,
+  writeSession,
+  type WorkspaceVariant,
+} from "@/lib/scenario/storage";
+import {
+  CONVERSATION,
+  historyEntry,
+  isViewEntry,
+  viewFromHistory,
+  type View,
+} from "@/lib/scenario/views";
 import { CURRENT_YEAR } from "@/lib/utils/constants";
 import { useConversation } from "@/hooks/useConversation";
 import { usePrefersReducedMotion } from "@/hooks/useInView";
@@ -51,11 +62,15 @@ import { ConversationContext, type ConversationContextValue } from "./Conversati
 import { ConversationThread } from "./ConversationThread";
 import { Composer } from "./Composer";
 import { FullResultsView } from "./FullResultsView";
-import { Markdown } from "./Markdown";
+import { AssistantIntro } from "./AssistantIntro";
+import { DemoCta } from "./DemoCta";
+import { DemoIntro } from "./DemoIntro";
+import { PageIntro } from "./PageIntro";
+import { PanelSlot } from "./PanelSlot";
 import { ScenarioDetailsView } from "./ScenarioDetailsView";
+import { StartOver } from "./StartOver";
 import {
   ScenarioBar,
-  ScenarioPanel,
   ScenarioSheet,
   scenarioStatus,
   type DetailsSection,
@@ -63,113 +78,15 @@ import {
   type ScenarioStatus,
 } from "./ScenarioPanel";
 
-type Variant = "calculator" | "demo";
-
-const KEYS = {
-  calculator: {
-    conversation: "lucerna:conversation:v1",
-    draft: "lucerna:draft:v1",
-    ran: "lucerna:draft-ran:v1",
-    unsaved: "lucerna:unsaved-runs:v1",
-    saved: "lucerna:saved-scenario:v1",
-  },
-  demo: {
-    conversation: "lucerna:demo-conversation:v1",
-    draft: "lucerna:demo-draft:v1",
-    ran: "lucerna:demo-draft-ran:v1",
-    unsaved: "lucerna:demo-unsaved-runs:v1",
-    saved: "lucerna:demo-saved-scenario:v1",
-  },
-} as const;
-
-function readSession<T>(key: string): T | null {
-  try {
-    const raw = sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSession(key: string, value: unknown): void {
-  try {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage unavailable; state lives for this page view.
-  }
-}
-
-function removeSession(key: string): void {
-  try {
-    sessionStorage.removeItem(key);
-  } catch {
-    // Storage unavailable.
-  }
-}
-
-// Whether the visitor last left the desktop scenario panel open or folded away.
-const PANEL_KEY = "lucerna:scenario-panel:v1";
-
-function readPanelChoice(): boolean | null {
-  try {
-    const value = localStorage.getItem(PANEL_KEY);
-    return value === "open" ? true : value === "closed" ? false : null;
-  } catch {
-    return null;
-  }
-}
-
-function writePanelChoice(open: boolean): void {
-  try {
-    localStorage.setItem(PANEL_KEY, open ? "open" : "closed");
-  } catch {
-    // Storage unavailable; the choice lasts for this page view.
-  }
-}
-
 const isDesktop = () => window.matchMedia?.("(min-width: 1024px)").matches ?? false;
-
-/** What fills the page beside the scenario panel. */
-type View =
-  | { kind: "conversation" }
-  | { kind: "results"; id: string }
-  | { kind: "details"; section?: DetailsSection };
-
-const CONVERSATION: View = { kind: "conversation" };
-
-/** The view a history entry holds. Views are history entries so Back returns to the chat. */
-function viewFromHistory(state: unknown): View {
-  const s = state as { lucernaResults?: string; lucernaDetails?: string } | null;
-  if (s?.lucernaResults) return { kind: "results", id: s.lucernaResults };
-  if (s?.lucernaDetails) {
-    const section = s.lucernaDetails as DetailsSection | "all";
-    return { kind: "details", section: section === "all" ? undefined : section };
-  }
-  return CONVERSATION;
-}
-
-function historyEntry(view: View): { state: object; url: string } {
-  if (view.kind === "results") {
-    return { state: { lucernaResults: view.id }, url: `?view=results&result=${view.id}` };
-  }
-  if (view.kind === "details") {
-    return {
-      state: { lucernaDetails: view.section ?? "all" },
-      url: `?view=details${view.section ? `&section=${view.section}` : ""}`,
-    };
-  }
-  return { state: {}, url: window.location.pathname };
-}
-
-const isViewEntry = (state: unknown) => viewFromHistory(state).kind !== "conversation";
 
 const DEMO_STATUS: ScenarioStatus = { tone: "done", text: "From the example, read only" };
 
 // The conversation column and the message box share one width.
 const CHAT_WIDTH = "max-w-[720px]";
 
-export function ScenarioWorkspace({ variant }: { variant: Variant }) {
-  const keys = KEYS[variant];
+export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
+  const keys = SESSION_KEYS[variant];
   const isDemo = variant === "demo";
   const reducedMotion = usePrefersReducedMotion();
 
@@ -496,7 +413,7 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
 
   const openView = useCallback((next: View) => {
     if (viewRef.current.kind === "conversation") scrollBeforeView.current = window.scrollY;
-    const { state: entry, url } = historyEntry(next);
+    const { state: entry, url } = historyEntry(next, window.location.pathname);
     // From one view to the next, replace, so Back still returns to the conversation.
     if (isViewEntry(window.history.state)) window.history.replaceState(entry, "", url);
     else window.history.pushState(entry, "", url);
@@ -1033,244 +950,6 @@ export function ScenarioWorkspace({ variant }: { variant: Variant }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-
-/**
- * The desktop panel. The methodology sidebar takes its place while open. Opening the
- * panel (the bar's Review, the strip's arrow) closes that sidebar and brings focus to
- * the panel; hiding it returns focus to the strip.
- */
-function PanelSlot({
-  revealKey,
-  open,
-  animate,
-  onShow,
-  onHide,
-  ...props
-}: ScenarioPanelProps & {
-  revealKey: number;
-  open: boolean;
-  animate: boolean;
-  onShow: () => void;
-  onHide: () => void;
-}) {
-  const methodology = useMethodologyOptional();
-  const closeMethodology = methodology?.closeSidebar;
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const stripRef = useRef<HTMLButtonElement>(null);
-  const hide = () => {
-    onHide();
-    requestAnimationFrame(() => stripRef.current?.focus());
-  };
-
-  useEffect(() => {
-    if (revealKey === 0) return;
-    closeMethodology?.();
-    const frame = requestAnimationFrame(() => {
-      const heading = headingRef.current;
-      heading?.focus();
-      // A brief ring so the eye finds the panel.
-      heading
-        ?.closest("aside")
-        ?.animate?.(
-          [
-            { boxShadow: "inset 0 0 0 2px rgba(45,106,79,0.35)" },
-            { boxShadow: "inset 0 0 0 2px rgba(45,106,79,0)" },
-          ],
-          { duration: 900, easing: "ease-out" }
-        );
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [revealKey, closeMethodology]);
-
-  return (
-    <ScenarioPanel
-      ref={headingRef}
-      stripRef={stripRef}
-      open={open}
-      animate={animate}
-      onShow={onShow}
-      onHide={hide}
-      hidden={methodology?.isOpen}
-      {...props}
-    />
-  );
-}
-
-function PageIntro({ isDemo }: { isDemo: boolean }) {
-  if (isDemo) {
-    return (
-      <div className="flex flex-col gap-3">
-        <span className="eyebrow-pine block">Example conversation</span>
-        <h1 className="display-heading text-display">
-          Meet Margaret. <em>Her window is open.</em>
-        </h1>
-        <p className="max-w-[620px] text-body leading-relaxed text-text-secondary">
-          Margaret, 63, retired from nursing last year with $1.4 million in her 401(k). Here&apos;s
-          how she talked it through. Ask your own follow-up questions about her results below.
-        </p>
-      </div>
-    );
-  }
-  // On desktop the scenario panel carries the heading.
-  return (
-    <h1 className="display-heading text-display lg:sr-only">
-      Run <em>your numbers.</em>
-    </h1>
-  );
-}
-
-function AssistantBubble({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex max-w-[680px] flex-col gap-3 text-[16px] leading-relaxed text-ink-soft">
-      {children}
-    </div>
-  );
-}
-
-function AssistantIntro({
-  hasDraft,
-  empty,
-  onStart,
-  onFillIn,
-}: {
-  hasDraft: boolean;
-  empty: boolean;
-  onStart: (text: string) => void;
-  /** Open the scenario to type the numbers in directly. */
-  onFillIn: () => void;
-}) {
-  const starters = hasDraft
-    ? ["Run my scenario", "Explain what I've entered so far"]
-    : ["How do Roth conversions work?"];
-  return (
-    <div className="flex flex-col gap-default">
-      <AssistantBubble>
-        <Markdown
-          text={
-            hasDraft
-              ? "I can see the scenario you've started. Tell me what's different, or ask me to run it."
-              : "Let's map out your situation. Tell me the month and year you were born, whether you file single or jointly, your income this year, your traditional IRA or 401(k) balance, and when you plan to start drawing on it. A sentence or two is plenty. See the starter prompt below."
-          }
-        />
-        {!hasDraft && (
-          <p className="text-[15px] text-text-tertiary">
-            Prefer to type the numbers in yourself?{" "}
-            <button
-              type="button"
-              onClick={onFillIn}
-              className="font-semibold text-pine underline decoration-border underline-offset-4 transition-colors duration-200 hover:decoration-pine"
-            >
-              Fill in your scenario
-            </button>
-          </p>
-        )}
-      </AssistantBubble>
-      {empty && (
-        <div className="flex flex-wrap gap-2">
-          {starters.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                posthog.capture("starter_tapped", { starter: s });
-                onStart(s);
-              }}
-              className="min-h-[40px] rounded-full border border-border bg-white px-4 py-2 text-left text-[14.5px] font-medium text-text-primary transition-colors duration-200 hover:border-pine-mid hover:text-pine"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Starts the message box on the calculator, in the order the scenario asks for things. */
 const SAMPLE_MESSAGE =
   "I was born in March 1971 and I'm single, with $95,000 of income this year. I have $650,000 in a traditional 401(k) and plan to start drawing on it at 62.";
-
-/** Clearing the conversation can't be undone, so it asks once, inline. */
-function StartOver({ onConfirm }: { onConfirm: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const link =
-    "min-h-[36px] text-body-sm underline decoration-border underline-offset-4 transition-colors";
-  if (!asking) {
-    return (
-      <button
-        type="button"
-        onClick={() => setAsking(true)}
-        className={cn(link, "self-start text-text-tertiary hover:text-text-primary")}
-      >
-        Start over
-      </button>
-    );
-  }
-  return (
-    <div className="flex items-center gap-4 self-start text-body-sm" role="group">
-      <span className="text-text-secondary">Clear this conversation?</span>
-      <button
-        type="button"
-        autoFocus
-        onClick={onConfirm}
-        className={cn(link, "font-semibold text-negative hover:decoration-negative")}
-      >
-        Clear
-      </button>
-      <button
-        type="button"
-        onClick={() => setAsking(false)}
-        className={cn(link, "text-text-tertiary hover:text-text-primary")}
-      >
-        Keep it
-      </button>
-    </div>
-  );
-}
-
-function DemoIntro({ error, onRetry }: { error: boolean; onRetry: () => void }) {
-  if (!error) return null;
-  return (
-    <Card className="border-negative">
-      <p className="text-body text-negative">We couldn&apos;t load the example conversation.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-default text-body-sm font-medium text-accent hover:text-accent-hover"
-      >
-        Try again
-      </button>
-    </Card>
-  );
-}
-
-function DemoCta({ onRestart }: { onRestart: () => void }) {
-  return (
-    <div className="relative flex flex-col gap-default overflow-hidden rounded-[26px] bg-pine-deep p-comfortable sm:flex-row sm:items-center sm:justify-between sm:p-section">
-      <div className="dark-wash" />
-      <div className="relative flex flex-col gap-1">
-        <h2 className="font-serif text-[24px] font-semibold leading-tight text-white">
-          Ready to try yours?
-        </h2>
-        <p className="text-body-sm text-pine-haze">
-          Tell the assistant about your situation and see your own schedule.
-        </p>
-      </div>
-      <div className="relative flex flex-col gap-2 sm:flex-row">
-        <Link
-          href="/calculator"
-          className="btn-paper"
-          onClick={() =>
-            posthog.capture("cta_clicked", { cta: "try_yours", source: "demo_conversation" })
-          }
-        >
-          Discuss your numbers
-        </Link>
-        <button type="button" className="btn-outline-paper" onClick={onRestart}>
-          Replay example
-        </button>
-      </div>
-    </div>
-  );
-}
