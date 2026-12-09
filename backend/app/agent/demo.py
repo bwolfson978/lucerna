@@ -20,6 +20,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 from app.agent import suggestions
+from app.agent.events import DoneEvent, DraftEvent, ErrorEvent, wire
 from app.agent.loop import run_turn
 from app.agent.model import (
     MODEL,
@@ -131,14 +132,14 @@ async def generate_with_agent(client: ModelClient, source: str = "agent") -> dic
     for text in DEMO_MESSAGES:
         events = []
         async for event in run_turn(client=client, history=history, text=text, draft=draft):
-            if event["type"] == "error":
-                raise ModelUnavailable(event["code"])
-            if event["type"] == "draft":
-                draft = ScenarioDraft.model_validate(event["draft"])
-            if event["type"] == "done":
-                history.extend(event["messages"])
+            if isinstance(event, ErrorEvent):
+                raise ModelUnavailable(event.code)
+            if isinstance(event, DraftEvent):
+                draft = event.draft
+            if isinstance(event, DoneEvent):
+                history.extend(event.messages)
             else:
-                events.append(event)
+                events.append(wire(event))
         if not _has_written_reply(events):
             # The replay would show this turn as a blank reply. Don't keep it: the caller
             # falls back to the scripted version and the next start tries the model again.

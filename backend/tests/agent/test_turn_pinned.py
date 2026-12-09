@@ -8,6 +8,7 @@ point of your change, run ``python -m pytest tests/agent/test_turn_pinned.py
 should be empty.
 """
 
+from app.agent.events import wire
 from app.agent.loop import run_turn
 from app.tools.draft import ScenarioDraft
 from tests.agent.fakes import ScriptedModelClient, text, tool_use
@@ -28,7 +29,7 @@ SCENARIO = {
 
 def outline(value):
     """The keys of a large payload, in order, or how many items a list has. What is inside
-    is pinned elsewhere: tool result text in tests/mcp/test_model_visible.py and in the
+    is fixed elsewhere: tool result text by its models (app/tools/outputs.py) and in the
     history below, chart and card data by the fixtures."""
     if isinstance(value, dict):
         return {"keys": list(value)}
@@ -48,7 +49,7 @@ def for_snapshot(event: dict) -> dict:
 
 async def turn(client, said: str, history: list[dict], draft: ScenarioDraft) -> list[dict]:
     return [
-        event
+        wire(event)
         async for event in run_turn(
             client=client, history=history, text=said, draft=draft, start_year=2026
         )

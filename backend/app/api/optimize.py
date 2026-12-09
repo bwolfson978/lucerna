@@ -3,20 +3,13 @@ import asyncio
 from fastapi import APIRouter, HTTPException
 
 from app.engine.optimizer import optimize
-from app.engine.types import OptimizationResult, ScenarioInput
+from app.engine.types import ScenarioInput
 from app.tools import core
 from app.tools.draft import ScenarioDraft
-from app.tools.outputs import ResultDisplay
+from app.tools.outputs import BrowserResult as OptimizeResponse
 from app.tools.views import browser_result
 
 router = APIRouter()
-
-
-class OptimizeResponse(OptimizationResult):
-    """The engine result plus what the result card and results page show for it
-    (app/tools/views.py result_display), so the web app doesn't rebuild that itself."""
-
-    display: ResultDisplay
 
 
 @router.post("/optimize", response_model=OptimizeResponse)

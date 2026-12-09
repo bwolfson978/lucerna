@@ -13,17 +13,7 @@ results and from the loop, never from the model choosing a display. That include
 the status line beside the progress dot, which the loop moves on as the turn does
 (``app.agent.toolbox``, "The status line").
 
-Events for the UI, as they happen:
-
-    text_delta  {text}
-    tool_start  {name, status}
-    status      {text}
-    draft       {draft, missing}
-    result      {result_id, label, result, draft?}
-    part        {part}
-    error       {code, message}
-    done        {messages}
-
+The events for the UI, as they happen, are the models in ``app.agent.events``.
 ``done.messages`` holds the turns to append to the stored history. History is
 append-only: nothing earlier in it is rewritten.
 """
@@ -40,6 +30,17 @@ from contextlib import AbstractAsyncContextManager, nullcontext
 
 from app import error_tracking
 from app.agent import suggestions
+from app.agent.events import (
+    DoneEvent,
+    ErrorCode,
+    ErrorEvent,
+    Event,
+    PartEvent,
+    StatusEvent,
+    SuggestionsPart,
+    TextDeltaEvent,
+    ToolStartEvent,
+)
 from app.agent.model import MODEL, Final, ModelClient, ModelUnavailable, TextDelta, ToolStart
 from app.agent.observability import TurnTrace
 from app.agent.prompts import SYSTEM_PROMPT
@@ -147,7 +148,7 @@ async def run_turn(
     on_usage=None,
     trace: TurnTrace | None = None,
     toolbox_factory: ToolboxFactory = open_toolbox,
-) -> AsyncIterator[dict]:
+) -> AsyncIterator[Event]:
     """Run one user message through the agent. Yields UI events (see module docstring).
 
     The turn runs in a worker task that owns the MCP client session for its whole life;
@@ -170,8 +171,8 @@ async def run_turn(
                     on_usage=on_usage,
                     trace=trace,
                 ):
-                    if trace is not None and event["type"] == "error":
-                        trace.error(event["code"])
+                    if trace is not None and isinstance(event, ErrorEvent):
+                        trace.error(event.code)
                     await queue.put(event)
         except Exception as exc:
             logger.exception("Agent turn failed")
@@ -179,7 +180,7 @@ async def run_turn(
             if trace is not None:
                 trace.error("unavailable")
             await queue.put(_error("unavailable"))
-            await queue.put({"type": "done", "messages": []})
+            await queue.put(DoneEvent(messages=[]))
         finally:
             if trace is not None:
                 trace.end()
@@ -204,7 +205,7 @@ async def _run_turn(
     start_year: int,
     on_usage=None,
     trace: TurnTrace | None = None,
-) -> AsyncIterator[dict]:
+) -> AsyncIterator[Event]:
     ctx = ToolContext(draft=draft, start_year=start_year)
     user_turn = build_user_turn(text, draft, history, start_year)
     new_messages: list[dict] = [user_turn]
@@ -222,13 +223,9 @@ async def _run_turn(
                 if first_token is None and isinstance(event, TextDelta | ToolStart):
                     first_token = time.monotonic() - start
                 if isinstance(event, TextDelta):
-                    yield {"type": "text_delta", "text": event.text}
+                    yield TextDeltaEvent(text=event.text)
                 elif isinstance(event, ToolStart):
-                    yield {
-                        "type": "tool_start",
-                        "name": event.name,
-                        "status": status_starting(event.name),
-                    }
+                    yield ToolStartEvent(name=event.name, status=status_starting(event.name))
                 elif isinstance(event, Final):
                     turn = event.turn
         except ModelUnavailable as err:
@@ -237,12 +234,12 @@ async def _run_turn(
                     model=MODEL, latency=time.monotonic() - start, error=f"unavailable: {err}"
                 )
             yield _error("unavailable")
-            yield {"type": "done", "messages": []}
+            yield DoneEvent(messages=[])
             return
 
         if turn is None:  # pragma: no cover - a client must always finish with Final
             yield _error("unavailable")
-            yield {"type": "done", "messages": []}
+            yield DoneEvent(messages=[])
             return
         if on_usage is not None:
             on_usage(turn.model, turn.usage)
@@ -259,7 +256,7 @@ async def _run_turn(
         if turn.stop_reason == "refusal":
             # Drop the whole exchange so the stored history stays valid.
             yield _error("refusal")
-            yield {"type": "done", "messages": []}
+            yield DoneEvent(messages=[])
             return
 
         new_messages.append({"role": "assistant", "content": turn.content})
@@ -295,10 +292,9 @@ async def _run_turn(
             if tool_calls > MAX_TOOL_CALLS_PER_TURN:
                 content, is_error = {"error": "Tool call limit reached for this message."}, True
             else:
-                yield {
-                    "type": "status",
-                    "text": status_running(block["name"], block.get("input"), start_year),
-                }
+                yield StatusEvent(
+                    text=status_running(block["name"], block.get("input"), start_year)
+                )
                 before = len(ctx.events)
                 span = (
                     trace.tool(block["name"], block.get("input"))
@@ -320,21 +316,21 @@ async def _run_turn(
                 }
             )
         new_messages.append({"role": "user", "content": results})
-        yield {"type": "status", "text": STATUS_REPLYING}
+        yield StatusEvent(text=STATUS_REPLYING)
     else:
         # Ran out of model calls while the model still wanted tools. Close the turn
         # with a short assistant message so the history stays well-formed.
         if new_messages[-1]["role"] == "user":
             note = "I ran out of steps for this message. Ask me to continue."
             new_messages.append({"role": "assistant", "content": [{"type": "text", "text": note}]})
-            yield {"type": "text_delta", "text": note}
+            yield TextDeltaEvent(text=note)
 
     if answered and suggestions.fit(history, new_messages):
         questions = await _follow_up_questions(client, history, new_messages, ctx, on_usage, trace)
         if questions:
-            yield {"type": "part", "part": {"kind": "suggestions", "suggestions": questions}}
+            yield PartEvent(part=SuggestionsPart(suggestions=questions))
 
-    yield {"type": "done", "messages": new_messages}
+    yield DoneEvent(messages=new_messages)
 
 
 async def _follow_up_questions(
@@ -363,5 +359,5 @@ async def _follow_up_questions(
     return offer.questions
 
 
-def _error(code: str) -> dict:
-    return {"type": "error", "code": code, "message": ERROR_MESSAGES[code]}
+def _error(code: ErrorCode) -> ErrorEvent:
+    return ErrorEvent(code=code, message=ERROR_MESSAGES[code])

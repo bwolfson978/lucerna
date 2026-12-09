@@ -4,6 +4,7 @@ import datetime
 
 import pytest
 
+from app.agent.events import wire
 from app.agent.toolbox import (
     STATUS_REPLYING,
     ToolContext,
@@ -46,6 +47,11 @@ async def test_lists_only_the_server_tools():
             assert "title" not in tool["input_schema"]
 
 
+def sent(context: ToolContext) -> list[dict]:
+    """The events a tool call queued, as the browser gets them."""
+    return [wire(e) for e in context.events]
+
+
 async def test_mcp_results_become_browser_events():
     context = ctx()
     async with open_toolbox() as toolbox:
@@ -53,8 +59,8 @@ async def test_mcp_results_become_browser_events():
         assert not is_error and content["ready_to_run"]
         assert context.draft.age == 52
         # A complete scenario is put in front of the user without the model asking.
-        assert [e["type"] for e in context.events] == ["draft", "part"]
-        summary = context.events[-1]["part"]
+        assert [e["type"] for e in sent(context)] == ["draft", "part"]
+        summary = sent(context)[-1]["part"]
         assert summary["kind"] == "scenario_summary"
         assert summary["draft"]["retirement_age"] == 60
         assert summary["draft_hash"] == content["draft_hash"]
@@ -63,7 +69,7 @@ async def test_mcp_results_become_browser_events():
             "analyze_roth_conversions", {"scenario": SCENARIO, "user_confirmed": True}, context
         )
         assert not is_error
-        result_event = next(e for e in context.events if e["type"] == "result")
+        result_event = next(e for e in sent(context) if e["type"] == "result")
         assert result_event["result"]["estimated_lifetime_tax_savings"] > 0
         assert "conversion_curve" not in content  # the model gets the summary only
 
@@ -74,10 +80,10 @@ async def test_mcp_results_become_browser_events():
         )
         assert not is_error
         variant = next(
-            e for e in context.events if e.get("result_id") == content["variant_result_id"]
+            e for e in sent(context) if e.get("result_id") == content["variant_result_id"]
         )
         assert variant["draft"]["retirement_age"] == 58
-        compare_part = context.events[-1]["part"]
+        compare_part = sent(context)[-1]["part"]
         assert compare_part["kind"] == "mcp_app"
         assert compare_part["resource_uri"] == "ui://roth-conversions/scenario-compare.html"
         assert context.draft.retirement_age == 60  # a what-if never changes the scenario
@@ -91,7 +97,7 @@ async def test_errors():
         assert (await toolbox.call("prepare_scenario", {"scenario": {"birth_year": "x"}}, context))[
             1
         ]
-        assert context.events == []
+        assert sent(context) == []
 
 
 async def test_an_incomplete_scenario_shows_no_summary():
@@ -100,7 +106,7 @@ async def test_an_incomplete_scenario_shows_no_summary():
     async with open_toolbox() as toolbox:
         content, is_error = await toolbox.call("prepare_scenario", {"scenario": partial}, context)
         assert not is_error and not content["ready_to_run"]
-        assert [e["type"] for e in context.events] == ["draft"]
+        assert [e["type"] for e in sent(context)] == ["draft"]
 
 
 async def test_ui_tool_results_become_mcp_app_parts():
@@ -113,12 +119,12 @@ async def test_ui_tool_results_become_mcp_app_parts():
         }
         # This host renders the scenario summary natively, so no View part for it.
         await toolbox.call("prepare_scenario", {"scenario": SCENARIO}, context)
-        assert not [e for e in context.events if e.get("part", {}).get("kind") == "mcp_app"]
+        assert not [e for e in sent(context) if e.get("part", {}).get("kind") == "mcp_app"]
         content, is_error = await toolbox.call(
             "analyze_roth_conversions", {"scenario": SCENARIO, "user_confirmed": True}, context
         )
     assert not is_error
-    part = next(e["part"] for e in context.events if e.get("part", {}).get("kind") == "mcp_app")
+    part = next(e["part"] for e in sent(context) if e.get("part", {}).get("kind") == "mcp_app")
     assert part["resource_uri"] == "ui://roth-conversions/result-card.html"
     assert part["tool_input"]["user_confirmed"] is True
     view_data = part["tool_result"]

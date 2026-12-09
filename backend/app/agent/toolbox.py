@@ -34,6 +34,14 @@ from mcp.shared.exceptions import McpError
 from mcp.types import CallToolResult
 from pydantic import ValidationError
 
+from app.agent.events import (
+    DraftEvent,
+    Event,
+    McpAppPart,
+    PartEvent,
+    ResultEvent,
+    ScenarioSummaryPart,
+)
 from app.config import settings
 from app.engine.state_tax import state_name
 from app.mcp.auth import ACCOUNT_TOOLS
@@ -142,10 +150,10 @@ class ToolContext:
     draft: ScenarioDraft
     start_year: int
     # Events for the browser, in order.
-    events: list[dict] = field(default_factory=list)
+    events: list[Event] = field(default_factory=list)
 
-    def emit(self, event_type: str, **payload: Any) -> None:
-        self.events.append({"type": event_type, **payload})
+    def emit(self, event: Event) -> None:
+        self.events.append(event)
 
 
 class McpToolbox:
@@ -200,14 +208,14 @@ class McpToolbox:
             resource_uri = self.ui_tools.get(name)
             if resource_uri and name not in RENDERED_NATIVELY:
                 ctx.emit(
-                    "part",
-                    part={
-                        "kind": "mcp_app",
-                        "resource_uri": resource_uri,
-                        "tool_name": name,
-                        "tool_input": arguments,
-                        "tool_result": view_result(result),
-                    },
+                    PartEvent(
+                        part=McpAppPart(
+                            resource_uri=resource_uri,
+                            tool_name=name,
+                            tool_input=arguments,
+                            tool_result=view_result(result),
+                        )
+                    )
                 )
         return _model_content(result), bool(result.isError)
 
@@ -350,7 +358,7 @@ def _set_draft(scenario: dict | None, ctx: ToolContext) -> ScenarioDraft | None:
     if draft != ctx.draft:
         ctx.draft = draft
         described = core.describe_draft(draft, ctx.start_year)
-        ctx.emit("draft", draft=draft.model_dump(mode="json"), missing=described.missing_required)
+        ctx.emit(DraftEvent(draft=draft, missing=described.missing_required))
     return draft
 
 
@@ -360,12 +368,7 @@ def _emit_ui_events(name: str, data: dict, result: CallToolResult, ctx: ToolCont
         if draft is not None and data.get("ready_to_run"):
             # Nothing is missing: the scenario is ready for the user to check and run.
             ctx.emit(
-                "part",
-                part={
-                    "kind": "scenario_summary",
-                    "draft": draft.model_dump(mode="json"),
-                    "draft_hash": data.get("draft_hash"),
-                },
+                PartEvent(part=ScenarioSummaryPart(draft=draft, draft_hash=data["draft_hash"]))
             )
         return
 
@@ -373,7 +376,7 @@ def _emit_ui_events(name: str, data: dict, result: CallToolResult, ctx: ToolCont
     if name == "analyze_roth_conversions":
         _set_draft(data.get("scenario"), ctx)
         for entry in entries:
-            ctx.emit("result", **entry)
+            ctx.emit(ResultEvent(**entry))
         # The result card itself is the tool's MCP App View (see McpToolbox.call).
         return
 
@@ -387,12 +390,8 @@ def _emit_ui_events(name: str, data: dict, result: CallToolResult, ctx: ToolCont
             except (ValidationError, core.ToolError):
                 variant_draft = None
         for entry in entries:
-            extra = (
-                {"draft": variant_draft.model_dump(mode="json")}
-                if variant_draft is not None and entry["result_id"] == data["variant_result_id"]
-                else {}
-            )
-            ctx.emit("result", **entry, **extra)
+            is_variant = entry["result_id"] == data["variant_result_id"]
+            ctx.emit(ResultEvent(**entry, draft=variant_draft if is_variant else None))
         # The comparison card itself is the tool's MCP App View (see McpToolbox.call).
 
 

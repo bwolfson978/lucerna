@@ -6,7 +6,8 @@
 # Judge verdicts are reported in the job summary and in Langfuse but don't fail it
 # until the judges are calibrated. --max-cost caps one run's spend.
 #
-# On merge to master, the judged cases are copied to the Langfuse "agent-evals" dataset.
+# On merge to master, sync-agent-evals.yml copies the judged cases to the Langfuse
+# "agent-evals" dataset. It lives in its own workflow so it never shows on PRs.
 #
 # Anthropic: no stored key. The job trades its GitHub identity token for an Anthropic
 # token that lasts ten minutes (workload identity federation). The federation rule
@@ -31,10 +32,6 @@ on:
       - backend/app/content/methodology.json
       - backend/evals/**
       - .github/workflows/agent-evals.yml
-  push:
-    branches: [master, main]
-    paths:
-      - backend/evals/agent_cases.json
   # By hand, to measure a fix on chosen cases: cases "a b" with repeat 5 runs each
   # case five times. Blank cases run the judged set. A model name tries that model.
   workflow_dispatch:
@@ -65,7 +62,6 @@ env:
 
 jobs:
   live:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -152,19 +148,3 @@ jobs:
             echo
             echo "Langfuse: dataset agent-evals, experiment agent-evals, environment ci."
           } >> "$GITHUB_STEP_SUMMARY"
-
-  sync-dataset:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-      - run: pip install -r requirements-dev.txt && pip install -e .
-      - run: python -m evals.sync_langfuse

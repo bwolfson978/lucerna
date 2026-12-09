@@ -8,7 +8,7 @@
 
 import type { ScenarioDraft } from "@/lib/scenario/draft";
 import { hasDisplay } from "@/lib/results/viewData";
-import type { AgentEvent, ReplyRating, StoredResult, UiMessage, UiPart } from "./types";
+import type { ConversationEvent, ReplyRating, StoredResult, UiMessage, UiPart } from "./types";
 
 export interface ConversationState {
   messages: UiMessage[];
@@ -38,7 +38,7 @@ export type ConversationAction =
    * by the new text, and the API history goes back to what came before it.
    */
   | { type: "edit"; messageId: string; id: string; text: string; draft?: ScenarioDraft }
-  | { type: "event"; event: AgentEvent }
+  | { type: "event"; event: ConversationEvent }
   /** The person rated a reply, changed the rating, or cleared it (null). */
   | { type: "rate"; messageId: string; rating: ReplyRating | null }
   | { type: "result_loaded"; id: string; result: StoredResult["result"] }
@@ -139,7 +139,7 @@ export function editPoint(
   return { apiMessages: state.apiMessages.slice(0, message.apiIndex), draft: message.draft };
 }
 
-function applyEvent(state: ConversationState, event: AgentEvent): ConversationState {
+function applyEvent(state: ConversationState, event: ConversationEvent): ConversationState {
   switch (event.type) {
     case "text_delta":
       return {

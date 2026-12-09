@@ -7,6 +7,7 @@ import anthropic
 import pytest
 
 from app.agent import model as model_module
+from app.agent.events import wire
 from app.agent.loop import run_turn
 from app.agent.model import (
     AnthropicModelClient,
@@ -294,7 +295,10 @@ async def test_offline_client_drives_a_full_conversation():
         'Use the "Retire at 58" what-if as my scenario.',
         "How do RMDs work?",
     ):
-        async for event in run_turn(client=client, history=history, text=message, draft=draft):
+        async for model_event in run_turn(
+            client=client, history=history, text=message, draft=draft
+        ):
+            event = wire(model_event)
             if event["type"] == "draft":
                 draft = ScenarioDraft.model_validate(event["draft"])
             elif event["type"] == "part":
