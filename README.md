@@ -49,7 +49,7 @@ See [docs/agent-and-mcp.md](docs/agent-and-mcp.md) for the full agent and MCP de
 
 ## Getting started
 
-Requirements: Node 20 and Python 3.11 or newer. The setup script installs both locally if they are missing (no sudo), creates `backend/.venv`, installs npm packages and sets up git hooks.
+Requirements: Node 22 and Python 3.11 or newer. The setup script installs both locally if they are missing (no sudo), creates `backend/.venv`, installs npm packages and sets up git hooks.
 
 ```bash
 .agents/skills/setup-lucerna/scripts/setup.sh
