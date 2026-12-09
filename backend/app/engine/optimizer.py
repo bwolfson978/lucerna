@@ -646,12 +646,46 @@ def _build_early_withdrawal_summary(
     }
 
 
+def _irmaa_watch(scenario: ScenarioInput, conversions: list[float]) -> list[int] | None:
+    """Years whose income lands just under a Medicare surcharge (IRMAA) threshold it is
+    exposed to, or None when no year's income sets anyone's Medicare premium."""
+    from app.engine.trace import just_under_irmaa_threshold
+
+    exposed = [f for f in walk(scenario, conversions).timeline() if f.rule.tax.medicare_people]
+    if not exposed:
+        return None
+    return [
+        f.rule.year
+        for f in exposed
+        if just_under_irmaa_threshold(scenario, f.rule.index, f.rule.tax.agi(f.taxed_income))
+    ]
+
+
+def _year_runs(years: list[int]) -> str:
+    """Years as runs: [2029, 2030, 2031, 2035] reads "2029 to 2031 and 2035"."""
+    runs: list[list[int]] = []
+    for year in years:
+        if runs and year == runs[-1][-1] + 1:
+            runs[-1].append(year)
+        else:
+            runs.append([year])
+    spans = [str(r[0]) if len(r) == 1 else f"{r[0]} to {r[-1]}" for r in runs]
+    return spans[0] if len(spans) == 1 else ", ".join(spans[:-1]) + " and " + spans[-1]
+
+
 def _build_irmaa_summary(
     with_conversion: IrmaaProjection | None,
     without_conversion: IrmaaProjection | None,
+    just_under: list[int] | None,
 ) -> dict | None:
-    """Build a human-readable summary of IRMAA impact for the AI explanation layer."""
-    if with_conversion is None and without_conversion is None:
+    """Build a human-readable summary of IRMAA impact for the AI explanation layer.
+
+    ``just_under`` is ``_irmaa_watch`` of the schedule: None when no one in the household
+    is on Medicare in a year whose income sets their premium. Otherwise the summary says
+    surcharges were counted, even when none are triggered, so the explanation never has to
+    guess whether they were modeled.
+    """
+    if with_conversion is None and without_conversion is None and just_under is None:
         return None
 
     summary: dict = {}
@@ -668,8 +702,16 @@ def _build_irmaa_summary(
         additional = with_conversion.total_irmaa_cost - without_conversion.total_irmaa_cost
         summary["irmaa_additional_cost"] = round(additional, 2)
 
-    if with_conversion and with_conversion.total_irmaa_cost > 0:
-        summary["explanation"] = (
+    summary["explanation"] = _irmaa_explanation(with_conversion, just_under)
+    return summary
+
+
+def _irmaa_explanation(
+    with_conversion: IrmaaProjection | None, just_under: list[int] | None
+) -> str:
+    # A projection exists only when some year has a surcharge
+    if with_conversion:
+        explanation = (
             f"Medicare surcharges (IRMAA) are triggered when income exceeds "
             f"${IRMAA_TIERS[0]['mfj_max']:,.0f} (MFJ) "
             f"or ${IRMAA_TIERS[0]['single_max']:,.0f} (single). The recommended conversions are projected to incur "
@@ -677,12 +719,15 @@ def _build_irmaa_summary(
             f"factored into the optimization."
         )
     else:
-        summary["explanation"] = (
-            "The recommended conversions keep income below IRMAA thresholds, "
-            "avoiding Medicare premium surcharges."
+        explanation = (
+            "Medicare surcharges (IRMAA) are counted as a cost of converting. "
+            "The recommended conversions are projected to trigger none."
         )
-
-    return summary
+    if just_under:
+        explanation += (
+            f" Income in {_year_runs(just_under)} stays just under a surcharge threshold."
+        )
+    return explanation
 
 
 def _build_scenarios(
@@ -1041,7 +1086,9 @@ def optimize(scenario: ScenarioInput) -> OptimizationResult:
 
     irmaa_projection = _build_irmaa_projection(scenario, final_conversions)
     irmaa_projection_no_conv = _build_irmaa_projection(scenario, [0.0] * n_years)
-    reasoning.irmaa_summary = _build_irmaa_summary(irmaa_projection, irmaa_projection_no_conv)
+    reasoning.irmaa_summary = _build_irmaa_summary(
+        irmaa_projection, irmaa_projection_no_conv, _irmaa_watch(scenario, final_conversions)
+    )
     reasoning.early_withdrawal_summary = _build_early_withdrawal_summary(
         scenario, yearly_detail, final_conversions
     )

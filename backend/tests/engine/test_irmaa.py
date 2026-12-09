@@ -9,7 +9,7 @@ from app.engine.irmaa import (
     irmaa_tier_index,
     vectorized_irmaa_surcharge_loss,
 )
-from app.engine.types import FilingStatus
+from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 
 
 class TestIrmaaTierIndex:
@@ -263,3 +263,87 @@ def test_surcharge_counts_only_the_people_on_medicare():
     both = calculate_irmaa(magi, FilingStatus.MFJ)
     assert calculate_irmaa(magi, FilingStatus.MFJ, persons=1) == both / 2
     assert calculate_irmaa(magi, FilingStatus.MFJ, persons=0) == 0
+
+
+def _couple_at_63(income: float = 20_000) -> ScenarioInput:
+    return ScenarioInput(
+        age=63,
+        filing_status=FilingStatus.MFJ,
+        timeline=[PlanYear(year=2026, gross_income=income)],
+        traditional_ira_balance=1_400_000,
+        drawdown_start_age=73,
+        planning_horizon_age=93,
+    )
+
+
+def test_watch_finds_years_kept_just_under_a_surcharge_threshold():
+    from app.engine.irmaa import lookback_threshold_scale
+    from app.engine.optimizer import _irmaa_watch
+
+    scenario = _couple_at_63()
+    threshold = IRMAA_TIERS[0]["mfj_max"] * lookback_threshold_scale(scenario.inflation_rate)
+    assert _irmaa_watch(scenario, [threshold - 20_000 - 2_000]) == [2026]
+    assert _irmaa_watch(scenario, [50_000.0]) == []
+
+
+def test_watch_is_none_when_no_years_income_sets_a_medicare_premium():
+    from app.engine.optimizer import _irmaa_watch
+
+    scenario = ScenarioInput(
+        age=50,
+        filing_status=FilingStatus.SINGLE,
+        timeline=[PlanYear(year=2026, gross_income=80_000)],
+        traditional_ira_balance=200_000,
+        planning_horizon_age=55,
+    )
+    assert _irmaa_watch(scenario, [10_000.0]) is None
+
+
+def test_a_household_on_medicare_hears_surcharges_are_counted_even_when_none_are_triggered():
+    """The model told a couple on Medicare that IRMAA wasn't modeled, because a result
+    without surcharges said nothing about them."""
+    from app.engine.optimizer import _build_irmaa_summary
+
+    summary = _build_irmaa_summary(None, None, [])
+    assert "counted" in summary["explanation"]
+    assert "trigger none" in summary["explanation"]
+
+    summary = _build_irmaa_summary(None, None, [2029, 2030, 2031, 2032, 2035])
+    assert "Income in 2029 to 2032 and 2035 stays just under" in summary["explanation"]
+
+    assert _build_irmaa_summary(None, None, None) is None
+
+
+def test_years_read_as_runs():
+    from app.engine.optimizer import _year_runs
+
+    assert _year_runs([2026]) == "2026"
+    assert _year_runs([2026, 2027]) == "2026 to 2027"
+    assert _year_runs([2026, 2028]) == "2026 and 2028"
+    assert _year_runs([2026, 2028, 2029, 2031, 2033, 2034, 2035]) == (
+        "2026, 2028 to 2029, 2031 and 2033 to 2035"
+    )
+
+
+def test_surcharges_with_the_schedule_alone_have_no_difference_to_report():
+    from app.engine.optimizer import _build_irmaa_summary
+    from app.engine.types import IrmaaProjection, IrmaaYearDetail
+
+    detail = IrmaaYearDetail(
+        conversion_year=2026,
+        surcharge_year=2028,
+        surcharge_age=65,
+        magi=240_000,
+        irmaa_annual_cost=2_297,
+        irmaa_tier=1,
+    )
+    projection = IrmaaProjection(
+        yearly_detail=[detail],
+        total_irmaa_cost=2_297,
+        peak_irmaa_year=2028,
+        peak_irmaa_amount=2_297,
+    )
+    summary = _build_irmaa_summary(projection, None, [])
+    assert summary["total_irmaa_with_conversion"] == 2_297
+    assert "irmaa_additional_cost" not in summary
+    assert "$2,297 in total IRMAA surcharges" in summary["explanation"]

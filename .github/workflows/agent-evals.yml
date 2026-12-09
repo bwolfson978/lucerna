@@ -31,7 +31,16 @@ on:
     branches: [master, main]
     paths:
       - backend/evals/agent_cases.json
+  # By hand, to measure a fix on chosen cases: cases "a b" with repeat 5 runs each
+  # case five times. Blank cases run the judged set.
   workflow_dispatch:
+    inputs:
+      cases:
+        description: Case ids, separated by spaces (blank runs the judged set)
+        default: ''
+      repeat:
+        description: Runs per case
+        default: '1'
 
 concurrency:
   group: agent-evals-${{ github.event.pull_request.number || github.ref }}
@@ -107,9 +116,18 @@ jobs:
 
       - name: Run the judged cases
         if: steps.identity.outputs.ok == 'true'
+        env:
+          CASES: ${{ inputs.cases }}
+          REPEAT: ${{ inputs.repeat || '1' }}
         run: |
           set -o pipefail
-          python -m evals.run_agent_evals --judged --max-cost 4 --label "$RUN_LABEL" | tee "$RUNNER_TEMP/evals.txt"
+          selection=(--judged)
+          if [ -n "$CASES" ]; then
+            selection=()
+            for case in $CASES; do selection+=(--case "$case"); done
+          fi
+          python -m evals.run_agent_evals "${selection[@]}" --repeat "$REPEAT" --max-cost 4 \
+            --label "$RUN_LABEL" | tee "$RUNNER_TEMP/evals.txt"
 
       - name: Summary
         if: always() && steps.identity.outputs.ok == 'true'

@@ -340,6 +340,9 @@
         "rmd_tax_savings": 17555.77,
         "peak_rmd_reduction": 9875.26,
         "explanation": "Converting now reduces your future Required Minimum Distributions. Without conversion, RMDs starting at age 75 would peak at $26,765/year. With the recommended conversions, peak RMDs drop to $16,890/year, saving an estimated $17,556 in total RMD taxes over retirement."
+      },
+      "irmaa_summary": {
+        "explanation": "Medicare surcharges (IRMAA) are counted as a cost of converting. The recommended conversions are projected to trigger none."
       }
     },
     "assumptions": {
