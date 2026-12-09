@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from app.engine.optimizer import _build_year_detail, optimize
+from app.engine.optimizer import optimize
+from app.engine.report.year_detail import build_year_detail
 from app.engine.retirement import post_timeline_tax
 from app.engine.state_tax import calculate_state_tax, retirement_exclusion, retirement_rule
 from app.engine.tax import calculate_federal_tax
@@ -168,7 +169,7 @@ class TestOptimizer:
 
         # The same schedule costs less tax with the exclusion than without it
         schedule = result.yearly_conversions
-        with_exclusion = _build_year_detail(_scenario("NY", age=60), schedule)[2]
+        with_exclusion = build_year_detail(_scenario("NY", age=60), schedule)[2]
         monkeypatch.setattr("app.engine.state_tax.retirement_rule", lambda state: None)
-        without = _build_year_detail(_scenario("NY", age=60), schedule)[2]
+        without = build_year_detail(_scenario("NY", age=60), schedule)[2]
         assert with_exclusion < without

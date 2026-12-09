@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from app.engine.optimizer import _build_rmd_projection
+from app.engine.report.rmd import build_rmd_projection
 from app.engine.rmd import rmd_start_age
 from app.engine.tax import BRACKETS, calculate_federal_tax, vectorized_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
@@ -114,6 +114,6 @@ def test_rmds_start_by_birth_year_for_a_plan_starting_in_2027():
         drawdown_start_age=67,
         planning_horizon_age=90,
     )
-    projection = _build_rmd_projection(scenario, [0.0] * len(scenario.timeline))
+    projection = build_rmd_projection(scenario, [0.0] * len(scenario.timeline))
     assert projection.rmd_start_age == 75
     assert projection.rmd_start_year == 2035

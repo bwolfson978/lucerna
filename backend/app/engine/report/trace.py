@@ -33,7 +33,6 @@ from app.engine.types import (
     CostAndBenefit,
     CostOfConvertingMore,
     FilingStatus,
-    NPVCurvePoint,
     ReasoningTrace,
     ScenarioInput,
     SummaryPoints,
@@ -51,9 +50,9 @@ def generate_reasoning_trace(
     scenario: ScenarioInput,
     optimal_conversions: list[float],
     bracket_fill: list[list[BracketFillResult]],
-    npv_curve: list[NPVCurvePoint],
     aca_details: list[AcaSubsidyDetail] | None = None,
-    lifetime_savings: float | None = None,
+    *,
+    lifetime_savings: float,
     conversion_cost_today: float | None = None,
 ) -> ReasoningTrace:
     """Generate a structured reasoning trace for the AI explanation layer.
@@ -62,8 +61,8 @@ def generate_reasoning_trace(
     of why the optimal conversion amounts are what they are.
 
     ``lifetime_savings`` is the plan's headline savings (NPV of the schedule
-    minus NPV of not converting). Pass it so the summary quotes the same number
-    as the headline; ``npv_curve`` only tests year-one conversions.
+    minus NPV of not converting), so the summary quotes the same number as the
+    headline.
     ``conversion_cost_today`` is what the conversions cost when they happen, in
     today's dollars, so tax paid and tax avoided add up to the savings.
     """
@@ -75,13 +74,7 @@ def generate_reasoning_trace(
         scenario, optimal_conversions, bracket_fill, bases
     )
 
-    # NPV benefit
-    if lifetime_savings is not None:
-        marginal_benefit = lifetime_savings
-    else:
-        npv_at_zero = npv_curve[0].npv if npv_curve else 0.0
-        npv_at_optimal = max((p.npv for p in npv_curve), default=0.0)
-        marginal_benefit = npv_at_optimal - npv_at_zero
+    marginal_benefit = lifetime_savings
 
     # Cost/benefit of brackets
     cost_of_more = _cost_of_converting_more(scenario, optimal_conversions, bases)

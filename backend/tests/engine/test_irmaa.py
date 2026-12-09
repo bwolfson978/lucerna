@@ -218,8 +218,8 @@ class TestIrmaaIntegration:
         assert isinstance(npv_small, float)
 
     def test_irmaa_projection_built_for_exposed_scenario(self):
-        """_build_irmaa_projection should return a non-None result for IRMAA-exposed scenarios."""
-        from app.engine.optimizer import _build_irmaa_projection
+        """build_irmaa_projection should return a non-None result for IRMAA-exposed scenarios."""
+        from app.engine.report.irmaa import build_irmaa_projection
         from app.engine.types import PlanYear, ScenarioInput
 
         # MFJ age 63, large conversion crossing IRMAA threshold
@@ -232,7 +232,7 @@ class TestIrmaaIntegration:
             planning_horizon_age=93,
         )
         conversions = [250_000.0]  # Crosses $218K MFJ threshold (20K + 250K = 270K)
-        proj = _build_irmaa_projection(scenario, conversions)
+        proj = build_irmaa_projection(scenario, conversions)
 
         assert proj is not None
         assert proj.total_irmaa_cost > 0
@@ -241,8 +241,8 @@ class TestIrmaaIntegration:
         assert proj.yearly_detail[0].surcharge_age == 63 + IRMAA_LOOKBACK_YEARS
 
     def test_irmaa_projection_none_below_threshold(self):
-        """_build_irmaa_projection returns None when all conversions are below IRMAA threshold."""
-        from app.engine.optimizer import _build_irmaa_projection
+        """build_irmaa_projection returns None when all conversions are below IRMAA threshold."""
+        from app.engine.report.irmaa import build_irmaa_projection
         from app.engine.types import PlanYear, ScenarioInput
 
         scenario = ScenarioInput(
@@ -255,7 +255,7 @@ class TestIrmaaIntegration:
         )
         # Small conversion: 20K + 50K = 70K, well below $218K MFJ threshold
         conversions = [50_000.0]
-        proj = _build_irmaa_projection(scenario, conversions)
+        proj = build_irmaa_projection(scenario, conversions)
         assert proj is None
 
 
@@ -279,16 +279,16 @@ def _couple_at_63(income: float = 20_000) -> ScenarioInput:
 
 def test_watch_finds_years_kept_just_under_a_surcharge_threshold():
     from app.engine.irmaa import lookback_threshold_scale
-    from app.engine.optimizer import _irmaa_watch
+    from app.engine.report.irmaa import irmaa_watch
 
     scenario = _couple_at_63()
     threshold = IRMAA_TIERS[0]["mfj_max"] * lookback_threshold_scale(scenario.inflation_rate)
-    assert _irmaa_watch(scenario, [threshold - 20_000 - 2_000]) == [2026]
-    assert _irmaa_watch(scenario, [50_000.0]) == []
+    assert irmaa_watch(scenario, [threshold - 20_000 - 2_000]) == [2026]
+    assert irmaa_watch(scenario, [50_000.0]) == []
 
 
 def test_watch_is_none_when_no_years_income_sets_a_medicare_premium():
-    from app.engine.optimizer import _irmaa_watch
+    from app.engine.report.irmaa import irmaa_watch
 
     scenario = ScenarioInput(
         age=50,
@@ -297,26 +297,26 @@ def test_watch_is_none_when_no_years_income_sets_a_medicare_premium():
         traditional_ira_balance=200_000,
         planning_horizon_age=55,
     )
-    assert _irmaa_watch(scenario, [10_000.0]) is None
+    assert irmaa_watch(scenario, [10_000.0]) is None
 
 
 def test_a_household_on_medicare_hears_surcharges_are_counted_even_when_none_are_triggered():
     """The model told a couple on Medicare that IRMAA wasn't modeled, because a result
     without surcharges said nothing about them."""
-    from app.engine.optimizer import _build_irmaa_summary
+    from app.engine.report.irmaa import build_irmaa_summary
 
-    summary = _build_irmaa_summary(None, None, [])
+    summary = build_irmaa_summary(None, None, [])
     assert "counted" in summary.explanation
     assert "trigger none" in summary.explanation
 
-    summary = _build_irmaa_summary(None, None, [2029, 2030, 2031, 2032, 2035])
+    summary = build_irmaa_summary(None, None, [2029, 2030, 2031, 2032, 2035])
     assert "Income in 2029 to 2032 and 2035 stays just under" in summary.explanation
 
-    assert _build_irmaa_summary(None, None, None) is None
+    assert build_irmaa_summary(None, None, None) is None
 
 
 def test_years_read_as_runs():
-    from app.engine.optimizer import _year_runs
+    from app.engine.report.irmaa import _year_runs
 
     assert _year_runs([2026]) == "2026"
     assert _year_runs([2026, 2027]) == "2026 to 2027"
@@ -327,7 +327,7 @@ def test_years_read_as_runs():
 
 
 def test_surcharges_with_the_schedule_alone_have_no_difference_to_report():
-    from app.engine.optimizer import _build_irmaa_summary
+    from app.engine.report.irmaa import build_irmaa_summary
     from app.engine.types import IrmaaProjection, IrmaaYearDetail
 
     detail = IrmaaYearDetail(
@@ -344,7 +344,7 @@ def test_surcharges_with_the_schedule_alone_have_no_difference_to_report():
         peak_irmaa_year=2028,
         peak_irmaa_amount=2_297,
     )
-    summary = _build_irmaa_summary(projection, None, [])
+    summary = build_irmaa_summary(projection, None, [])
     assert summary.total_irmaa_with_conversion == 2_297
     assert "irmaa_additional_cost" not in summary
     assert "$2,297 in total IRMAA surcharges" in summary.explanation
@@ -381,10 +381,10 @@ class TestYearsThePlanTakesPastAThreshold:
     flat amount per threshold, which is why that year fills up to the next one."""
 
     def test_names_the_year_past_a_threshold_and_the_flat_amount(self):
-        from app.engine.optimizer import _build_irmaa_summary
+        from app.engine.report.irmaa import build_irmaa_summary
 
         with_plan = _surcharges((2029, 1, 2_296.8))
-        text = _build_irmaa_summary(
+        text = build_irmaa_summary(
             with_plan, None, [2026, 2029, 2035, 2036, 2037, 2038]
         ).explanation
         assert (
@@ -395,20 +395,20 @@ class TestYearsThePlanTakesPastAThreshold:
         assert "Income in 2026 and 2035 to 2038 stays just under a surcharge threshold." in text
 
     def test_years_past_a_threshold_without_conversions_too_are_not_the_plans_doing(self):
-        from app.engine.optimizer import _build_irmaa_summary
+        from app.engine.report.irmaa import build_irmaa_summary
 
         with_plan = _surcharges((2029, 1, 2_296.8), (2040, 1, 2_296.8), (2041, 2, 5_769.6))
         without = _surcharges((2040, 1, 2_296.8), (2041, 1, 2_296.8))
-        text = _build_irmaa_summary(with_plan, without, []).explanation
+        text = build_irmaa_summary(with_plan, without, []).explanation
         assert "Income in 2029 goes past the first surcharge threshold, adding $2,297" in text
         assert "Income in 2041 goes past the second surcharge threshold, adding $5,770" in text
         assert "2040" not in text
 
     def test_says_nothing_of_thresholds_passed_when_the_plan_passes_none(self):
-        from app.engine.optimizer import _build_irmaa_summary
+        from app.engine.report.irmaa import build_irmaa_summary
 
         same = _surcharges((2040, 1, 2_296.8))
-        text = _build_irmaa_summary(same, same, [2030]).explanation
+        text = build_irmaa_summary(same, same, [2030]).explanation
         assert "goes past" not in text
         assert "flat amount" not in text
         assert "Income in 2030 stays just under a surcharge threshold." in text

@@ -83,9 +83,9 @@ The AI conversation layer must use educational framing (legal requirement):
 - **A scenario field is described once, on its model.** Each field of `ScenarioDraft` (`app/tools/draft.py`) declares its label, how it reads in a sentence, whether the plan needs it, its default and its limits (`_shown`). `npm run gen:types` writes them to `ui/src/fields.gen.ts` (`SCENARIO_FIELDS`, `NEW_SCENARIO_DRAFT`), which the form, the summary card, the "Still needed" line, the list of required fields and the draft's defaults read. A field has one label, the same on the form and on the card. Don't write a label, a default, a limit or a list of required fields for the scenario in TypeScript, or a second time in Python. Help text and placeholders are the form's own and stay in `InputForm.tsx`; the descriptions a model reads are `ScenarioUpdate`'s (`app/tools/models.py`) and are pinned.
 - **A draft becomes engine input on the server only.** The scenario draft (`app/tools/draft.py`) mirrors the calculator form, and `build_scenario_input` there is the one place its values turn into a `ScenarioInput`: the tools, shared links and the web app's run (`POST /api/optimize/draft`, which takes the draft the form holds) all go through it. Don't build engine input in TypeScript. The browser keeps only what the page shows before any request: the projected income by year and what is still missing (`frontend/src/lib/scenario/draft.ts`), held equal to the server's by the shared cases in `shared/fixtures/` (regenerate with `python -m scripts.generate_draft_fixtures`)
 - Methodology copy lives in `backend/app/content/methodology.json` with an identical copy at `frontend/src/content/methodology.json`
-- The reasoning trace (`app/engine/trace.py`) is the contract between engine and AI — keep it structured and complete
+- The reasoning trace (`app/engine/report/trace.py`) is the contract between engine and AI — keep it structured and complete
 - **Multi-year optimizer** is the only engine mode. `optimize()` in `optimizer.py` runs the dynamic programming search (`dp.py`), switches to `scipy.optimize.minimize` (SLSQP) when the user sets conversion limits, and checks the result against the bracket-fill curve (`curve_strategy.py`). No separate single-year path; a 1-year timeline is just `len(timeline) == 1`.
-- Engine files: `types.py` → `tax.py` / `state_tax.py` / `irmaa.py` / `aca.py` / `rmd.py` / `early_withdrawal.py` → `cashflow.py` → `heuristic.py` → `dp.py` → `optimizer.py` → `trace.py` → `demo.py`
+- Engine files: `types.py` → `tax.py` / `state_tax.py` / `irmaa.py` / `aca.py` / `rmd.py` / `early_withdrawal.py` → `cashflow.py` → `heuristic.py` → `dp.py` → `optimizer.py` → `report/` (the result: one module per topic, plus `trace.py`) → `demo.py`
 - **One year step.** `app/engine/cashflow.py` works out a year of the plan (RMD, conversion, the withdrawals that leave the household its after-tax spending, what pays the tax) and the plan's value. The optimizer, the projections and the year-by-year detail all go through it. The search (`dp.py`) works out many conversions at once with its own copy of the step (`_year_cash`), which `TestSearchUsesTheSameYear` holds equal to it, so a rule about money moving in a year is changed in those two places and nowhere else. `formal/lean/Lucerna/TaxPayment.lean` states what the step must keep true.
 
 ## Conversation tracing (Langfuse)
@@ -186,7 +186,7 @@ lucerna/
 │   │   │   ├── tax.py     # Federal tax bracket calculator
 │   │   │   ├── heuristic.py # Greedy bracket-fill initialization
 │   │   │   ├── optimizer.py # Multi-year NPV + scipy SLSQP optimizer
-│   │   │   ├── trace.py   # Reasoning trace generator
+│   │   │   ├── report/    # The result for a chosen schedule: yearly detail, RMD, IRMAA, early withdrawal, comparisons, reasoning trace
 │   │   │   └── demo.py    # Alex 3-year demo scenario
 │   │   ├── api/           # FastAPI route handlers
 │   │   ├── tools/         # Transport-neutral tools + scenario draft

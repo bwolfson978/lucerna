@@ -504,11 +504,6 @@ class RmdProjection(BaseModel):
     peak_rmd_year: int
 
 
-class NPVCurvePoint(BaseModel):
-    conversion_amount: float
-    npv: float
-
-
 class ConversionCurvePoint(WrittenWhole):
     """Pre-computed optimizer result at a specific total conversion cap.
     Powers the interactive slider on the frontend."""
