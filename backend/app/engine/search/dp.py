@@ -18,8 +18,8 @@ outside the accounts (``Plan.cash_value``). The state stays two balances because
 that withdrawal depends only on the year and the conversion, not on history.
 
 The search proposes a schedule; its value is always the exact walk
-(``calculate_npv``), and ``optimizer.optimize`` checks the proposal against the
-bracket-fill curve valued the same way.
+(``calculate_npv``), and the next steps of the search (``app.engine.search``) check
+the proposal against the bracket-fill curve valued the same way.
 
 ── Precision ────────────────────────────────────────────────────────────────
 
@@ -374,8 +374,8 @@ def dp_optimize(
 ) -> DPResult:
     """2D DP optimizer: state = (trad_balance, roth_balance).
 
-    Single pass. ``optimizer.optimize()`` calls ``_finalize_conversions``
-    afterward for $100 display precision.
+    Single pass. A later search step that changes the schedule rounds it to
+    $100 (``finalize_conversions``).
     """
 
     balance = scenario.traditional_ira_balance

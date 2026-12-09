@@ -1,19 +1,14 @@
-"""Tests for the curve strategy pattern and both strategy implementations."""
+"""Tests for the conversion curve: the bracket-fill candidates and their points."""
 
 import pytest
 
 from app.engine.cashflow import calculate_npv, fundable_conversions
-from app.engine.curve_strategy import (
-    DEFAULT_CURVE_STRATEGY,
-    _get_strategy,
-    build_curve_point,
-    generate_conversion_curve,
-)
-from app.engine.dp import dp_optimize
-from app.engine.heuristic import _global_bracket_fill_for_cap, bracket_fill_curve
 from app.engine.optimizer import optimize
+from app.engine.report.curve import build_curve_point, curve_point
 from app.engine.report.year_detail import build_year_detail
 from app.engine.retirement import resolve_states
+from app.engine.search.dp import dp_optimize
+from app.engine.search.heuristic import _global_bracket_fill_for_cap, curve_candidates
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput, YearDetail
 
 # ── Fixtures ──────────────────────────────────────────────────────────
@@ -38,67 +33,52 @@ def _simple_scenario(**kwargs) -> ScenarioInput:
     return ScenarioInput(**defaults)
 
 
+def _curve(scenario: ScenarioInput, n_curve_points: int):
+    return [
+        curve_point(scenario, c) for c in curve_candidates(scenario, n_curve_points=n_curve_points)
+    ]
+
+
 # ── Contract tests (both strategies) ─────────────────────────────────
 
 
-@pytest.mark.parametrize("strategy", ["bracket_fill"])
-class TestCurveStrategyContract:
-    """What any curve strategy must satisfy."""
+class TestCurveContract:
+    """What every curve must satisfy."""
 
-    def test_returns_expected_point_count(self, strategy):
+    def test_returns_expected_point_count(self):
         scenario = _simple_scenario()
-        curve = generate_conversion_curve(
-            scenario,
-            n_curve_points=20,
-            strategy=strategy,
-        )
+        curve = _curve(scenario, 20)
         assert len(curve) == 20
 
-    def test_first_point_zero(self, strategy):
+    def test_first_point_zero(self):
         scenario = _simple_scenario()
-        curve = generate_conversion_curve(
-            scenario,
-            n_curve_points=20,
-            strategy=strategy,
-        )
+        curve = _curve(scenario, 20)
         first = curve[0]
         assert first.total_cap == 0
         assert all(c == 0 for c in first.yearly_conversions)
         assert first.total_tax == 0
 
-    def test_conversions_within_budget(self, strategy):
+    def test_conversions_within_budget(self):
         scenario = _simple_scenario()
-        curve = generate_conversion_curve(
-            scenario,
-            n_curve_points=20,
-            strategy=strategy,
-        )
+        curve = _curve(scenario, 20)
         for pt in curve:
             total = sum(pt.yearly_conversions)
             # Allow $200 tolerance for rounding
             assert total <= pt.total_cap + 200, f"Conversions {total} exceed cap {pt.total_cap}"
 
-    def test_balance_constraint_respected(self, strategy):
+    def test_balance_constraint_respected(self):
         scenario = _simple_scenario()
         g = scenario.annual_growth_rate
-        curve = generate_conversion_curve(
-            scenario,
-            n_curve_points=20,
-            strategy=strategy,
-        )
+        curve = _curve(scenario, 20)
         for pt in curve:
             remaining = scenario.traditional_ira_balance
             for c in pt.yearly_conversions:
                 assert c <= remaining + 1, f"Conversion {c} exceeds balance {remaining}"
                 remaining = (remaining - c) * (1 + g)
 
-    def test_fields_populated(self, strategy):
+    def test_fields_populated(self):
         scenario = _simple_scenario()
-        curve = generate_conversion_curve(
-            scenario,
-            n_curve_points=10,
-            strategy=strategy,
-        )
+        curve = _curve(scenario, 10)
         for pt in curve:
             n = len(scenario.timeline)
             assert len(pt.yearly_conversions) == n
@@ -108,13 +88,9 @@ class TestCurveStrategyContract:
             assert isinstance(pt.npv, float)
             assert isinstance(pt.total_tax, float)
 
-    def test_nonzero_conversion_has_positive_tax(self, strategy):
+    def test_nonzero_conversion_has_positive_tax(self):
         scenario = _simple_scenario()
-        curve = generate_conversion_curve(
-            scenario,
-            n_curve_points=20,
-            strategy=strategy,
-        )
+        curve = _curve(scenario, 20)
         for pt in curve:
             if sum(pt.yearly_conversions) > 100:
                 assert pt.total_tax > 0
@@ -215,34 +191,10 @@ class TestBuildCurvePoint:
         assert pt_no.yearly_rmd_amounts[0] == 0
 
 
-# ── Dispatch tests ───────────────────────────────────────────────────
-
-
-class TestDispatch:
-    def test_default_is_bracket_fill(self):
-        assert DEFAULT_CURVE_STRATEGY == "bracket_fill"
-
-    def test_get_strategy_bracket_fill(self):
-        fn = _get_strategy("bracket_fill")
-        assert fn is bracket_fill_curve
-
-    def test_unknown_strategy_raises(self):
-        with pytest.raises(ValueError, match="Unknown curve strategy"):
-            _get_strategy("nonexistent")  # type: ignore[arg-type]
-
-    def test_override_parameter(self):
-        curve = generate_conversion_curve(
-            _simple_scenario(),
-            n_curve_points=5,
-            strategy="bracket_fill",
-        )
-        assert len(curve) == 5
-
-
 # ── Bracket-fill specific tests ──────────────────────────────────────
 
 
-class TestBracketFillStrategy:
+class TestBracketFill:
     def test_cheapest_brackets_filled_first(self):
         """At small budgets, only the lowest-rate brackets should be used."""
         scenario = _simple_scenario()
@@ -291,7 +243,7 @@ class TestPointsAreFundable:
 
     def test_a_point_lists_only_fundable_conversions_and_their_total(self):
         scenario = self._retiree()
-        curve = generate_conversion_curve(scenario, n_curve_points=40)
+        curve = _curve(scenario, 40)
         for point in curve:
             fundable = fundable_conversions(scenario, point.yearly_conversions)
             assert point.yearly_conversions == pytest.approx(fundable)
@@ -301,7 +253,7 @@ class TestPointsAreFundable:
             )
 
     def test_totals_are_distinct_and_rising(self):
-        curve = generate_conversion_curve(self._retiree(), n_curve_points=40)
+        curve = _curve(self._retiree(), 40)
         totals = [round(p.total_cap) for p in curve]
         assert totals == sorted(set(totals))
         # Spending takes part of the $400,000, so the largest total is below it

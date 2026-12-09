@@ -12,7 +12,7 @@ The codebase still uses the original project name, **Lucerna**, in package names
 ## How it works
 
 - **Deterministic engine, AI explanation.** The engine in `backend/app/engine/` does all the math: federal and state income tax, IRMAA, ACA premium credits, RMDs, Social Security and inflation. It produces a structured reasoning trace, and the model only turns that trace into plain English. The model never computes financial results.
-- **Optimizer.** A dynamic programming search over yearly conversion amounts (`dp.py`) finds the schedule with the highest after-tax wealth. When the user sets limits (a cap per year, a bracket ceiling), SLSQP (`optimizer.py`) solves the constrained version, and a bracket-fill curve (`curve_strategy.py`) checks the result.
+- **Optimizer.** A dynamic programming search over yearly conversion amounts (`search/dp.py`) finds the schedule with the highest after-tax wealth. When the user sets limits (a cap per year, a bracket ceiling), SLSQP solves the constrained version; otherwise a short list of steps (`STEPS` in `search/__init__.py`) checks the result against a bracket-fill curve and improves it.
 - **One tool surface.** The MCP server (`backend/app/mcp/`, tool logic in `backend/app/tools/`) is the only place tools are defined. The website's assistant is an MCP client of it, so the web app, Claude and ChatGPT all call the same tools.
 - **MCP Apps.** Result cards are MCP App Views owned by the server (`mcp-views/`, built into `backend/app/mcp/views/`). They are built from the same React components in `ui/` that the website renders natively.
 

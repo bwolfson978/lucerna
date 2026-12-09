@@ -4,14 +4,14 @@ import numpy as np
 import pytest
 
 from app.engine.cashflow import calculate_npv, plan_for
-from app.engine.dp import (
+from app.engine.optimizer import optimize
+from app.engine.rmd import calculate_rmd
+from app.engine.search.dp import (
     _dp_backward_2d,
     _post_timeline_values,
     _year_cash,
     dp_optimize,
 )
-from app.engine.optimizer import optimize
-from app.engine.rmd import calculate_rmd
 from app.engine.tax import calculate_federal_tax, vectorized_federal_tax
 from app.engine.types import ConversionTaxSource, FilingStatus, PlanYear, ScenarioInput
 
@@ -120,7 +120,7 @@ class TestDPBeatsScipyOrMatches:
 
     def test_simple_3year(self):
         """DP NPV >= scipy NPV on a simple 3-year scenario."""
-        from app.engine.optimizer import _finalize_conversions, _run_scipy
+        from app.engine.search.steps import _finalize_conversions, _run_scipy
 
         scenario = _simple_scenario()
         n = len(scenario.timeline)

@@ -2,7 +2,7 @@
 
 Eliminates the duplicated pattern of computing
   tax(income + conversion) - tax(income)
-that previously appeared in optimizer.py, dp.py, curve_strategy.py, trace.py,
+that previously appeared across the search, the curve, the reasoning trace
 and aca.py. All modules now call through this single module for conversion
 cost calculations.
 """
