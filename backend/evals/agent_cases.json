@@ -85,7 +85,7 @@
       "id": "explain-medicare-bump",
       "category": "explanation",
       "judge": ["answers_the_question"],
-      "turns": ["We were both born in January 1960, married, retired in Florida and living on our accounts now. $2.6 million in traditional IRAs, $80,000 in Roth, spending $130,000 a year. Social Security starts at 67: $42,000 for me and $30,000 for my spouse.", "Run it.", "Why is the 2029 conversion so much bigger than the other years?"],
+      "turns": ["We were both born in January 1960, married, retired in Florida, and our withdrawals started this year at 66. $2.6 million in traditional IRAs, $80,000 in Roth, spending $130,000 a year. Social Security starts at 67: $42,000 for me and $30,000 for my spouse.", "Run it.", "Why is the 2029 conversion so much bigger than the other years?"],
       "expect": {"reply_mentions_any": ["IRMAA", "Medicare", "surcharge"]}
     },
     {
