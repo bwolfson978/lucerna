@@ -15,17 +15,16 @@ export default function Home() {
       <Header />
       <main className="flex flex-col">
         {/* Hero */}
-        <section className="relative overflow-hidden px-default pb-12 pt-6 sm:px-7 sm:pb-16 sm:pt-14 lg:pb-[90px] lg:pt-20">
+        <section className="relative overflow-hidden px-default pb-12 pt-6 sm:px-7 sm:pb-16 sm:pt-14 lg:pb-[90px] lg:pt-12">
           <div className="hero-wash" />
           <div className="relative mx-auto max-w-wide">
-            <div className="mx-auto max-w-[980px] text-center">
+            <div className="mx-auto max-w-[980px] text-center lg:max-w-none">
               <Reveal
                 as="h1"
-                className="display-heading text-[2.1rem] leading-[1.08] sm:text-display-xl"
+                className="display-heading text-[2.1rem] leading-[1.08] sm:text-display-xl lg:text-[3.4rem]"
               >
                 Your <span className="whitespace-nowrap">in-between</span> years
-                <br />
-                <em>are a tax opportunity.</em>
+                <br className="lg:hidden" /> <em>are a tax opportunity.</em>
               </Reveal>
             </div>
             <Reveal delay={1} className="mt-5 sm:mt-10">
