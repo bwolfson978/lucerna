@@ -497,6 +497,9 @@ export const flows = {
         await addSs.click()
         await fill('Yearly amount', 46000)
         await fill('Monthly amount', 3800)
+        await shot('income-source', 'Adding Social Security', {
+          element: page.getByRole('button', { name: 'Done' }).locator('xpath=../..'),
+        })
         await page.getByRole('button', { name: 'Done' }).click()
         await addSs.click()
         await fill('Yearly amount', 14000)
