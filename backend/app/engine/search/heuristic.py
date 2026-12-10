@@ -7,8 +7,9 @@ import numpy as np
 from app.engine.cashflow import calculate_npv, fundable_conversions
 from app.engine.constants import RETIREMENT_SPENDING_RATE, round_to_resolution
 from app.engine.rmd import calculate_rmd, rmd_start_age
+from app.engine.rules import plan_rules
 from app.engine.state_tax import get_state_marginal_rate
-from app.engine.tax import BRACKETS, STANDARD_DEDUCTION, get_marginal_rate
+from app.engine.tax import get_marginal_rate
 from app.engine.types import ScenarioInput
 
 
@@ -27,13 +28,14 @@ def _estimate_retirement_rate(scenario: ScenarioInput) -> float:
         years_to_retire = max(0, scenario.drawdown_start_age - scenario.age)
         future_balance = total_balance * (1 + scenario.real_growth_rate) ** max(1, years_to_retire)
         spending = future_balance * RETIREMENT_SPENDING_RATE
-    rate = get_marginal_rate(spending, scenario.filing_status)
+    rules = plan_rules(scenario)
+    rate = get_marginal_rate(rules.federal, spending, scenario.filing_status)
 
     # Add retirement state marginal rate if applicable
     ret_state = scenario.retirement_state or scenario.state
     if ret_state:
         rate += get_state_marginal_rate(
-            spending, ret_state, scenario.filing_status, scenario.custom_state_rate
+            rules, spending, ret_state, scenario.filing_status, scenario.custom_state_rate
         )
 
     return rate
@@ -51,8 +53,9 @@ def greedy_bracket_fill(scenario: ScenarioInput) -> list[float]:
     - The fallback if scipy doesn't converge
     """
     retirement_rate = _estimate_retirement_rate(scenario)
-    brackets = BRACKETS[scenario.filing_status]
-    deduction = STANDARD_DEDUCTION[scenario.filing_status]
+    federal = plan_rules(scenario).federal
+    brackets = federal.brackets[scenario.filing_status]
+    deduction = federal.standard_deduction[scenario.filing_status]
 
     remaining_balance = scenario.traditional_ira_balance
     conversions: list[float] = []
@@ -74,15 +77,15 @@ def greedy_bracket_fill(scenario: ScenarioInput) -> list[float]:
         # Find how much room there is in brackets up to and including the retirement rate
         fill_target = 0.0
         for bracket in brackets:
-            if bracket["rate"] > retirement_rate:
+            if bracket.rate > retirement_rate:
                 break
-            bracket_top = bracket["max"]
+            bracket_top = bracket.max
             if bracket_top == float("inf"):
                 break
             if taxable_income >= bracket_top:
                 continue
             # Room in this bracket
-            room = bracket_top - max(taxable_income, bracket["min"])
+            room = bracket_top - max(taxable_income, bracket.min)
             fill_target += room
 
         conversion = min(fill_target, remaining_balance)
@@ -114,8 +117,9 @@ def _global_bracket_fill_for_cap(
     if total_cap <= 0 or n_years == 0:
         return [0.0] * n_years
 
-    brackets = BRACKETS[scenario.filing_status]
-    deduction = STANDARD_DEDUCTION[scenario.filing_status]
+    federal = plan_rules(scenario).federal
+    brackets = federal.brackets[scenario.filing_status]
+    deduction = federal.standard_deduction[scenario.filing_status]
     g = scenario.real_growth_rate
 
     # Pre-compute balance available at each year if nothing else is converted
@@ -154,9 +158,9 @@ def _global_bracket_fill_for_cap(
             slots.append((0.0, t, deduction_gap))
 
         for bracket in brackets:
-            rate = bracket["rate"]
-            b_min = bracket["min"]
-            b_max = bracket["max"]
+            rate = bracket.rate
+            b_min = bracket.min
+            b_max = bracket.max
 
             if b_max == float("inf"):
                 # Cap top bracket room at IRA balance (generous bound)

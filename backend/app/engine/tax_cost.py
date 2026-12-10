@@ -18,34 +18,24 @@ __all__ = [
 from dataclasses import replace
 
 from app.engine.aca import calculate_subsidy_loss
-from app.engine.state_tax import (
-    calculate_state_tax,
-    get_state_marginal_rate,
-)
-from app.engine.tax import calculate_federal_tax, get_marginal_rate
 from app.engine.types import FilingStatus, HealthcareInput
 from app.engine.year_tax import YearTax
 
 # Dollars added to measure a marginal state rate
 MARGINAL_STEP = 100.0
 
-# Every function takes an optional ``year``: the timeline year's YearTax, which
-# taxes only the taxable part of Social Security and applies the 65+ deduction.
-# Without it, incomes are taxed as ordinary income in full.
+# Every function takes ``year``: the timeline year's YearTax, with the year's rules,
+# which taxes only the taxable part of Social Security and applies the 65+ deduction.
 
 
 def federal_tax_on_conversion(
     base_income: float,
     conversion: float,
     filing_status: FilingStatus,
-    year: YearTax | None = None,
+    year: YearTax,
 ) -> float:
     """Federal tax cost of converting `conversion` on top of `base_income`."""
-    if year is not None:
-        return year.federal(base_income + conversion) - year.federal(base_income)
-    return calculate_federal_tax(base_income + conversion, filing_status) - calculate_federal_tax(
-        base_income, filing_status
-    )
+    return year.federal(base_income + conversion) - year.federal(base_income)
 
 
 def state_tax_on_conversion(
@@ -53,18 +43,14 @@ def state_tax_on_conversion(
     conversion: float,
     state: str | None,
     filing_status: FilingStatus,
-    custom_state_rate: float | None = None,
-    year: YearTax | None = None,
+    custom_state_rate: float | None,
+    year: YearTax,
 ) -> float:
     """State tax cost of a conversion. Returns 0 if no state is provided."""
     if not state:
         return 0.0
-    if year is not None:
-        year = replace(year, state=state, custom_state_rate=custom_state_rate)
-        return year.state_tax(base_income + conversion) - year.state_tax(base_income)
-    return calculate_state_tax(
-        base_income + conversion, state, filing_status, custom_state_rate
-    ) - calculate_state_tax(base_income, state, filing_status, custom_state_rate)
+    year = replace(year, state=state, custom_state_rate=custom_state_rate)
+    return year.state_tax(base_income + conversion) - year.state_tax(base_income)
 
 
 def total_conversion_cost(
@@ -75,7 +61,8 @@ def total_conversion_cost(
     custom_state_rate: float | None = None,
     healthcare: HealthcareInput | None = None,
     is_aca_year: bool = False,
-    year: YearTax | None = None,
+    *,
+    year: YearTax,
 ) -> float:
     """Total marginal cost of a Roth conversion (federal + state + ACA subsidy loss)."""
     cost = federal_tax_on_conversion(base_income, conversion, filing_status, year)
@@ -85,6 +72,7 @@ def total_conversion_cost(
 
     if healthcare and is_aca_year and conversion > 0:
         cost += calculate_subsidy_loss(
+            year.rules.aca,
             base_income,
             conversion,
             healthcare.household_size,
@@ -100,25 +88,16 @@ def combined_marginal_rate(
     filing_status: FilingStatus,
     state: str | None = None,
     custom_state_rate: float | None = None,
-    year: YearTax | None = None,
+    *,
+    year: YearTax,
 ) -> float:
     """Combined federal + state marginal rate at the given income + conversion level."""
     income = base_income + conversion
-    if year is not None:
-        rate = year.federal_bracket(income)
-        if state:
-            # Measured on the year's own state tax, so exempt income (Social
-            # Security, IRA money in some states) adds nothing
-            year = replace(year, state=state, custom_state_rate=custom_state_rate)
-            step = MARGINAL_STEP
-            rate += (year.state_tax(income + step) - year.state_tax(income)) / step
-        return rate
-    rate = get_marginal_rate(income, filing_status)
+    rate = year.federal_bracket(income)
     if state:
-        rate += get_state_marginal_rate(
-            income,
-            state,
-            filing_status,
-            custom_state_rate,
-        )
+        # Measured on the year's own state tax, so exempt income (Social
+        # Security, IRA money in some states) adds nothing
+        year = replace(year, state=state, custom_state_rate=custom_state_rate)
+        step = MARGINAL_STEP
+        rate += (year.state_tax(income + step) - year.state_tax(income)) / step
     return rate

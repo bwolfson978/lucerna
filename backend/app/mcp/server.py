@@ -45,14 +45,14 @@ from app.mcp.limits import (
     next_reset,
 )
 from app.tools import core, feedback
-from app.tools.draft import ScenarioDraft, current_year
+from app.tools.draft import ScenarioDraft, current_rules, current_year
 from app.tools.links import full_results_url, site_url, tagged
 from app.tools.models import MethodologyTopic, ScenarioUpdate
 from app.tools.outputs import Analysis, WhatIf
 from app.tools.views import VIEW_META_KEY, browser_result, result_view
 
-INSTRUCTIONS = """Roth Conversions Optimizer runs a deterministic multi-year optimizer that finds the Roth \
-conversion schedule with the highest after-tax wealth for a scenario, using 2026 federal and \
+INSTRUCTIONS = f"""Roth Conversions Optimizer runs a deterministic multi-year optimizer that finds the Roth \
+conversion schedule with the highest after-tax wealth for a scenario, using {current_rules().year} federal and \
 state brackets, RMDs, IRMAA and ACA subsidies. Results are educational scenario analysis, not \
 financial advice: present them as "the analysis shows" and as trade-offs, never as \
 instructions. Quote numbers only from tool results. Required inputs: the month and year the user was \
@@ -486,7 +486,7 @@ async def compare_roth_scenarios(
     title="Get tax brackets",
     annotations=_READ_ONLY,
     meta=_NO_AUTH,
-    description="2026 federal (and optionally state) income tax brackets and standard deductions.",
+    description=f"{current_rules().year} federal (and optionally state) income tax brackets and standard deductions.",
 )
 @_tracked
 async def get_tax_brackets(
@@ -494,7 +494,7 @@ async def get_tax_brackets(
     state: Annotated[str | None, Field(description="Optional two-letter state code")] = None,
 ) -> CallToolResult:
     try:
-        return _result(core.tax_brackets(filing_status, state))
+        return _result(core.tax_brackets(current_rules(), filing_status, state))
     except core.ToolError as err:
         return _error(str(err))
 

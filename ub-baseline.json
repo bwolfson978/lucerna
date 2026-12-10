@@ -26,8 +26,6 @@
       "app.engine.search.steps._refine_within_grid": 14.0,
       "app.engine.search.steps._run_scipy": 10.0,
       "app.engine.search.steps.with_conversion_ladder": 11.0,
-      "app.engine.state_tax._load_tax_data": 11.8,
-      "app.engine.state_tax.get_all_states": 17.0,
       "app.engine.state_tax.get_state_marginal_rate": 11.7,
       "app.engine.state_tax.retirement_exclusion": 11.0,
       "app.main._verify_metrics_token": 13.3,
@@ -43,8 +41,7 @@
       "app.tools.feedback.submit": 11.1
     },
     "duplicates": {
-      "app/agent/demo.py | app/agent/offline.py": 1,
-      "app/engine/tax.py | app/engine/tax.py": 1
+      "app/agent/demo.py | app/agent/offline.py": 1
     }
   },
   "frontend": {

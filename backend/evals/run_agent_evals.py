@@ -54,9 +54,7 @@ from app.agent.loop import run_turn
 from app.agent.model import ModelClient
 from app.agent.observability import TurnTrace
 from app.config import settings
-from app.engine.state_tax import _TAX_DATA
-from app.engine.tax import BRACKETS
-from app.tools.draft import ScenarioDraft
+from app.tools.draft import ScenarioDraft, current_rules
 from evals.judges import JudgeClient, load_judges
 
 HERE = Path(__file__).resolve().parent
@@ -106,7 +104,9 @@ _NOT_A_BRACKET = re.compile(
     rf"\b(?:no|not|isn't|aren't|never)\b[^.!?\n]{{0,30}}?{_NAMED_BRACKETS}", re.I
 )
 FEDERAL_BRACKET_RATES = frozenset(
-    round(b["rate"] * 100, 2) for brackets in BRACKETS.values() for b in brackets
+    round(b.rate * 100, 2)
+    for brackets in current_rules().federal.brackets.values()
+    for b in brackets
 )
 
 
@@ -185,11 +185,12 @@ def named_bracket_rates(text: str) -> list[float]:
 
 def state_bracket_rates(codes) -> set[float]:
     """Bracket rates, in percent, of the given states (unknown codes add nothing)."""
-    states = _TAX_DATA.get("states", {})
+    states = (current_rules().states.get(str(code).upper()) for code in codes)
     return {
-        round(b["rate"] * 100, 2)
-        for code in codes
-        for brackets in states.get(str(code).upper(), {}).get("brackets", {}).values()
+        round(b.rate * 100, 2)
+        for state in states
+        if state and state.brackets
+        for brackets in state.brackets.values()
         for b in brackets
     }
 

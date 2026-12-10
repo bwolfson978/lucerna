@@ -3,102 +3,114 @@
 from app.engine.cashflow import calculate_npv
 from app.engine.irmaa import (
     IRMAA_LOOKBACK_YEARS,
-    IRMAA_TIERS,
     MEDICARE_START_AGE,
     calculate_irmaa,
     irmaa_surcharge_loss,
     irmaa_tier_index,
     vectorized_irmaa_surcharge_loss,
 )
+from app.engine.rules import rules_for
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
+
+
+# The year's tier tops, so these tests hold when a new year's rules arrive
+MFJ_TOP = [t.mfj_max for t in RULES.irmaa.tiers]
+SINGLE_TOP = [t.single_max for t in RULES.irmaa.tiers]
 
 
 class TestIrmaaTierIndex:
     def test_mfj_below_first_threshold(self):
-        assert irmaa_tier_index(150_000, FilingStatus.MFJ) == 0
+        assert irmaa_tier_index(RULES.irmaa, 150_000, FilingStatus.MFJ) == 0
 
     def test_mfj_at_first_threshold(self):
-        assert irmaa_tier_index(218_000, FilingStatus.MFJ) == 0
+        assert irmaa_tier_index(RULES.irmaa, MFJ_TOP[0], FilingStatus.MFJ) == 0
 
     def test_mfj_just_above_first_threshold(self):
-        assert irmaa_tier_index(218_001, FilingStatus.MFJ) == 1
+        assert irmaa_tier_index(RULES.irmaa, MFJ_TOP[0] + 1, FilingStatus.MFJ) == 1
 
     def test_mfj_second_tier(self):
-        assert irmaa_tier_index(280_000, FilingStatus.MFJ) == 2
+        assert irmaa_tier_index(RULES.irmaa, MFJ_TOP[1] + 1, FilingStatus.MFJ) == 2
 
     def test_mfj_top_tier(self):
-        assert irmaa_tier_index(1_000_000, FilingStatus.MFJ) == 5
+        assert irmaa_tier_index(RULES.irmaa, 1_000_000, FilingStatus.MFJ) == 5
 
     def test_single_below_threshold(self):
-        assert irmaa_tier_index(80_000, FilingStatus.SINGLE) == 0
+        assert irmaa_tier_index(RULES.irmaa, 80_000, FilingStatus.SINGLE) == 0
 
     def test_single_at_first_threshold(self):
-        assert irmaa_tier_index(109_000, FilingStatus.SINGLE) == 0
+        assert irmaa_tier_index(RULES.irmaa, SINGLE_TOP[0], FilingStatus.SINGLE) == 0
 
     def test_single_first_tier(self):
-        assert irmaa_tier_index(115_000, FilingStatus.SINGLE) == 1
+        assert irmaa_tier_index(RULES.irmaa, SINGLE_TOP[0] + 1, FilingStatus.SINGLE) == 1
 
     def test_single_thresholds_are_half_of_mfj(self):
         # Tiers 0-3: single thresholds are exactly half of MFJ
         # Tier 4 diverges ($500K single vs $750K MFJ) per IRS schedule
-        for tier in IRMAA_TIERS[:4]:
-            mfj_max = tier["mfj_max"]
-            single_max = tier["single_max"]
-            assert single_max == mfj_max / 2, f"Tier {tier['tier']}: {single_max} != {mfj_max}/2"
+        for tier in RULES.irmaa.tiers[:4]:
+            mfj_max = tier.mfj_max
+            single_max = tier.single_max
+            assert single_max == mfj_max / 2, f"{single_max} != {mfj_max}/2"
 
 
 class TestCalculateIrmaa:
     def test_no_surcharge_mfj_below_threshold(self):
-        assert calculate_irmaa(100_000, FilingStatus.MFJ) == 0.0
+        assert calculate_irmaa(RULES.irmaa, 100_000, FilingStatus.MFJ) == 0.0
 
     def test_no_surcharge_single_below_threshold(self):
-        assert calculate_irmaa(80_000, FilingStatus.SINGLE) == 0.0
+        assert calculate_irmaa(RULES.irmaa, 80_000, FilingStatus.SINGLE) == 0.0
 
     def test_mfj_first_tier_doubles_for_couple(self):
         # MFJ = 2 people on Medicare, so 2x the per-person cost
-        per_person = IRMAA_TIERS[1]["annual_per_person"]
-        assert calculate_irmaa(220_000, FilingStatus.MFJ) == per_person * 2
+        per_person = RULES.irmaa.tiers[1].annual_per_person
+        assert calculate_irmaa(RULES.irmaa, MFJ_TOP[0] + 1, FilingStatus.MFJ) == per_person * 2
 
     def test_single_first_tier_one_person(self):
-        per_person = IRMAA_TIERS[1]["annual_per_person"]
-        assert calculate_irmaa(115_000, FilingStatus.SINGLE) == per_person * 1
+        per_person = RULES.irmaa.tiers[1].annual_per_person
+        assert (
+            calculate_irmaa(RULES.irmaa, SINGLE_TOP[0] + 1, FilingStatus.SINGLE) == per_person * 1
+        )
 
     def test_mfj_tier2_cost(self):
-        per_person = IRMAA_TIERS[2]["annual_per_person"]
-        assert calculate_irmaa(280_000, FilingStatus.MFJ) == per_person * 2
+        per_person = RULES.irmaa.tiers[2].annual_per_person
+        assert calculate_irmaa(RULES.irmaa, MFJ_TOP[1] + 1, FilingStatus.MFJ) == per_person * 2
 
     def test_step_function_no_gradual_increase(self):
         # Within a tier, the cost is flat (not proportional to income)
-        cost_at_220k = calculate_irmaa(220_000, FilingStatus.MFJ)
-        cost_at_250k = calculate_irmaa(250_000, FilingStatus.MFJ)
-        assert cost_at_220k == cost_at_250k
+        assert calculate_irmaa(RULES.irmaa, MFJ_TOP[0] + 1, FilingStatus.MFJ) == calculate_irmaa(
+            RULES.irmaa, MFJ_TOP[1], FilingStatus.MFJ
+        )
 
 
 class TestIrmaaSurchargeLoss:
     def test_no_tier_crossing_zero_cost(self):
         # $150K base, $40K conversion = $190K total — still under $218K threshold
-        cost = irmaa_surcharge_loss(150_000, 40_000, FilingStatus.MFJ)
+        cost = irmaa_surcharge_loss(RULES.irmaa, 150_000, 40_000, FilingStatus.MFJ)
         assert cost == 0.0
 
     def test_tier_crossing_has_cost(self):
         # $180K base, $50K conversion = $230K total — crosses $218K threshold
-        cost = irmaa_surcharge_loss(180_000, 50_000, FilingStatus.MFJ)
-        per_person = IRMAA_TIERS[1]["annual_per_person"]
+        cost = irmaa_surcharge_loss(RULES.irmaa, 180_000, 50_000, FilingStatus.MFJ)
+        per_person = RULES.irmaa.tiers[1].annual_per_person
         assert cost == per_person * 2
 
     def test_zero_conversion_always_zero(self):
-        assert irmaa_surcharge_loss(300_000, 0, FilingStatus.MFJ) == 0.0
-        assert irmaa_surcharge_loss(100_000, 0, FilingStatus.SINGLE) == 0.0
+        assert irmaa_surcharge_loss(RULES.irmaa, 300_000, 0, FilingStatus.MFJ) == 0.0
+        assert irmaa_surcharge_loss(RULES.irmaa, 100_000, 0, FilingStatus.SINGLE) == 0.0
 
     def test_already_in_tier_no_additional_cost_within_tier(self):
-        # $220K base already in tier 1 for MFJ; $10K more stays in tier 1
-        cost = irmaa_surcharge_loss(220_000, 10_000, FilingStatus.MFJ)
+        # Already in tier 1 for MFJ; $10K more stays in tier 1
+        cost = irmaa_surcharge_loss(RULES.irmaa, MFJ_TOP[0] + 1, 10_000, FilingStatus.MFJ)
         assert cost == 0.0
 
     def test_crossing_multiple_tiers(self):
-        # $190K base, $200K conversion = $390K total — crosses into tier 3 for MFJ ($342K-$410K)
-        cost = irmaa_surcharge_loss(190_000, 200_000, FilingStatus.MFJ)
-        expected = IRMAA_TIERS[3]["annual_per_person"] * 2  # tier 3 (0-indexed)
+        # From under the first tier into tier 3
+        cost = irmaa_surcharge_loss(
+            RULES.irmaa, 190_000, MFJ_TOP[2] + 1 - 190_000, FilingStatus.MFJ
+        )
+        expected = RULES.irmaa.tiers[3].annual_per_person * 2  # tier 3 (0-indexed)
         assert cost == expected
 
 
@@ -107,7 +119,9 @@ class TestVectorizedIrmaaSurchargeLoss:
         import numpy as np
 
         conversions = np.array([10_000.0, 20_000.0, 30_000.0])
-        result = vectorized_irmaa_surcharge_loss(100_000, conversions, FilingStatus.MFJ)
+        result = vectorized_irmaa_surcharge_loss(
+            RULES.irmaa, 100_000, conversions, FilingStatus.MFJ
+        )
         # 100K + 30K = 130K, still under 218K threshold
         assert all(r == 0.0 for r in result)
 
@@ -116,19 +130,19 @@ class TestVectorizedIrmaaSurchargeLoss:
 
         base = 180_000
         conversions = np.array([10_000.0, 30_000.0, 50_000.0, 100_000.0])
-        result = vectorized_irmaa_surcharge_loss(base, conversions, FilingStatus.MFJ)
+        result = vectorized_irmaa_surcharge_loss(RULES.irmaa, base, conversions, FilingStatus.MFJ)
         for i, c in enumerate(conversions):
-            expected = irmaa_surcharge_loss(base, float(c), FilingStatus.MFJ)
+            expected = irmaa_surcharge_loss(RULES.irmaa, base, float(c), FilingStatus.MFJ)
             assert abs(result[i] - expected) < 0.01, f"Mismatch at conversion={c}"
 
     def test_step_function_shape(self):
         import numpy as np
 
-        # Fine grid straddling the $218K threshold
-        base = 200_000
+        # Fine grid straddling the first threshold
+        base = MFJ_TOP[0] - 10_000
         conversions = np.linspace(0, 20_000, 100)
-        result = vectorized_irmaa_surcharge_loss(base, conversions, FilingStatus.MFJ)
-        # Should be 0 for small conversions, then jump at the $18K threshold
+        result = vectorized_irmaa_surcharge_loss(RULES.irmaa, base, conversions, FilingStatus.MFJ)
+        # 0 for small conversions, then a jump at the threshold
         assert result[0] == 0.0
         assert result[-1] > 0.0
 
@@ -260,10 +274,10 @@ class TestIrmaaIntegration:
 
 
 def test_surcharge_counts_only_the_people_on_medicare():
-    magi = IRMAA_TIERS[2]["mfj_max"] - 1
-    both = calculate_irmaa(magi, FilingStatus.MFJ)
-    assert calculate_irmaa(magi, FilingStatus.MFJ, persons=1) == both / 2
-    assert calculate_irmaa(magi, FilingStatus.MFJ, persons=0) == 0
+    magi = RULES.irmaa.tiers[2].mfj_max - 1
+    both = calculate_irmaa(RULES.irmaa, magi, FilingStatus.MFJ)
+    assert calculate_irmaa(RULES.irmaa, magi, FilingStatus.MFJ, persons=1) == both / 2
+    assert calculate_irmaa(RULES.irmaa, magi, FilingStatus.MFJ, persons=0) == 0
 
 
 def _couple_at_63(income: float = 20_000) -> ScenarioInput:
@@ -282,7 +296,7 @@ def test_watch_finds_years_kept_just_under_a_surcharge_threshold():
     from app.engine.report.irmaa import irmaa_watch
 
     scenario = _couple_at_63()
-    threshold = IRMAA_TIERS[0]["mfj_max"] * lookback_threshold_scale(scenario.inflation_rate)
+    threshold = RULES.irmaa.tiers[0].mfj_max * lookback_threshold_scale(scenario.inflation_rate)
     assert irmaa_watch(scenario, [threshold - 20_000 - 2_000]) == [2026]
     assert irmaa_watch(scenario, [50_000.0]) == []
 
@@ -305,14 +319,14 @@ def test_a_household_on_medicare_hears_surcharges_are_counted_even_when_none_are
     without surcharges said nothing about them."""
     from app.engine.report.irmaa import build_irmaa_summary
 
-    summary = build_irmaa_summary(None, None, [])
+    summary = build_irmaa_summary(RULES.irmaa, None, None, [])
     assert "counted" in summary.explanation
     assert "trigger none" in summary.explanation
 
-    summary = build_irmaa_summary(None, None, [2029, 2030, 2031, 2032, 2035])
+    summary = build_irmaa_summary(RULES.irmaa, None, None, [2029, 2030, 2031, 2032, 2035])
     assert "Income in 2029 to 2032 and 2035 stays just under" in summary.explanation
 
-    assert build_irmaa_summary(None, None, None) is None
+    assert build_irmaa_summary(RULES.irmaa, None, None, None) is None
 
 
 def test_years_read_as_runs():
@@ -344,7 +358,7 @@ def test_surcharges_with_the_schedule_alone_have_no_difference_to_report():
         peak_irmaa_year=2028,
         peak_irmaa_amount=2_297,
     )
-    summary = build_irmaa_summary(projection, None, [])
+    summary = build_irmaa_summary(RULES.irmaa, projection, None, [])
     assert summary.total_irmaa_with_conversion == 2_297
     assert "irmaa_additional_cost" not in summary
     assert "$2,297 in total IRMAA surcharges" in summary.explanation
@@ -385,7 +399,7 @@ class TestYearsThePlanTakesPastAThreshold:
 
         with_plan = _surcharges((2029, 1, 2_296.8))
         text = build_irmaa_summary(
-            with_plan, None, [2026, 2029, 2035, 2036, 2037, 2038]
+            RULES.irmaa, with_plan, None, [2026, 2029, 2035, 2036, 2037, 2038]
         ).explanation
         assert (
             "Income in 2029 goes past the first surcharge threshold, adding $2,297 to "
@@ -399,7 +413,7 @@ class TestYearsThePlanTakesPastAThreshold:
 
         with_plan = _surcharges((2029, 1, 2_296.8), (2040, 1, 2_296.8), (2041, 2, 5_769.6))
         without = _surcharges((2040, 1, 2_296.8), (2041, 1, 2_296.8))
-        text = build_irmaa_summary(with_plan, without, []).explanation
+        text = build_irmaa_summary(RULES.irmaa, with_plan, without, []).explanation
         assert "Income in 2029 goes past the first surcharge threshold, adding $2,297" in text
         assert "Income in 2041 goes past the second surcharge threshold, adding $5,770" in text
         assert "2040" not in text
@@ -408,7 +422,7 @@ class TestYearsThePlanTakesPastAThreshold:
         from app.engine.report.irmaa import build_irmaa_summary
 
         same = _surcharges((2040, 1, 2_296.8))
-        text = build_irmaa_summary(same, same, [2030]).explanation
+        text = build_irmaa_summary(RULES.irmaa, same, same, [2030]).explanation
         assert "goes past" not in text
         assert "flat amount" not in text
         assert "Income in 2030 stays just under a surcharge threshold." in text

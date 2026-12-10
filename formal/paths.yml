@@ -20,7 +20,8 @@ ReplyRating:
   - backend/app/agent/feedback.py
 FederalTax:
   - backend/app/engine/tax.py
-  - backend/data/tax_brackets_*.json
+  - backend/app/engine/rules.py
+  - backend/data/rules/*.json
 SocialSecurity:
   - backend/app/engine/year_tax.py
 RmdStartAge:

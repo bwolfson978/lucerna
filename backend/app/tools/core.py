@@ -18,8 +18,7 @@ from pathlib import Path
 from app.engine.constants import OUTSIDE_TAX_DRAG
 from app.engine.inflation import nominal_scale
 from app.engine.optimizer import optimize
-from app.engine.state_tax import _TAX_DATA
-from app.engine.tax import BRACKETS, STANDARD_DEDUCTION
+from app.engine.rules import Bracket, RetirementIncome, RetirementTier, TaxRules
 from app.engine.types import (
     ConversionTaxSource,
     FilingStatus,
@@ -496,66 +495,62 @@ def compare_results(
 # --------------------------------------------------------------------------
 
 
-def _tier_amount(tier: dict, key: str) -> float | str:
-    amount = tier["amount"]
+def _tier_amount(tier: RetirementTier, filing_status: FilingStatus) -> float | str:
+    amount = tier.amount
     if isinstance(amount, dict):
-        amount = amount[key]
+        amount = amount[filing_status]
     return "no limit" if amount is None else amount
 
 
-def tax_brackets(filing_status: FilingStatus, state: str | None = None) -> dict:
-    def serialize(brackets: list[dict]) -> list[dict]:
-        return [
-            {
-                "rate": b["rate"],
-                "income_from": b["min"],
-                "income_to": None if b["max"] == float("inf") else b["max"],
-            }
-            for b in brackets
-        ]
+def _brackets(brackets: list[Bracket]) -> list[dict]:
+    return [
+        {
+            "rate": b.rate,
+            "income_from": b.min,
+            "income_to": None if b.max == float("inf") else b.max,
+        }
+        for b in brackets
+    ]
 
+
+def _retirement_income(rule: RetirementIncome | None, filing_status: FilingStatus) -> dict:
+    if rule is None:
+        return {"summary": "IRA and 401(k) withdrawals and Roth conversions are taxed in full."}
+    return {
+        "summary": rule.summary,
+        "exclusions_by_age": [
+            {"from_age": tier.min_age, "max_excluded_per_year": _tier_amount(tier, filing_status)}
+            for tier in rule.tiers
+        ],
+        **({"note": rule.note} if rule.note else {}),
+        "sources": rule.sources,
+    }
+
+
+def tax_brackets(rules: TaxRules, filing_status: FilingStatus, state: str | None = None) -> dict:
     out = {
-        "tax_year": 2026,
+        "tax_year": rules.year,
         "filing_status": filing_status.value,
         "federal": {
-            "standard_deduction": STANDARD_DEDUCTION[filing_status],
-            "brackets_on_taxable_income": serialize(BRACKETS[filing_status]),
+            "standard_deduction": rules.federal.standard_deduction[filing_status],
+            "brackets_on_taxable_income": _brackets(rules.federal.brackets[filing_status]),
         },
     }
     if state:
         code = state.upper()
-        data = _TAX_DATA.get("states", {}).get(code)
+        data = rules.states.get(code)
         if data is None:
             raise ToolError(f"Unknown state '{state}'. Use a two-letter code.")
-        if not data.get("has_income_tax", False):
+        if not data.has_income_tax:
             out["state"] = {"code": code, "has_income_tax": False}
         else:
-            key = "single" if filing_status == FilingStatus.SINGLE else "married_filing_jointly"
             out["state"] = {
                 "code": code,
                 "has_income_tax": True,
-                "standard_deduction": data.get("standard_deduction", {}).get(key),
-                "brackets_on_taxable_income": serialize(data.get("brackets", {}).get(key, [])),
+                "standard_deduction": (data.standard_deduction or {}).get(filing_status),
+                "brackets_on_taxable_income": _brackets((data.brackets or {})[filing_status]),
+                "retirement_income": _retirement_income(data.retirement_income, filing_status),
             }
-            rule = data.get("retirement_income")
-            out["state"]["retirement_income"] = (
-                {
-                    "summary": rule["summary"],
-                    "exclusions_by_age": [
-                        {
-                            "from_age": tier["min_age"],
-                            "max_excluded_per_year": _tier_amount(tier, key),
-                        }
-                        for tier in rule["tiers"]
-                    ],
-                    **({"note": rule["note"]} if rule.get("note") else {}),
-                    "sources": rule["sources"],
-                }
-                if rule
-                else {
-                    "summary": "IRA and 401(k) withdrawals and Roth conversions are taxed in full."
-                }
-            )
     return out
 
 

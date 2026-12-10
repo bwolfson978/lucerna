@@ -4,6 +4,7 @@ import pytest
 
 from app.engine.irmaa import calculate_irmaa
 from app.engine.optimizer import optimize
+from app.engine.rules import rules_for
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import (
     ConversionTaxSource,
@@ -12,6 +13,9 @@ from app.engine.types import (
     PlanYear,
     ScenarioInput,
 )
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
 
 
 def _gap_years(healthcare=None, spending=60_000, age=60, balance=800_000, **overrides):
@@ -39,7 +43,7 @@ def test_year_detail_shows_where_spending_comes_from():
     assert first.income == 0
     assert first.spending == 60_000
     withdrawal = first.spending_from_traditional
-    tax = calculate_federal_tax(withdrawal, FilingStatus.MFJ)
+    tax = calculate_federal_tax(RULES.federal, withdrawal, FilingStatus.MFJ)
     assert withdrawal - tax == pytest.approx(60_000, abs=0.01)
     assert first.total_tax - first.tax_paid_from_savings == pytest.approx(tax, abs=0.01)
     assert first.tax_paid_from_savings == pytest.approx(first.tax_cost, abs=0.01)
@@ -56,9 +60,9 @@ def test_conversion_is_taxed_on_top_of_the_withdrawal(source):
     assert conversion > 0
     fs = FilingStatus.MFJ
     withdrawal = first.spending_from_traditional
-    expected = calculate_federal_tax(withdrawal + conversion, fs) - calculate_federal_tax(
-        withdrawal, fs
-    )
+    expected = calculate_federal_tax(
+        RULES.federal, withdrawal + conversion, fs
+    ) - calculate_federal_tax(RULES.federal, withdrawal, fs)
     assert first.federal_tax_cost == pytest.approx(expected, abs=1)
     from_savings = first.tax_paid_from_savings
     assert from_savings == (
@@ -97,7 +101,7 @@ def test_irmaa_income_includes_the_withdrawal():
     assert projection is not None
     first = projection.yearly_detail[0]
     assert first.magi >= 250_000
-    assert first.irmaa_annual_cost == calculate_irmaa(first.magi, FilingStatus.MFJ)
+    assert first.irmaa_annual_cost == calculate_irmaa(RULES.irmaa, first.magi, FilingStatus.MFJ)
 
 
 def test_default_aca_years_skip_income_over_the_cliff():

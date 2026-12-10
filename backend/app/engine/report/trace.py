@@ -13,13 +13,12 @@ from app.engine.constants import (
 )
 from app.engine.irmaa import (
     IRMAA_LOOKBACK_YEARS,
-    IRMAA_TIERS,
     MEDICARE_START_AGE,
     lookback_threshold_scale,
 )
 from app.engine.rmd import rmd_start_age
+from app.engine.rules import Bracket, plan_rules
 from app.engine.state_tax import resolve_state_for_year, retirement_rule, state_name
-from app.engine.tax import BRACKETS
 from app.engine.tax_cost import (
     combined_marginal_rate,
     state_tax_on_conversion,
@@ -179,9 +178,9 @@ def just_under_irmaa_threshold(scenario: ScenarioInput, t: int, magi: float) -> 
     key = "mfj_max" if scenario.filing_status == FilingStatus.MFJ else "single_max"
     scale = lookback_threshold_scale(scenario.inflation_rate)
     return any(
-        0 <= tier[key] * scale - magi <= IRMAA_NEAR_THRESHOLD
-        for tier in IRMAA_TIERS
-        if tier[key] != float("inf")
+        0 <= getattr(tier, key) * scale - magi <= IRMAA_NEAR_THRESHOLD
+        for tier in plan_rules(scenario).irmaa.tiers
+        if getattr(tier, key) != float("inf")
     )
 
 
@@ -190,15 +189,15 @@ def _bracket_label(rate: float) -> str:
 
 
 def _federal_slices(
-    before: float, after: float, filing_status: FilingStatus
+    brackets: list[Bracket], before: float, after: float
 ) -> list[tuple[float, float]]:
     """Split the taxable income between ``before`` and ``after`` by federal bracket:
     (bracket rate, dollars taxed in it), lowest bracket first."""
     slices = []
-    for bracket in BRACKETS[filing_status]:
-        amount = min(after, bracket["max"]) - max(before, bracket["min"])
+    for bracket in brackets:
+        amount = min(after, bracket.max) - max(before, bracket.min)
         if amount > 0:
-            slices.append((bracket["rate"], amount))
+            slices.append((bracket.rate, amount))
     return slices
 
 
@@ -221,7 +220,7 @@ def _cost_of_converting_more(
     conversion = conversions[t] if t < len(conversions) else 0.0
     yr_state = resolve_state_for_year(entry.state, scenario.state)
     yt = year_tax(scenario, t)
-    brackets = BRACKETS[scenario.filing_status]
+    brackets = yt.rules.federal.brackets[scenario.filing_status]
 
     # Federal: the taxable income the extra adds, and the brackets it lands in
     before = yt.taxable_income(income + conversion)
@@ -232,7 +231,7 @@ def _cost_of_converting_more(
             "amount_taxed": round(amount),
             "tax": round(amount * rate),
         }
-        for rate, amount in _federal_slices(before, after, scenario.filing_status)
+        for rate, amount in _federal_slices(brackets, before, after)
     ]
     state_tax = round(
         state_tax_on_conversion(
@@ -257,13 +256,13 @@ def _cost_of_converting_more(
         out["state_tax"] = state_tax
 
     # Where the schedule's last converted dollar sits that year
-    stop = next((b for b in brackets if b["min"] < before <= b["max"]), None)
+    stop = next((b for b in brackets if b.min < before <= b.max), None)
     if stop is not None:
-        out["schedule_stops_in_bracket"] = _bracket_label(stop["rate"])
-        higher = [b for b in brackets if b["min"] >= stop["max"]]
+        out["schedule_stops_in_bracket"] = _bracket_label(stop.rate)
+        higher = [b for b in brackets if b.min >= stop.max]
         if higher:
-            out["room_left_in_that_bracket"] = round(stop["max"] - before)
-            out["next_bracket"] = _bracket_label(higher[0]["rate"])
+            out["room_left_in_that_bracket"] = round(stop.max - before)
+            out["next_bracket"] = _bracket_label(higher[0].rate)
 
     pieces = [f"${p['amount_taxed']:,} in the {p['bracket']} bracket" for p in by_bracket]
     text = f"Converting ${extra:,} more in {entry.year} would cost ${additional_tax:,} in additional tax"
@@ -441,11 +440,12 @@ def _build_sensitivity_notes(
         by_state.setdefault(yr_state, []).append(
             (scenario.timeline[t].year, total_rate - federal_rate)
         )
+    rules = plan_rules(scenario)
     for code, rows in by_state.items():
         years = [y for y, _ in rows]
         span = str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}"
         avg_state = sum(r for _, r in rows) / len(rows)
-        name = state_name(code)
+        name = state_name(rules, code)
         if avg_state < MIN_STATE_RATE:
             note = f"{name} adds no state income tax to conversions ({span})"
         else:
@@ -453,9 +453,9 @@ def _build_sensitivity_notes(
                 f"{name} income tax adds about {avg_state:.1%} to conversions ({span}); "
                 f"combined federal and state rates are used in optimization"
             )
-        rule = retirement_rule(code)
+        rule = retirement_rule(rules, code)
         if rule:
-            note += f". {rule['summary'].rstrip('.')}"
+            note += f". {rule.summary.rstrip('.')}"
         notes.append(note)
 
     return notes
@@ -494,7 +494,9 @@ def _build_aca_summary(
     if aca_details and marketplace_conversion <= 0:
         years = [d.year for d in aca_details]
         span = str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}"
-        cliff = find_subsidy_cliff_income(scenario.healthcare.household_size)
+        cliff = find_subsidy_cliff_income(
+            plan_rules(scenario).aca, scenario.healthcare.household_size
+        )
         highest = max(d.magi_without_conversion for d in aca_details)
         summary["explanation"] = (
             f"No conversions fall in your marketplace years ({span}). Without converting, "

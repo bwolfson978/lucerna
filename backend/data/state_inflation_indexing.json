@@ -4,7 +4,7 @@
     "primary_source": "Tax Foundation - State Individual Income Tax Rates and Brackets, 2026 (footnotes on indexing)",
     "primary_source_url": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
     "last_updated": "2026-10-15",
-    "notes": "brackets: bracket thresholds (null for a flat tax, which has none). deduction: the standard_deduction amount in tax_brackets_2026.json (a personal exemption or the federal deduction in some states). Thresholds that are not indexed lose value in today's dollars (see app/engine/inflation.py). Checked against state sources where the table disagreed; each state's source is listed."
+    "notes": "brackets: bracket thresholds (null for a flat tax, which has none). deduction: the standard_deduction amount in rules/<year>.json (a personal exemption or the federal deduction in some states). Thresholds that are not indexed lose value in today's dollars (see app/engine/inflation.py). Checked against state sources where the table disagreed; each state's source is listed."
   },
   "states": {
     "AL": {

@@ -8,9 +8,13 @@ from app.engine.retirement import (
     post_timeline_start,
     post_timeline_tax,
 )
+from app.engine.rules import rules_for
 from app.engine.tax import calculate_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 from app.engine.year_tax import year_tax
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
 
 
 def _scenario(**overrides) -> ScenarioInput:
@@ -112,7 +116,7 @@ class TestPhaseTiming:
         year = plan.no_conversion.flows[1]
         trad = s.traditional_ira_balance * (1 + g)  # after the timeline year
         draw = year.trad_draw
-        tax = calculate_federal_tax(draw, s.filing_status)
+        tax = calculate_federal_tax(RULES.federal, draw, s.filing_status)
         assert draw - tax == pytest.approx(80_000, abs=0.01)
 
         remaining = (trad - draw) * (1 + g)

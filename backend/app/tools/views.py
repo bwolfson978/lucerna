@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-from app.engine.tax import BRACKETS, STANDARD_DEDUCTION
+from app.engine.rules import plan_rules
 from app.engine.types import OptimizationResult, ScenarioInput, YearDetail
 from app.engine.year_tax import year_tax
 from app.tools import core
@@ -93,18 +93,19 @@ def bracket_fill_view(result: OptimizationResult) -> BracketFill:
             )
         )
     filing_status = result.input.filing_status
+    federal = plan_rules(result.input).federal
     brackets = [
         TaxBracketLine(
-            rate=b["rate"],
-            min=_round(b["min"]),
-            max=None if b["max"] == float("inf") else _round(b["max"]),
+            rate=b.rate,
+            min=_round(b.min),
+            max=None if b.max == float("inf") else _round(b.max),
         )
-        for b in BRACKETS[filing_status]
+        for b in federal.brackets[filing_status]
     ]
     return BracketFill(
         years=years,
         brackets=brackets,
-        standard_deduction=_round(STANDARD_DEDUCTION[filing_status]),
+        standard_deduction=_round(federal.standard_deduction[filing_status]),
     )
 
 

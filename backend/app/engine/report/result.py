@@ -18,6 +18,7 @@ from app.engine.report.year_detail import (
     value_and_cost_today,
 )
 from app.engine.retirement import post_timeline_start
+from app.engine.rules import plan_rules
 from app.engine.search import Searched
 from app.engine.types import (
     OptimizationResult,
@@ -92,7 +93,10 @@ def build_result(
         scenario_no_aca = scenario.model_copy(update={"healthcare": None})
         npv_without_aca = round(calculate_npv(scenario_no_aca, final_conversions), 2)
         total_subsidy_lost = round(sum(d.subsidy_lost for d in aca_details), 2)
-        cliff_income = round(find_subsidy_cliff_income(scenario.healthcare.household_size), 2)
+        cliff_income = round(
+            find_subsidy_cliff_income(plan_rules(scenario).aca, scenario.healthcare.household_size),
+            2,
+        )
 
     rmd_projection = build_rmd_projection(scenario, final_conversions)
     rmd_projection_no_conv = build_rmd_projection(scenario, [0.0] * n_years)
@@ -102,7 +106,10 @@ def build_result(
     irmaa_projection = build_irmaa_projection(scenario, final_conversions)
     irmaa_projection_no_conv = build_irmaa_projection(scenario, [0.0] * n_years)
     reasoning.irmaa_summary = build_irmaa_summary(
-        irmaa_projection, irmaa_projection_no_conv, irmaa_watch(scenario, final_conversions)
+        plan_rules(scenario).irmaa,
+        irmaa_projection,
+        irmaa_projection_no_conv,
+        irmaa_watch(scenario, final_conversions),
     )
     reasoning.early_withdrawal_summary = build_early_withdrawal_summary(
         scenario, yearly_detail, final_conversions

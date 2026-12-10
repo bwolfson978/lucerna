@@ -1,185 +1,91 @@
-# Annual Tax Bracket Data Update
+# Yearly tax rules update
 
-Lucerna's optimization engine uses federal and state income tax brackets stored in a static JSON configuration file (`backend/data/tax_brackets_YYYY.json`). This file must be updated each tax year when new brackets are published.
+Every tax figure the engine uses for a year lives in one file, `backend/data/rules/<year>.json`: federal and state brackets and standard deductions, the 65+ deductions, the Social Security thresholds, Medicare IRMAA tiers, and the ACA poverty line and applicable percentages. `TaxRules` in `backend/app/engine/rules.py` checks the file when the backend starts, and the engine, the tool results, the MCP instructions and the `get_tax_brackets` tool all read it from there. Nothing in code names a year.
 
-## Data sources
+A plan uses the file for the year it starts in, or the newest one before it (`rules_for` in `app/engine/rules.py`), and every engine function takes those rules as a parameter. Amounts are in today's dollars (see `app/engine/inflation.py`), so the first year's figures stand for every later year of the plan.
 
-| Source | What it covers | When published | URL |
-|--------|---------------|----------------|-----|
-| **Tax Foundation** (primary) | All 50 states + DC brackets, rates, deductions | Jan/Feb each year | [taxfoundation.org/data/all/state/state-income-tax-rates/](https://taxfoundation.org/data/all/state/state-income-tax-rates/) |
-| **IRS Revenue Procedure** | Federal brackets and standard deduction | Oct/Nov (for next year) | [irs.gov/newsroom](https://www.irs.gov/newsroom) |
-| **State DOR websites** | Per-state verification | Varies | See individual state links |
+## When
 
-The Tax Foundation publishes a downloadable `.xlsx` spreadsheet alongside their annual article. This is the most efficient single source for all state bracket data.
+Add next year's file as soon as its figures are out. Plans starting this year keep this year's rules; plans start using the new file on January 1.
 
-## When to update
+| What | Where it comes from | Published |
+| --- | --- | --- |
+| Federal brackets, standard deduction, 65+ additional deduction | IRS Revenue Procedure for the year | October or November before |
+| IRMAA tiers and surcharges | CMS "Medicare Parts B and D premiums" fact sheet | November before |
+| ACA applicable percentages | IRS Revenue Procedure (Rev. Proc. 2025-25 for 2026) | Summer before |
+| ACA poverty line | HHS poverty guidelines. Coverage in year Y uses the guidelines published in January of Y - 1 | January |
+| State brackets and deductions | [Tax Foundation](https://taxfoundation.org/data/all/state/state-income-tax-rates/) table and XLSX, checked against state revenue departments | January or February |
+| State retirement income exemptions | Each state's revenue department (sources are in each state's `retirement_income.sources`) | Varies |
 
-- **Federal brackets**: Usually announced in October/November for the following tax year (e.g., IRS Rev. Proc. 2025-32 announced 2026 brackets in October 2025).
-- **State brackets**: The Tax Foundation typically publishes their comprehensive update in January or February. Some states announce changes mid-year due to new legislation.
-- **Mid-year changes**: If a state passes significant tax reform, update the JSON and note the change.
+The Social Security thresholds and the senior deduction ($6,000, 2025 to 2028) are fixed in law; carry them over unless the law changes. Which states index their brackets is in `backend/data/state_inflation_indexing.json`.
 
-## Update workflow
+State figures often arrive late. It is fine to merge the year's file with the new federal, IRMAA and ACA figures and last year's state figures, note that in `metadata.notes`, and update the states in a later PR.
 
-### Step 1: Scaffold the new year's file
+## Steps
 
-```bash
-cd backend
-python -m scripts.update_state_tax_data --year 2026 --scaffold-only
-```
+From `backend/`, after `source ../.agents/skills/setup-lucerna/scripts/env.sh`:
 
-This copies the current year's data to `data/tax_brackets_2026.json` as a starting point, with the metadata year bumped and a note to review.
+1. **Start the file** from the newest one, with the year and date bumped:
 
-### Step 2: Get the Tax Foundation data
+   ```bash
+   python -m scripts.update_state_tax_data --year 2027 --scaffold-only
+   ```
 
-Download the Tax Foundation's XLSX spreadsheet from their annual article page. The URL pattern is typically:
+2. **Edit `data/rules/2027.json`** with the new figures from the table above, and update the `metadata` sources (`federal_source`, `irmaa_source`, `aca_source`, `primary_source_url`). For states, the Tax Foundation XLSX is the quickest source: `python -m scripts.update_state_tax_data --year 2027` tries to download it and prints its layout.
 
-```
-https://taxfoundation.org/data/all/state/state-income-tax-rates-YYYY/
-```
+3. **Check it.** This loads the file through `TaxRules` (it stops on any gap between brackets, a falling rate, a missing filing status, a misspelled key, a rate written as a percent) and lists large changes from last year: a top rate that moved more than a point, a state that changed between flat and progressive, a state added or missing.
 
-Save the XLSX somewhere accessible. You can also try the automated download:
+   ```bash
+   python -m scripts.update_state_tax_data --year 2027 --validate data/rules/2027.json
+   ```
 
-```bash
-python -m scripts.update_state_tax_data --year 2026
-```
+4. **Run the tests.** Some tests assert figures or results for a scenario that move with the new figures. Update those expected values in the same PR, and say in it what moved and why.
 
-This will attempt to download the XLSX automatically and show you the spreadsheet structure. The XLSX is also saved locally in `data/` for reference.
+5. **Show the effect.** Put the headline results for the demo and a few saved test scenarios, before and after, in the PR.
 
-### Step 3: Review and update the JSON
-
-Open `data/tax_brackets_2026.json` and cross-reference against the Tax Foundation XLSX. For each state, check:
-
-1. **Bracket thresholds** — these change annually for inflation-indexed states
-2. **Tax rates** — check for legislative changes
-3. **Standard deductions** — these also adjust annually
-4. **Tax type** — watch for states switching from progressive to flat (this has been a trend)
-5. **No-tax states** — verify the list is still correct
-
-Common things to watch for:
-- States that recently switched to flat tax (e.g., Iowa, Louisiana, Georgia)
-- Surtax threshold changes (e.g., Massachusetts millionaire tax inflation adjustment)
-- New legislation signed between the Tax Foundation publication and your update
-- States with pending legislation that takes effect mid-year
-
-### Step 4: Update federal brackets
-
-Check the IRS Revenue Procedure for the new year's federal brackets and standard deduction. Update the `"federal"` section of the JSON:
-
-- `standard_deduction.single` and `standard_deduction.married_filing_jointly`
-- All bracket thresholds in `brackets.single` and `brackets.married_filing_jointly`
-- Update `metadata.federal_source` with the new Revenue Procedure number
-
-### Step 5: Validate
-
-```bash
-python -m scripts.update_state_tax_data --year 2026 --validate data/tax_brackets_2026.json
-```
-
-This compares the new data against the current year and flags:
-- States where the top rate changed by more than 1 percentage point
-- States that changed tax type (progressive to flat or vice versa)
-- States that were added or removed
-- A summary of all states and rates
-
-### Step 6: Update the engine import
-
-If the filename changed (e.g., `tax_brackets_2026.json` to `tax_brackets_2027.json`), update the reference in:
-- `backend/app/engine/state_tax.py` — the `_DATA_DIR` path and filename in `_load_tax_data()`
-- `backend/app/engine/tax.py` — the filename in `_load_federal_data()`
-
-### Step 7: Run the test suite
-
-```bash
-cd backend
-python -m pytest tests/ -v
-```
-
-Key things to verify:
-- `tests/engine/test_tax.py` — federal bracket calculations still correct
-- `tests/engine/test_state_tax.py` — state calculations still correct (you may need to update expected values if brackets changed)
-- `tests/scripts/test_update_state_tax_data.py` — JSON integrity checks pass
-- `tests/engine/test_optimizer.py` — full optimization pipeline still works
-
-### Step 8: Update the frontend (if needed)
-
-If a state's top rate label changed significantly, update the `STATE_OPTIONS` array in:
-- `frontend/src/components/calculator/InputForm.tsx`
-
-The rate shown in the dropdown label is cosmetic (for user reference), not used in calculations.
-
-## File structure
-
-```
-backend/
-  data/
-    tax_brackets_2026.json    # The active configuration file
-  scripts/
-    update_state_tax_data.py  # The update automation tool
-    __init__.py
-  app/engine/
-    tax.py                    # Loads federal brackets from JSON
-    state_tax.py              # Loads state brackets from JSON
-  tests/
-    scripts/
-      test_update_state_tax_data.py  # Tests for the update tool + JSON integrity
-```
-
-## JSON schema
+## File shape
 
 ```json
 {
   "metadata": {
     "tax_year": 2026,
-    "primary_source": "Tax Foundation - ...",
-    "primary_source_url": "https://...",
-    "federal_source": "IRS Revenue Procedure 2025-32",
     "last_updated": "2026-04-09",
-    "notes": "..."
+    "federal_source": "IRS Revenue Procedure 2025-32",
+    "irmaa_source": "...", "aca_source": "...",
+    "primary_source": "Tax Foundation - ...", "primary_source_url": "https://...",
+    "notes": "...", "retirement_income_notes": "..."
   },
   "federal": {
     "standard_deduction": { "single": 16100, "married_filing_jointly": 32200 },
-    "brackets": {
-      "single": [
-        { "min": 0, "max": 12400, "rate": 0.10 },
-        ...
-        { "min": 640600, "max": "inf", "rate": 0.37 }
-      ],
-      "married_filing_jointly": [ ... ]
-    }
+    "brackets": { "single": [ { "min": 0, "max": 12400, "rate": 0.10 }, "...", { "min": 640600, "max": "inf", "rate": 0.37 } ], "married_filing_jointly": [ "..." ] },
+    "additional_deduction_65": { "single": 2050, "married_filing_jointly": 1650 },
+    "senior_deduction": { "amount": 6000, "first_year": 2025, "last_year": 2028, "phaseout_rate": 0.06, "phaseout_start": { "single": 75000, "married_filing_jointly": 150000 } },
+    "social_security_thresholds": { "single": [25000, 34000], "married_filing_jointly": [32000, 44000] }
+  },
+  "irmaa": { "tiers": [ { "single_max": 109000, "mfj_max": 218000, "annual_per_person": 0.0 }, "...", { "single_max": "inf", "mfj_max": "inf", "annual_per_person": 6936.0 } ] },
+  "aca": {
+    "poverty_line": { "first_person": 15650, "each_additional_person": 5500 },
+    "applicable_percentages": [ { "from_percent_of_poverty": 100, "to_percent_of_poverty": 150, "start": 0.021, "end": 0.0419 }, "..." ]
   },
   "states": {
-    "CA": {
-      "name": "California",
-      "has_income_tax": true,
-      "tax_type": "progressive",
-      "standard_deduction": { "single": 5540, "married_filing_jointly": 11080 },
-      "brackets": {
-        "single": [ { "min": 0, "max": 10756, "rate": 0.01 }, ... ],
-        "married_filing_jointly": [ ... ]
-      },
-      "notes": "Optional notes about special rules"
-    },
-    "TX": {
-      "name": "Texas",
-      "has_income_tax": false
-    }
+    "CA": { "name": "California", "has_income_tax": true, "tax_type": "progressive", "standard_deduction": { "...": 0 }, "brackets": { "...": [] }, "retirement_income": null },
+    "CO": { "name": "Colorado", "taxes_social_security": true, "...": "..." },
+    "TX": { "name": "Texas", "has_income_tax": false }
   }
 }
 ```
 
-Key conventions:
-- Bracket `max` values use the string `"inf"` (not `Infinity`) for JSON compatibility
-- Rates are decimal (0.05, not 5%)
-- Standard deduction of 0 means the state has no standard deduction
-- States that use the federal standard deduction should have their deduction set to match the federal value
-- `tax_type` is `"flat"`, `"progressive"`, or `"none"` (for no-tax states)
+Conventions:
+- Brackets are on taxable income (after the standard deduction). The top bracket's `max` and the top IRMAA tier are the string `"inf"`.
+- Rates are decimals (0.05, not 5).
+- An IRMAA tier's `annual_per_person` is 12 times the monthly Part B amount above the standard premium plus the Part D amount.
+- `taxes_social_security` marks the states that tax some benefits; their own exemptions are not modeled.
+- A state's `retirement_income` rule is described in `app/engine/state_tax.py` above `retirement_exclusion`.
 
 ## Troubleshooting
 
-**"Module not found" when running the script**: Run from the `backend/` directory with `python -m scripts.update_state_tax_data`.
+**The backend won't start after an edit**: the error names the field `TaxRules` rejected. `python -m scripts.update_data --validate` prints the same for every data file.
 
-**Tax Foundation changed their XLSX format**: The parser may fail. Download the XLSX manually, use `--scaffold-only` to create the base file, then update manually by cross-referencing the spreadsheet.
+**Tax Foundation changed their XLSX format**: download it by hand, use `--scaffold-only`, and edit the file by cross-referencing the spreadsheet.
 
-**A state passed mid-year legislation**: Update the JSON directly, add a note in the state's `notes` field, and bump `metadata.last_updated`.
-
-**Test failures after update**: Expected values in tests (e.g., `test_ca_single_known_bracket`) are based on specific bracket data. If brackets changed, update the test expected values to match.
+**A state passed mid-year legislation**: edit the file, add a note in the state's `notes`, and bump `metadata.last_updated`.

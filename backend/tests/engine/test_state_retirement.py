@@ -6,11 +6,16 @@ import pytest
 from app.engine.optimizer import optimize
 from app.engine.report.year_detail import build_year_detail
 from app.engine.retirement import post_timeline_tax
+from app.engine.rules import rules_for
 from app.engine.state_tax import calculate_state_tax, retirement_exclusion, retirement_rule
 from app.engine.tax import calculate_federal_tax
 from app.engine.tax_cost import combined_marginal_rate, state_tax_on_conversion
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
 from app.engine.year_tax import YearTax, year_tax
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
+
 
 SINGLE = FilingStatus.SINGLE
 MFJ = FilingStatus.MFJ
@@ -18,7 +23,12 @@ MFJ = FilingStatus.MFJ
 
 def _year(state: str, age: float, wages: float = 50_000, **kw) -> YearTax:
     return YearTax(
-        filing_status=kw.pop("fs", SINGLE), state=state, other_income=wages, age=age, **kw
+        RULES,
+        filing_status=kw.pop("fs", SINGLE),
+        state=state,
+        other_income=wages,
+        age=age,
+        **kw,
     )
 
 
@@ -31,7 +41,7 @@ class TestFullExemption:
 
     def test_illinois_conversion_cost_is_zero(self):
         yt = _year("IL", 48)
-        assert state_tax_on_conversion(50_000, 100_000, "IL", SINGLE, year=yt) == 0
+        assert state_tax_on_conversion(50_000, 100_000, "IL", SINGLE, None, yt) == 0
 
     def test_marginal_rate_is_federal_only(self):
         yt = _year("IL", 48)
@@ -51,7 +61,7 @@ class TestFullExemption:
 
     def test_without_other_income_nothing_is_exempt(self):
         # A YearTax built without the year's income split taxes everything, as before
-        yt = YearTax(filing_status=SINGLE, state="IL")
+        yt = YearTax(RULES, filing_status=SINGLE, state="IL")
         assert yt.state_tax(100_000) == pytest.approx(100_000 * 0.0495)
 
 
@@ -97,14 +107,19 @@ class TestPhaseout:
 
     def test_phaseout_vectorized(self):
         got = retirement_exclusion(
-            "CT", SINGLE, 50, np.array([50_000.0, 50_000.0]), np.array([70_000.0, 90_000.0])
+            RULES,
+            "CT",
+            SINGLE,
+            50,
+            np.array([50_000.0, 50_000.0]),
+            np.array([70_000.0, 90_000.0]),
         )
         assert got == pytest.approx([50_000, 20_000])
 
 
 class TestOtherRules:
     def test_state_without_rule_taxes_ira_money(self):
-        assert retirement_rule("CA") is None
+        assert retirement_rule(RULES, "CA") is None
         yt = _year("CA", 70)
         assert yt.state_income(150_000) == 150_000
 
@@ -124,11 +139,12 @@ class TestOtherRules:
             retirement_state="IL",
         )
         assert post_timeline_tax(scenario).total(80_000) == pytest.approx(
-            calculate_federal_tax(80_000, SINGLE)
+            calculate_federal_tax(RULES.federal, 80_000, SINGLE)
         )
         ny = scenario.model_copy(update={"retirement_state": "NY"})
         assert post_timeline_tax(ny).total(80_000) == pytest.approx(
-            calculate_federal_tax(80_000, SINGLE) + calculate_state_tax(60_000, "NY", SINGLE)
+            calculate_federal_tax(RULES.federal, 80_000, SINGLE)
+            + calculate_state_tax(RULES, 60_000, "NY", SINGLE)
         )
 
 
@@ -170,6 +186,6 @@ class TestOptimizer:
         # The same schedule costs less tax with the exclusion than without it
         schedule = result.yearly_conversions
         with_exclusion = build_year_detail(_scenario("NY", age=60), schedule)[2]
-        monkeypatch.setattr("app.engine.state_tax.retirement_rule", lambda state: None)
+        monkeypatch.setattr("app.engine.state_tax.retirement_rule", lambda rules, state: None)
         without = build_year_detail(_scenario("NY", age=60), schedule)[2]
         assert with_exclusion < without

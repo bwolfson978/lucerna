@@ -15,10 +15,7 @@ from app.engine.irmaa import (
     calculate_irmaa,
     irmaa_tier_index,
 )
-from app.engine.tax import (
-    STANDARD_DEDUCTION,
-    analyze_bracket_fill,
-)
+from app.engine.tax import analyze_bracket_fill
 from app.engine.tax_cost import (
     combined_marginal_rate,
     federal_tax_on_conversion,
@@ -38,7 +35,9 @@ def _subsidy_lost(plan: Plan, flow: YearFlow) -> tuple[float, float]:
     hc = plan.scenario.healthcare
     if not flow.rule.aca or hc is None:
         return 0.0, 0.0
-    without = calculate_aca_subsidy(flow.base_income, hc.household_size, hc.monthly_slcsp_premium)
+    without = calculate_aca_subsidy(
+        flow.rule.tax.rules.aca, flow.base_income, hc.household_size, hc.monthly_slcsp_premium
+    )
     return without, flow.subsidy
 
 
@@ -48,6 +47,7 @@ def _irmaa_added(plan: Plan, flow: YearFlow) -> float:
     if tax.medicare_people <= 0 or flow.conversion <= 0:
         return 0.0
     without = calculate_irmaa(
+        tax.rules.irmaa,
         tax.agi(flow.base_income),
         plan.scenario.filing_status,
         tax.irmaa_scale,
@@ -121,7 +121,7 @@ def build_year_detail(
         irmaa_tier = 0
         if yt.medicare_people > 0:
             irmaa_tier = irmaa_tier_index(
-                yt.agi(base + added), scenario.filing_status, yt.irmaa_scale
+                yt.rules.irmaa, yt.agi(base + added), scenario.filing_status, yt.irmaa_scale
             )
 
         detail: dict = {
@@ -147,7 +147,9 @@ def build_year_detail(
             "taxable_income": round(yt.taxable_income(base + added), 2),
             # Under the standard deduction the conversion is not taxed federally at all
             "marginal_bracket": "0%"
-            if yt.under_standard_deduction(base + added, STANDARD_DEDUCTION[scenario.filing_status])
+            if yt.under_standard_deduction(
+                base + added, yt.rules.federal.standard_deduction[scenario.filing_status]
+            )
             else f"{fed_marginal:.0%}",
             "state_marginal_rate": round(
                 marginal - fed_marginal,
@@ -162,7 +164,7 @@ def build_year_detail(
             subsidy_lost = max(0.0, subsidy_without - subsidy_with)
             combined_cost_val = tax_cost + subsidy_lost
             combined_rate_val = combined_cost_val / added if added > 0 else 0.0
-            fpl = federal_poverty_level(hc.household_size)
+            fpl = federal_poverty_level(yt.rules.aca, hc.household_size)
             income_pct_fpl = ((base + added) / fpl) * 100
             # The conversion pushes income over 400% FPL and wipes out a subsidy
             # the household would otherwise get
@@ -189,6 +191,8 @@ def build_year_detail(
             )
 
         yearly_detail.append(YearDetail(**detail))
-        yearly_bracket_fill.append(analyze_bracket_fill(base, added, scenario.filing_status))
+        yearly_bracket_fill.append(
+            analyze_bracket_fill(yt.rules.federal, base, added, scenario.filing_status)
+        )
 
     return yearly_detail, yearly_bracket_fill, total_tax, aca_details

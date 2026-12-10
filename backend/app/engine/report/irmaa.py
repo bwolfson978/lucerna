@@ -6,10 +6,10 @@ from app.engine.cashflow import (
 )
 from app.engine.irmaa import (
     IRMAA_LOOKBACK_YEARS,
-    IRMAA_TIERS,
     irmaa_tier_index,
 )
 from app.engine.report.trace import just_under_irmaa_threshold
+from app.engine.rules import IrmaaRules
 from app.engine.types import (
     IrmaaProjection,
     IrmaaSummary,
@@ -37,7 +37,9 @@ def build_irmaa_projection(
                 surcharge_age=rule.age + IRMAA_LOOKBACK_YEARS,
                 magi=round(magi, 2),
                 irmaa_annual_cost=round(flow.irmaa, 2),
-                irmaa_tier=irmaa_tier_index(magi, scenario.filing_status, rule.tax.irmaa_scale),
+                irmaa_tier=irmaa_tier_index(
+                    rule.tax.rules.irmaa, magi, scenario.filing_status, rule.tax.irmaa_scale
+                ),
             )
         )
 
@@ -81,6 +83,7 @@ def _year_runs(years: list[int]) -> str:
 
 
 def build_irmaa_summary(
+    irmaa: IrmaaRules,
     with_conversion: IrmaaProjection | None,
     without_conversion: IrmaaProjection | None,
     just_under: list[int] | None,
@@ -110,7 +113,7 @@ def build_irmaa_summary(
         summary["irmaa_additional_cost"] = round(additional, 2)
 
     summary["explanation"] = _irmaa_explanation(
-        with_conversion, just_under, _thresholds_passed(with_conversion, without_conversion)
+        irmaa, with_conversion, just_under, _thresholds_passed(with_conversion, without_conversion)
     )
     return IrmaaSummary(**summary)
 
@@ -156,6 +159,7 @@ def _passed_sentences(passed: dict[int, list[IrmaaYearDetail]], just_under: list
 
 
 def _irmaa_explanation(
+    irmaa: IrmaaRules,
     with_conversion: IrmaaProjection | None,
     just_under: list[int] | None,
     passed: dict[int, list[IrmaaYearDetail]],
@@ -164,8 +168,8 @@ def _irmaa_explanation(
     if with_conversion:
         explanation = (
             f"Medicare surcharges (IRMAA) are triggered when income exceeds "
-            f"${IRMAA_TIERS[0]['mfj_max']:,.0f} (MFJ) "
-            f"or ${IRMAA_TIERS[0]['single_max']:,.0f} (single). The recommended conversions are projected to incur "
+            f"${irmaa.tiers[0].mfj_max:,.0f} (MFJ) "
+            f"or ${irmaa.tiers[0].single_max:,.0f} (single). The recommended conversions are projected to incur "
             f"${with_conversion.total_irmaa_cost:,.0f} in total IRMAA surcharges, "
             f"factored into the optimization."
         )

@@ -16,12 +16,17 @@ import pytest
 
 from app.engine.report.rmd import build_rmd_projection
 from app.engine.rmd import rmd_start_age
-from app.engine.tax import BRACKETS, calculate_federal_tax, vectorized_federal_tax
+from app.engine.rules import rules_for
+from app.engine.tax import calculate_federal_tax, vectorized_federal_tax
 from app.engine.types import FilingStatus, PlanYear, ScenarioInput
-from app.engine.year_tax import SS_THRESHOLDS, taxable_social_security
+from app.engine.year_tax import taxable_social_security
+
+# Tests use one year's rules, so a new year's file does not move them
+RULES = rules_for(2026)
+
 
 ROOT = Path(__file__).resolve().parents[3]
-DATA = json.loads((ROOT / "backend" / "data" / "tax_brackets_2026.json").read_text())
+DATA = json.loads((ROOT / "backend" / "data" / "rules" / "2026.json").read_text())
 LEAN = ROOT / "formal" / "lean" / "Lucerna"
 
 
@@ -60,8 +65,8 @@ def test_lean_federal_brackets_match_the_data():
         triples = re.findall(r"⟨(\d+), (\w+), (\d+)⟩", block)
         status = FilingStatus.SINGLE if key == "single" else FilingStatus.MFJ
         expected = [
-            (b["min"], "TOP" if b["max"] == float("inf") else b["max"], round(b["rate"] * 100))
-            for b in BRACKETS[status]
+            (b.min, "TOP" if b.max == float("inf") else b.max, round(b.rate * 100))
+            for b in RULES.federal.brackets[status]
         ]
         got = [(int(lo), hi if hi == "TOP" else int(hi), int(r)) for lo, hi, r in triples]
         assert got == expected, "update formal/lean/Lucerna/FederalTax.lean for the new table"
@@ -70,8 +75,8 @@ def test_lean_federal_brackets_match_the_data():
 @pytest.mark.parametrize("status", [FilingStatus.SINGLE, FilingStatus.MFJ])
 def test_loop_and_vectorized_tax_agree(status):
     incomes = np.linspace(0, 1_500_000, 3001)
-    vec = vectorized_federal_tax(incomes, status)
-    loop = [calculate_federal_tax(float(x), status) for x in incomes]
+    vec = vectorized_federal_tax(RULES.federal, incomes, status)
+    loop = [calculate_federal_tax(RULES.federal, float(x), status) for x in incomes]
     assert np.allclose(vec, loop)
 
 
@@ -90,10 +95,10 @@ def _worksheet(other: float, benefits: float, low: float, high: float) -> float:
 @pytest.mark.parametrize("status", [FilingStatus.SINGLE, FilingStatus.MFJ])
 @pytest.mark.parametrize("scale", [1.0, 0.8])
 def test_social_security_matches_the_worksheet(status, scale):
-    low, high = (t * scale for t in SS_THRESHOLDS[status])
+    low, high = (t * scale for t in RULES.federal.social_security_thresholds[status])
     for benefits in (1_000, 18_000, 40_000, 90_000):
         for other in range(0, 120_001, 250):
-            got = taxable_social_security(float(other), benefits, status, scale)
+            got = taxable_social_security(RULES.federal, float(other), benefits, status, scale)
             assert got == pytest.approx(_worksheet(other, benefits, low, high), abs=1e-6)
 
 
