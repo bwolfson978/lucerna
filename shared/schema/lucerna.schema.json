@@ -1545,7 +1545,7 @@
       "type": "object"
     },
     "IncomeSource": {
-      "description": "A stream of income across a range of ages, such as Social Security or a pension.",
+      "description": "A stream of income across a range of ages, such as Social Security or a pension.\n\nIts amount is monthly, as on a Social Security statement or a pension letter; the\nplan's years take twelve of it.",
       "properties": {
         "kind": {
           "default": "other",
@@ -1576,8 +1576,8 @@
           ],
           "default": null
         },
-        "amount": {
-          "description": "Yearly amount in dollars",
+        "monthly_amount": {
+          "description": "Monthly amount in dollars",
           "minimum": 0,
           "type": "number"
         },
@@ -1606,7 +1606,7 @@
         "kind",
         "owner",
         "label",
-        "amount",
+        "monthly_amount",
         "start_age",
         "end_age"
       ],

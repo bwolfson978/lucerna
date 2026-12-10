@@ -500,8 +500,8 @@ describe("InputForm", () => {
       renderInputForm({ onSubmit });
       fillBasicInputs();
       fireEvent.click(screen.getByRole("button", { name: "+ Social Security" }));
-      fireEvent.change(screen.getByLabelText("Yearly amount"), {
-        target: { value: "30000" },
+      fireEvent.change(screen.getByLabelText("Monthly amount"), {
+        target: { value: "2500" },
       });
 
       expect(screen.getByTestId(`year-${yearAt(66)}`).textContent).toContain("0 -");

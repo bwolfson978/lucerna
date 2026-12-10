@@ -2837,7 +2837,7 @@
       }
     },
     {
-      "name": "income sources replace current income",
+      "name": "income sources replace current income (one saved yearly, before amounts were monthly)",
       "start_year": 2026,
       "draft": {
         "birth_year": 1963,
@@ -2863,14 +2863,14 @@
           {
             "kind": "social_security",
             "owner": "spouse",
-            "amount": 14000,
+            "monthly_amount": 1200,
             "start_age": 68
           },
           {
             "kind": "pension",
             "owner": "you",
             "label": "Bridge",
-            "amount": 5000.5,
+            "monthly_amount": 416.71,
             "start_age": 64,
             "end_age": 66
           }
@@ -2900,133 +2900,133 @@
         },
         {
           "year": 2031,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2032,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2033,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2034,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2035,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2036,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2037,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2038,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2039,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2040,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2041,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2042,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2043,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2044,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2045,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2046,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2047,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2048,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2049,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2050,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2051,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2052,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2053,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2054,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2055,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         },
         {
           "year": 2056,
-          "gross_income": 60000.0,
-          "social_security": 60000.0
+          "gross_income": 60400.0,
+          "social_security": 60400.0
         }
       ],
       "scenario": {
@@ -3063,159 +3063,159 @@
           },
           {
             "year": 2031,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2032,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2033,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2034,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2035,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2036,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2037,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2038,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2039,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2040,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2041,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2042,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2043,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2044,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2045,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2046,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2047,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2048,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2049,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2050,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2051,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2052,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2053,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2054,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2055,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           },
           {
             "year": 2056,
-            "gross_income": 60000.0,
+            "gross_income": 60400.0,
             "notes": "",
-            "social_security": 60000.0
+            "social_security": 60400.0
           }
         ],
         "traditional_ira_balance": 1400000.0,
@@ -3244,19 +3244,19 @@
           {
             "kind": "social_security",
             "owner": "you",
-            "amount": 30000,
+            "monthly_amount": 2500,
             "start_age": 67
           },
           {
             "kind": "pension",
             "owner": "you",
-            "amount": 24000.5,
+            "monthly_amount": 2000.04,
             "start_age": 62
           },
           {
             "kind": "other",
             "owner": "you",
-            "amount": 6000,
+            "monthly_amount": 500,
             "start_age": 60,
             "end_age": 70
           }
@@ -3666,7 +3666,7 @@
           {
             "kind": "pension",
             "owner": "you",
-            "amount": 12000,
+            "monthly_amount": 1000,
             "start_age": 65
           }
         ]
@@ -4384,13 +4384,13 @@
           {
             "kind": "social_security",
             "owner": "you",
-            "amount": 42000,
+            "monthly_amount": 3500,
             "start_age": 67
           },
           {
             "kind": "social_security",
             "owner": "spouse",
-            "amount": 30000,
+            "monthly_amount": 2500,
             "start_age": 67
           }
         ]

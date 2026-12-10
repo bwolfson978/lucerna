@@ -185,15 +185,18 @@ export interface ScenarioDraft {
 }
 /**
  * A stream of income across a range of ages, such as Social Security or a pension.
+ *
+ * Its amount is monthly, as on a Social Security statement or a pension letter; the
+ * plan's years take twelve of it.
  */
 export interface IncomeSource {
   kind: "social_security" | "pension" | "other";
   owner: "you" | "spouse";
   label: string | null;
   /**
-   * Yearly amount in dollars
+   * Monthly amount in dollars
    */
-  amount: number;
+  monthly_amount: number;
   /**
    * The user's age in the first year
    */

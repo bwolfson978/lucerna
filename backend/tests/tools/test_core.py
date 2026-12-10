@@ -85,8 +85,8 @@ RETIRED = ScenarioUpdate(
     retirement_age=65,
     retirement_spending=130_000,
     income_sources=[
-        {"kind": "social_security", "owner": "you", "amount": 42_000, "start_age": 67},
-        {"kind": "social_security", "owner": "spouse", "amount": 30_000, "start_age": 67},
+        {"kind": "social_security", "owner": "you", "monthly_amount": 3_500, "start_age": 67},
+        {"kind": "social_security", "owner": "spouse", "monthly_amount": 2_500, "start_age": 67},
     ],
 )
 
@@ -354,3 +354,12 @@ def test_compare_shows_a_year_only_one_side_plans_as_no_conversion():
     later = [y for y in forward if y.year not in planned]
     assert later and all(y.current == 0 for y in later)
     assert all(y.what_if == 0 for y in backward if y.year not in planned)
+
+
+def test_a_scenario_from_before_monthly_amounts_still_opens():
+    """A shared link or a `scenario` from an earlier release gives sources a yearly amount."""
+    old = ScenarioUpdate.model_validate(
+        {"income_sources": [{"kind": "pension", "amount": 24_000, "start_age": 65}]}
+    )
+    draft = core.draft_from_scenario(old, 2026)
+    assert draft.income_sources[0].monthly_amount == 2_000

@@ -25,8 +25,8 @@ describe("generateTimeline", () => {
       planningHorizonAge: 63,
       inflationPct: 2.5,
       sources: [
-        { kind: "social_security", owner: "you", amount: 30_000, start_age: 62 },
-        { kind: "pension", owner: "you", amount: 20_000, start_age: 62 },
+        { kind: "social_security", owner: "you", monthly_amount: 2_500, start_age: 62 },
+        { kind: "pension", owner: "you", monthly_amount: 20_000 / 12, start_age: 62 },
       ],
     });
     // 100,000 x (1.03 / 1.025)
@@ -57,8 +57,14 @@ describe("generateTimeline", () => {
       planningHorizonAge: 70,
       baseEndAge: 64,
       sources: [
-        { kind: "social_security", owner: "you", amount: 40_000, start_age: 67 },
-        { kind: "pension", owner: "spouse", amount: 10_000, start_age: 65, end_age: 66 },
+        { kind: "social_security", owner: "you", monthly_amount: 40_000 / 12, start_age: 67 },
+        {
+          kind: "pension",
+          owner: "spouse",
+          monthly_amount: 10_000 / 12,
+          start_age: 65,
+          end_age: 66,
+        },
       ],
     });
     expect(timeline.map((y) => y.gross_income)).toEqual([

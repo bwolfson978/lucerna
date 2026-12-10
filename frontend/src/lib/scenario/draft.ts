@@ -14,6 +14,8 @@ import {
   SCENARIO_FIELDS,
   type FieldDescription,
   type ScenarioDraft as ServerScenarioDraft,
+  type StoredIncomeSource,
+  withMonthlyAmount,
 } from "@lucerna/ui";
 import type { ConversionTaxSource, PlanYear } from "@/lib/types";
 import {
@@ -32,6 +34,11 @@ export interface ScenarioDraft extends Omit<ServerScenarioDraft, "income_sources
 }
 
 export type DraftPatch = Partial<ScenarioDraft>;
+
+/** A draft as kept in storage or sent over the network, possibly by an earlier release. */
+export type StoredDraft = Partial<Omit<ScenarioDraft, "income_sources">> & {
+  income_sources?: StoredIncomeSource[];
+};
 
 /** A new draft, and what a setting falls back to once it has been cleared. */
 const DEFAULTS = NEW_SCENARIO_DRAFT;
@@ -58,19 +65,20 @@ const TIMELINE_BASE_FIELDS = [
 ] as const;
 
 /** What pays the conversion tax. A draft saved before it was asked has savings, the default. */
-const taxSourceOf = (value: Partial<ScenarioDraft> | null | undefined): ConversionTaxSource =>
+const taxSourceOf = (value: StoredDraft | null | undefined): ConversionTaxSource =>
   value?.conversion_tax_source === "accounts" ? "accounts" : "savings";
 
 /**
  * Fill in any fields missing from a draft that came from storage or the network. A draft
  * saved before inflation was modeled gets the default inflation and a fresh timeline, since
  * its incomes were projected without it (rows with a note or a state override are kept).
+ * Income sources saved with a yearly amount get the monthly amount instead.
  */
-export function normalizeDraft(value: Partial<ScenarioDraft> | null | undefined): ScenarioDraft {
+export function normalizeDraft(value: StoredDraft | null | undefined): ScenarioDraft {
   const draft: ScenarioDraft = {
     ...EMPTY_DRAFT,
     ...(value ?? {}),
-    income_sources: value?.income_sources ?? [],
+    income_sources: (value?.income_sources ?? []).map(withMonthlyAmount),
     timeline: value?.timeline ?? [],
     conversion_tax_source: taxSourceOf(value),
   };

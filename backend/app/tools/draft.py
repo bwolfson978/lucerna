@@ -64,17 +64,40 @@ VALID_STATES: frozenset[str] = frozenset(current_rules().states) | {"custom"}
 IncomeKind = Literal["social_security", "pension", "other"]
 
 
+def monthly_from_yearly(source):
+    """An income source saved, linked or passed back before amounts were monthly has a
+    yearly ``amount``: the same source with its ``monthly_amount`` instead."""
+    if not isinstance(source, dict) or "amount" not in source or "monthly_amount" in source:
+        return source
+    rest = {key: value for key, value in source.items() if key != "amount"}
+    yearly = source["amount"]
+    return {**rest, "monthly_amount": yearly / 12 if isinstance(yearly, int | float) else yearly}
+
+
 class IncomeSource(WrittenWhole):
-    """A stream of income across a range of ages, such as Social Security or a pension."""
+    """A stream of income across a range of ages, such as Social Security or a pension.
+
+    Its amount is monthly, as on a Social Security statement or a pension letter; the
+    plan's years take twelve of it.
+    """
 
     kind: IncomeKind = "other"
     owner: Literal["you", "spouse"] = "you"
     label: str | None = Field(default=None, max_length=40)
-    amount: float = Field(ge=0, description="Yearly amount in dollars")
+    monthly_amount: float = Field(ge=0, description="Monthly amount in dollars")
     start_age: int = Field(ge=0, le=120, description="The user's age in the first year")
     end_age: int | None = Field(
         default=None, ge=0, le=120, description="The user's age in the last year. Null = plan end."
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _monthly(cls, data):
+        return monthly_from_yearly(data)
+
+    @property
+    def yearly_amount(self) -> float:
+        return self.monthly_amount * 12
 
 
 def _shown(
@@ -190,8 +213,8 @@ def generate_timeline(
     Every amount is in today's dollars (see ``app.engine.inflation``). Current income
     runs until ``base_end_age``: by default the year before retirement, or the whole
     plan for someone already retired. It gets raises of ``growth_pct``, so it grows by
-    the raise less inflation. Each income source adds its amount for the ages it
-    covers: Social Security and other income keep up with inflation, and a pension
+    the raise less inflation. Each income source adds twelve months of its amount for
+    the ages it covers: Social Security and other income keep up with inflation, and a pension
     stays at its stated amount, so it shrinks by inflation. Social Security is also
     recorded on its own so only its taxable part is taxed.
     """
@@ -208,11 +231,11 @@ def generate_timeline(
             end = planning_horizon_age if src.end_age is None else src.end_age
             if src.start_age <= year_age <= end:
                 if src.kind == "pension":
-                    income += src.amount / (1 + inflation_pct / 100) ** i
+                    income += src.yearly_amount / (1 + inflation_pct / 100) ** i
                 else:
-                    income += src.amount
+                    income += src.yearly_amount
                 if src.kind == "social_security":
-                    social_security += src.amount
+                    social_security += src.yearly_amount
         row = PlanYear(year=start_year + i, gross_income=_js_round(income))
         if social_security > 0:
             row.social_security = _js_round(social_security)

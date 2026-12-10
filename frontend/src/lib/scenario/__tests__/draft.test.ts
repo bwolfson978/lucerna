@@ -71,6 +71,17 @@ describe("normalizeDraft", () => {
     // A draft that has inflation keeps its timeline as saved
     expect(normalizeDraft(saved).timeline).toEqual(saved.timeline);
   });
+
+  it("reads an income source saved with a yearly amount as a monthly one", () => {
+    const loaded = normalizeDraft({
+      income_sources: [
+        { kind: "pension", owner: "you", label: null, amount: 24000, start_age: 65 },
+      ],
+    });
+    expect(loaded.income_sources).toEqual([
+      { kind: "pension", owner: "you", label: null, monthly_amount: 2000, start_age: 65 },
+    ]);
+  });
 });
 
 describe("applyDraftPatch", () => {
@@ -99,7 +110,11 @@ describe("applyDraftPatch", () => {
   it("adds income sources to the years they cover", () => {
     const withSs = applyDraftPatch(
       base,
-      { income_sources: [{ kind: "social_security", owner: "you", amount: 30000, start_age: 49 }] },
+      {
+        income_sources: [
+          { kind: "social_security", owner: "you", monthly_amount: 2500, start_age: 49 },
+        ],
+      },
       2026
     );
     expect(withSs.timeline.map((y) => y.gross_income)).toEqual([
@@ -111,7 +126,9 @@ describe("applyDraftPatch", () => {
     const bad = applyDraftPatch(
       base,
       {
-        income_sources: [{ kind: "pension", owner: "you", amount: 1, start_age: 49, end_age: 48 }],
+        income_sources: [
+          { kind: "pension", owner: "you", monthly_amount: 1, start_age: 49, end_age: 48 },
+        ],
       },
       2026
     );

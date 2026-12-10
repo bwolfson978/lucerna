@@ -94,8 +94,8 @@
                 "default": null,
                 "description": "Short name for 'other' income, e.g. 'Rental'"
               },
-              "amount": {
-                "description": "Yearly amount in dollars (monthly x 12) as on their statement: Social Security statements show today's dollars, pensions the amount paid",
+              "monthly_amount": {
+                "description": "Monthly amount in dollars as on their statement: Social Security statements show today's dollars, pensions the amount paid. A yearly figure is divided by 12",
                 "minimum": 0,
                 "type": "number"
               },
@@ -122,7 +122,7 @@
             },
             "required": [
               "kind",
-              "amount",
+              "monthly_amount",
               "start_age"
             ],
             "type": "object"
@@ -575,8 +575,8 @@
                 "default": null,
                 "description": "Short name for 'other' income, e.g. 'Rental'"
               },
-              "amount": {
-                "description": "Yearly amount in dollars (monthly x 12) as on their statement: Social Security statements show today's dollars, pensions the amount paid",
+              "monthly_amount": {
+                "description": "Monthly amount in dollars as on their statement: Social Security statements show today's dollars, pensions the amount paid. A yearly figure is divided by 12",
                 "minimum": 0,
                 "type": "number"
               },
@@ -603,7 +603,7 @@
             },
             "required": [
               "kind",
-              "amount",
+              "monthly_amount",
               "start_age"
             ],
             "type": "object"
@@ -1061,8 +1061,8 @@
                 "default": null,
                 "description": "Short name for 'other' income, e.g. 'Rental'"
               },
-              "amount": {
-                "description": "Yearly amount in dollars (monthly x 12) as on their statement: Social Security statements show today's dollars, pensions the amount paid",
+              "monthly_amount": {
+                "description": "Monthly amount in dollars as on their statement: Social Security statements show today's dollars, pensions the amount paid. A yearly figure is divided by 12",
                 "minimum": 0,
                 "type": "number"
               },
@@ -1089,7 +1089,7 @@
             },
             "required": [
               "kind",
-              "amount",
+              "monthly_amount",
               "start_age"
             ],
             "type": "object"

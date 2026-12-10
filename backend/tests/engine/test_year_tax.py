@@ -243,8 +243,8 @@ class TestOptimizerUsesTaxableBenefits:
 
 def test_timeline_records_social_security_separately():
     sources = [
-        IncomeSource(kind="social_security", amount=28_000, start_age=67),
-        IncomeSource(kind="pension", amount=10_000, start_age=66),
+        IncomeSource(kind="social_security", monthly_amount=28_000 / 12, start_age=67),
+        IncomeSource(kind="pension", monthly_amount=10_000 / 12, start_age=66),
     ]
     rows = generate_timeline(65, 60, 0, 0, 2026, 68, sources)
     assert [r.gross_income for r in rows] == [0, 10_000, 38_000, 38_000]
