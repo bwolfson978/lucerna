@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CONVERSATION, historyEntry, isViewEntry, viewFromHistory, type View } from "../views";
+import {
+  CONVERSATION,
+  detailsInAddress,
+  historyEntry,
+  isViewEntry,
+  resultsInAddress,
+  viewFromHistory,
+  type View,
+} from "../views";
 
 describe("views as history entries", () => {
   it("opens results at their own address", () => {
@@ -43,5 +51,22 @@ describe("views as history entries", () => {
     expect(isViewEntry({ lucernaDetails: "all" })).toBe(true);
     expect(isViewEntry({})).toBe(false);
     expect(isViewEntry(null)).toBe(false);
+  });
+});
+
+describe("reopening a view on reload", () => {
+  it("finds the results the address names", () => {
+    expect(resultsInAddress("?view=results&result=r_1")).toBe("r_1");
+    expect(resultsInAddress("?view=results")).toBeNull();
+    expect(resultsInAddress("?result=r_1")).toBeNull();
+  });
+
+  it("finds the details view and its section", () => {
+    expect(detailsInAddress("?view=details&section=income")).toEqual({
+      kind: "details",
+      section: "income",
+    });
+    expect(detailsInAddress("?view=details")).toEqual({ kind: "details", section: undefined });
+    expect(detailsInAddress("?view=results&result=r_1")).toBeNull();
   });
 });

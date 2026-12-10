@@ -22,14 +22,12 @@ import { SignInRequired } from "@/components/common/SignInRequired";
 import { MethodologyProvider } from "@/components/methodology/MethodologyContext";
 import { MethodologyLayout } from "@/components/methodology/MethodologyLayout";
 import { apiClient } from "@/lib/api/client";
-import { createScenariosApi } from "@/lib/api/scenarios";
 import { fetchDemoConversation } from "@/lib/agent/client";
 import type { DemoTour } from "@/lib/demo/tour";
 import { loadConversation, latestResultId } from "@/lib/agent/conversation";
 import type { AgentErrorCode, ConversationEvent, DemoConversation } from "@/lib/agent/types";
 import type { OptimizationResult } from "@/lib/types";
 import {
-  EMPTY_DRAFT,
   hasDraftValues,
   isDraftReady,
   normalizeDraft,
@@ -37,17 +35,12 @@ import {
 } from "@/lib/scenario/draft";
 import { detailCount } from "@/lib/scenario/changes";
 import { SESSION_KEYS, type WorkspaceVariant } from "@/lib/scenario/storage";
-import {
-  CONVERSATION,
-  historyEntry,
-  isViewEntry,
-  viewFromHistory,
-  type View,
-} from "@/lib/scenario/views";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { usePanel } from "@/hooks/usePanel";
 import { useScenarioDraft } from "@/hooks/useScenarioDraft";
 import { useConversation } from "@/hooks/useConversation";
+import { useEntryLinks } from "@/hooks/useEntryLinks";
+import { useWorkspaceView } from "@/hooks/useWorkspaceView";
 import { usePrefersReducedMotion } from "@/hooks/useInView";
 import { cn } from "@/lib/utils";
 import { ConversationContext, type ConversationContextValue } from "./ConversationContext";
@@ -167,20 +160,6 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
     addResult,
   } = conversation;
 
-  // "New scenario" (?new=1) starts from a blank form and a new saved copy, even in a tab
-  // that was working on another one.
-  useEffect(() => {
-    if (isDemo) return;
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("new")) return;
-    reset();
-    startNewScenario();
-    forgetRan();
-    updateDraft(EMPTY_DRAFT);
-    url.searchParams.delete("new");
-    window.history.replaceState(null, "", url.pathname + url.search);
-  }, [isDemo, reset, startNewScenario, forgetRan, updateDraft]);
-
   // Everything the person sends from this page goes through here, so the thread can
   // bring their message to the top (a demo replay adds messages without it).
   const [followKey, setFollowKey] = useState(0);
@@ -263,169 +242,25 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   );
 
   // ------------------------------------------------------------------ views
-  const [view, setView] = useState<View>(CONVERSATION);
-  const viewRef = useRef(view);
-  useEffect(() => {
-    viewRef.current = view;
-    // Leaving the conversation (full results, say) takes the tour's subject off screen.
-    if (view.kind !== "conversation") tourRef.current?.end();
-  }, [view]);
-  const scrollBeforeView = useRef(0);
-  // After "Ask about this" or a run, land on the newest message instead of the old position.
-  const scrollToEndOnReturn = useRef(false);
+  // Leaving the conversation (full results, say) takes the tour's subject off screen.
+  const endTour = useCallback(() => tourRef.current?.end(), []);
+  const { view, openView, openResults, closeView, closeForNewMessage, arriveAtResults } =
+    useWorkspaceView({ isDemo, results: state.results, onLeaveConversation: endTour });
 
-  const openView = useCallback((next: View) => {
-    if (viewRef.current.kind === "conversation") scrollBeforeView.current = window.scrollY;
-    const { state: entry, url } = historyEntry(next, window.location.pathname);
-    // From one view to the next, replace, so Back still returns to the conversation.
-    if (isViewEntry(window.history.state)) window.history.replaceState(entry, "", url);
-    else window.history.pushState(entry, "", url);
-    viewRef.current = next;
-    setView(next);
-    if (next.kind === "results") window.scrollTo({ top: 0 });
-  }, []);
-
-  const openResults = useCallback((id: string) => openView({ kind: "results", id }), [openView]);
-
-  const closeView = useCallback(() => {
-    if (isViewEntry(window.history.state)) {
-      window.history.back(); // popstate restores the conversation
-    } else {
-      viewRef.current = CONVERSATION;
-      setView(CONVERSATION);
-    }
-  }, []);
-
-  useEffect(() => {
-    const onPop = (e: PopStateEvent) => {
-      const next = viewFromHistory(e.state);
-      viewRef.current = next;
-      setView(next);
-      if (next.kind !== "conversation") return;
-      requestAnimationFrame(() => {
-        const top = scrollToEndOnReturn.current
-          ? document.documentElement.scrollHeight
-          : scrollBeforeView.current;
-        scrollToEndOnReturn.current = false;
-        window.scrollTo({ top });
-      });
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
-  // A reload on the results view reopens it once the conversation is restored.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get("result");
-    if (params.get("view") !== "results" || !id) return;
-    if (state.results[id]) {
-      window.history.replaceState({ lucernaResults: id }, "", window.location.href);
-      setView({ kind: "results", id });
-    }
-  }, [state.results]);
-
-  // A reload on the details view reopens it.
-  useEffect(() => {
-    if (isDemo) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("view") !== "details") return;
-    const section = params.get("section") as DetailsSection | null;
-    window.history.replaceState({ lucernaDetails: section ?? "all" }, "", window.location.href);
-    setView({ kind: "details", section: section ?? undefined });
-  }, [isDemo]);
-
-  // A full results link from another app (an MCP App View in ChatGPT or Claude, or a
-  // shared link) carries its scenario: rebuild and run it, then open its results.
-  const [linkStatus, setLinkStatus] = useState<"idle" | "loading" | "error">("idle");
-  const linkOpened = useRef(false);
-  useEffect(() => {
-    if (isDemo || linkOpened.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const scenario = params.get("scenario");
-    if (params.get("view") !== "results" || !scenario) return;
-    linkOpened.current = true;
-    const known = params.get("result");
-    if (known && loadConversation(keys.conversation)?.results[known]) return; // reload
-    setLinkStatus("loading");
-    apiClient
-      .openScenarioLink(scenario, params.get("label"))
-      .then((opened) => {
-        const linked = normalizeDraft(opened.draft);
-        updateDraft(linked);
-        markRan(linked);
-        addResult(opened);
-        posthog.capture("full_results_link_opened");
-        // The conversation goes underneath, so "Back to conversation" stays on the site
-        // even in a fresh tab. The results entry keeps the scenario in its address so
-        // the link can still be shared.
-        const url = new URL(window.location.href);
-        url.searchParams.set("result", opened.result_id);
-        window.history.replaceState(null, "", window.location.pathname);
-        window.history.pushState({ lucernaResults: opened.result_id }, "", url.toString());
-        setView({ kind: "results", id: opened.result_id });
-        setLinkStatus("idle");
-      })
-      .catch(() => setLinkStatus("error"));
-  }, [isDemo, keys.conversation, updateDraft, markRan, addResult]);
-
-  // A saved scenario from "My scenarios" or a chat app (?saved=<id>) re-runs and opens
-  // its results. Signed-out visitors (often a chat app's own browser) are asked to sign
-  // in first, and the scenario loads once they have.
-  const savedOpened = useRef(false);
-  const [savedNeedsSignIn, setSavedNeedsSignIn] = useState(false);
-  const [savedError, setSavedError] = useState(false);
-  useEffect(() => {
-    if (isDemo || savedOpened.current || !isLoaded) return;
-    const params = new URLSearchParams(window.location.search);
-    const savedId = params.get("saved");
-    if (!savedId) return;
-    setSavedNeedsSignIn(!isSignedIn);
-    if (!isSignedIn) return;
-    savedOpened.current = true;
-    const id = `saved-${savedId}`;
-    if (loadConversation(keys.conversation)?.results[id]) return; // reload
-    setLinkStatus("loading");
-    createScenariosApi(getToken)
-      .get(savedId)
-      .then(async (detail) => {
-        const result = (await apiClient.optimize(
-          detail.inputs as unknown as Record<string, unknown>
-        )) as OptimizationResult;
-        // Keep working on this scenario: its values fill the form, and later runs
-        // update it rather than saving a copy.
-        if (detail.draft) {
-          const opened = normalizeDraft(detail.draft);
-          updateDraft(opened);
-          markRan(opened);
-        }
-        adoptSaved(savedId);
-        addResult({ result_id: id, label: detail.name, result });
-        posthog.capture("saved_scenario_opened");
-        window.history.replaceState(null, "", window.location.pathname);
-        window.history.pushState(
-          { lucernaResults: id },
-          "",
-          `?view=results&result=${id}&saved=${savedId}`
-        );
-        setView({ kind: "results", id });
-        setLinkStatus("idle");
-      })
-      .catch(() => {
-        setSavedError(true);
-        setLinkStatus("idle");
-      });
-  }, [
+  // ------------------------------------------------------------ entry links
+  const { linkStatus, savedNeedsSignIn, savedError } = useEntryLinks({
     isDemo,
-    isLoaded,
-    isSignedIn,
-    getToken,
-    keys.conversation,
+    conversationKey: keys.conversation,
+    auth: { isLoaded, isSignedIn: !!isSignedIn, getToken },
+    reset,
     addResult,
     updateDraft,
     markRan,
-    adoptSaved,
-  ]);
+    forgetRan,
+    startNew: startNewScenario,
+    adopt: adoptSaved,
+    arriveAtResults,
+  });
 
   const applyWhatIf = useCallback(
     (id: string) => {
@@ -440,14 +275,11 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   // ------------------------------------------------------- "Ask about this"
   const askAbout = useCallback(
     (question: string) => {
-      if (viewRef.current.kind !== "conversation") {
-        scrollToEndOnReturn.current = true;
-        closeView();
-      }
+      closeForNewMessage();
       posthog.capture("ask_about_this");
       void send(question);
     },
-    [closeView, send]
+    [closeForNewMessage, send]
   );
 
   // ------------------------------------------------------------------- runs
@@ -492,10 +324,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
 
     // The assistant runs it in the conversation, so the result arrives where the
     // follow-up questions happen.
-    if (viewRef.current.kind !== "conversation") {
-      scrollToEndOnReturn.current = true;
-      closeView();
-    }
+    closeForNewMessage();
     pendingRun.current = true;
     await send(RUN_MESSAGE);
     // The assistant couldn't run it after all (a limit or an outage): run it here.
@@ -504,7 +333,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
       await runDirect(getDraft());
     }
     pendingRun.current = false;
-  }, [state.streaming, running, runDirect, closeView, send, closeSheet, getDraft]);
+  }, [state.streaming, running, runDirect, closeForNewMessage, send, closeSheet, getDraft]);
 
   const openDetails = useCallback(
     (section?: DetailsSection) => {
