@@ -80,6 +80,41 @@ class TestApplicablePercentage:
         assert BANDS[-1].to_percent_of_poverty == 400
         assert _applicable_percentage(RULES.aca, 100) == pytest.approx(BANDS[0].start)
 
+    # The IRS tables, as published: (income as % of the poverty line, percentage)
+    @pytest.mark.parametrize(
+        ("year", "points"),
+        [
+            # Rev. Proc. 2025-25, section .01
+            (
+                2026,
+                [
+                    (120, 0.0210),
+                    (140, 0.0314 + (7 / 17) * 0.0105),
+                    (175, 0.0419 + 0.5 * 0.0241),
+                    (225, 0.0660 + 0.5 * 0.0184),
+                    (275, 0.0844 + 0.5 * 0.0152),
+                    (350, 0.0996),
+                ],
+            ),
+            # Rev. Proc. 2026-26, section .01
+            (
+                2027,
+                [
+                    (120, 0.0215),
+                    (140, 0.0323 + (7 / 17) * 0.0107),
+                    (175, 0.0430 + 0.5 * 0.0248),
+                    (225, 0.0678 + 0.5 * 0.0188),
+                    (275, 0.0866 + 0.5 * 0.0156),
+                    (350, 0.1022),
+                ],
+            ),
+        ],
+    )
+    def test_matches_the_irs_table(self, year, points):
+        aca = rules_for(year).aca
+        for percent, expected in points:
+            assert _applicable_percentage(aca, percent) == pytest.approx(expected)
+
 
 class TestCalculateAcaSubsidy:
     def test_zero_income_no_subsidy(self):
