@@ -39,3 +39,18 @@ export function historyEntry(view: View, pathname: string): { state: object; url
 }
 
 export const isViewEntry = (state: unknown) => viewFromHistory(state).kind !== "conversation";
+
+/** The results a reload of the results view reopens, from the page's address. */
+export function resultsInAddress(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const id = params.get("result");
+  return params.get("view") === "results" && id ? id : null;
+}
+
+/** The details view a reload of it reopens, from the page's address. */
+export function detailsInAddress(search: string): View | null {
+  const params = new URLSearchParams(search);
+  if (params.get("view") !== "details") return null;
+  const section = params.get("section") as DetailsSection | null;
+  return { kind: "details", section: section ?? undefined };
+}

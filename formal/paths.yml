@@ -12,6 +12,7 @@ AutoSave:
   - frontend/src/lib/scenario/autoSave.ts
   - frontend/src/hooks/useAutoSave.ts
   - frontend/src/components/conversation/ScenarioWorkspace.tsx
+  - frontend/src/hooks/useEntryLinks.ts
   - frontend/src/lib/agent/conversation.ts
 UndoDelete:
   - frontend/src/app/my-scenarios/page.tsx
