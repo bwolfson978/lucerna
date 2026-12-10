@@ -1648,7 +1648,7 @@
   {
     "name": "get_tax_brackets",
     "title": "Get tax brackets",
-    "description": "2026 federal (and optionally state) income tax brackets and standard deductions.",
+    "description": "This year's federal (and optionally state) income tax brackets and standard deductions.",
     "inputSchema": {
       "$defs": {
         "FilingStatus": {

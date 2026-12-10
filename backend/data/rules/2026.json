@@ -64,10 +64,11 @@
   "aca": {
     "poverty_line": { "first_person": 15650, "each_additional_person": 5500 },
     "applicable_percentages": [
-      { "from_percent_of_poverty": 100, "to_percent_of_poverty": 150, "start": 0.0210, "end": 0.0419 },
-      { "from_percent_of_poverty": 150, "to_percent_of_poverty": 200, "start": 0.0419, "end": 0.0663 },
-      { "from_percent_of_poverty": 200, "to_percent_of_poverty": 250, "start": 0.0663, "end": 0.0837 },
-      { "from_percent_of_poverty": 250, "to_percent_of_poverty": 300, "start": 0.0837, "end": 0.0996 },
+      { "from_percent_of_poverty": 100, "to_percent_of_poverty": 133, "start": 0.0210, "end": 0.0210 },
+      { "from_percent_of_poverty": 133, "to_percent_of_poverty": 150, "start": 0.0314, "end": 0.0419 },
+      { "from_percent_of_poverty": 150, "to_percent_of_poverty": 200, "start": 0.0419, "end": 0.0660 },
+      { "from_percent_of_poverty": 200, "to_percent_of_poverty": 250, "start": 0.0660, "end": 0.0844 },
+      { "from_percent_of_poverty": 250, "to_percent_of_poverty": 300, "start": 0.0844, "end": 0.0996 },
       { "from_percent_of_poverty": 300, "to_percent_of_poverty": 400, "start": 0.0996, "end": 0.0996 }
     ]
   },
