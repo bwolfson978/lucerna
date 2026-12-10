@@ -5,10 +5,10 @@
  */
 
 import { ROW_FIELDS } from "@lucerna/ui";
-import { EMPTY_DRAFT, type ScenarioDraft } from "./draft";
+import { EMPTY_DRAFT, normalizeDraft, type ScenarioDraft } from "./draft";
 
 /** Draft fields the scenario panel shows. */
-type ShownField = (typeof ROW_FIELDS)[keyof typeof ROW_FIELDS][number];
+export type ShownField = (typeof ROW_FIELDS)[keyof typeof ROW_FIELDS][number];
 
 /** The panel row each field is shown in, in the order the panel shows them. Fields in
  * one row read as one detail to the person: state now and later, the ACA settings. */
@@ -52,6 +52,30 @@ export function changeSummary(before: ScenarioDraft, after: ScenarioDraft): stri
   if (count === 0) return "Your scenario is ready to check";
   const details = `${count} ${count === 1 ? "detail" : "details"}`;
   return allNew ? `Added ${details} to your scenario` : `Updated ${details} in your scenario`;
+}
+
+/**
+ * What a new draft from the assistant (or an applied what-if) does: the draft as kept,
+ * the values to mark "New", and the line for screen readers when anything changed.
+ */
+export function draftReplaced(
+  before: ScenarioDraft,
+  next: ScenarioDraft
+): { draft: ScenarioDraft; highlight: ShownField[]; announcement: string | null } {
+  const draft = normalizeDraft(next);
+  const highlight = changedFields(before, draft);
+  const announcement = highlight.length > 0 ? changeSummary(before, draft) : null;
+  return { draft, highlight, announcement };
+}
+
+/** The "New" marks left once the person has changed some of those values themselves. */
+export function unmarkChanged(
+  highlight: readonly ShownField[],
+  before: ScenarioDraft,
+  after: ScenarioDraft
+): ShownField[] {
+  const changed = changedFields(before, after);
+  return highlight.filter((f) => !changed.includes(f));
 }
 
 /**

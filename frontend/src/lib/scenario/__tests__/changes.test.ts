@@ -1,5 +1,5 @@
 import { EMPTY_DRAFT, type ScenarioDraft } from "../draft";
-import { changedFields, detailChanges, draftKey } from "../changes";
+import { changedFields, detailChanges, draftKey, draftReplaced, unmarkChanged } from "../changes";
 import { scenarioStatus } from "@/components/conversation/ScenarioPanel";
 
 const READY: ScenarioDraft = {
@@ -89,5 +89,37 @@ describe("scenarioStatus", () => {
     expect(scenarioStatus(READY, null)).toEqual({ tone: "ready", text: "Ready to run" });
     expect(scenarioStatus(READY, draftKey(READY))).toEqual({ tone: "done", text: "Up to date" });
     expect(scenarioStatus({ ...READY, birth_year: 1973 }, draftKey(READY)).tone).toBe("stale");
+  });
+});
+
+describe("draftReplaced", () => {
+  it("marks and announces the values a new draft fills in", () => {
+    const { draft, highlight, announcement } = draftReplaced(EMPTY_DRAFT, {
+      ...EMPTY_DRAFT,
+      birth_year: 1974,
+      state: "CA",
+    });
+    expect(draft.birth_year).toBe(1974);
+    expect(highlight).toEqual(["birth_year", "state"]);
+    expect(announcement).toBe("Added 2 details to your scenario");
+  });
+
+  it("keeps the draft in its normal form and stays quiet when nothing changed", () => {
+    const partial = { birth_year: 1974 } as unknown as ScenarioDraft;
+    const once = draftReplaced(EMPTY_DRAFT, partial).draft;
+    expect(once).toEqual({ ...EMPTY_DRAFT, birth_year: 1974 });
+    expect(draftReplaced(once, partial)).toEqual({
+      draft: once,
+      highlight: [],
+      announcement: null,
+    });
+  });
+});
+
+describe("unmarkChanged", () => {
+  it("drops the marks on values the person changed and keeps the rest", () => {
+    const after = { ...READY, state: "NY" };
+    expect(unmarkChanged(["state", "birth_year"], READY, after)).toEqual(["birth_year"]);
+    expect(unmarkChanged(["birth_year"], READY, READY)).toEqual(["birth_year"]);
   });
 });

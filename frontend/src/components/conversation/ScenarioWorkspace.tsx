@@ -30,23 +30,13 @@ import type { AgentErrorCode, ConversationEvent, DemoConversation } from "@/lib/
 import type { OptimizationResult } from "@/lib/types";
 import {
   EMPTY_DRAFT,
-  applyDraftPatch,
   hasDraftValues,
   isDraftReady,
   normalizeDraft,
-  type DraftPatch,
   type ScenarioDraft,
 } from "@/lib/scenario/draft";
-import { changeSummary, changedFields, detailCount, draftKey } from "@/lib/scenario/changes";
-import {
-  SESSION_KEYS,
-  readPanelChoice,
-  readSession,
-  removeSession,
-  writePanelChoice,
-  writeSession,
-  type WorkspaceVariant,
-} from "@/lib/scenario/storage";
+import { detailCount } from "@/lib/scenario/changes";
+import { SESSION_KEYS, type WorkspaceVariant } from "@/lib/scenario/storage";
 import {
   CONVERSATION,
   historyEntry,
@@ -54,8 +44,9 @@ import {
   viewFromHistory,
   type View,
 } from "@/lib/scenario/views";
-import { CURRENT_YEAR } from "@/lib/utils/constants";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { usePanel } from "@/hooks/usePanel";
+import { useScenarioDraft } from "@/hooks/useScenarioDraft";
 import { useConversation } from "@/hooks/useConversation";
 import { usePrefersReducedMotion } from "@/hooks/useInView";
 import { cn } from "@/lib/utils";
@@ -79,8 +70,6 @@ import {
   type ScenarioStatus,
 } from "./ScenarioPanel";
 
-const isDesktop = () => window.matchMedia?.("(min-width: 1024px)").matches ?? false;
-
 const DEMO_STATUS: ScenarioStatus = { tone: "done", text: "From the example, read only" };
 
 // The conversation column and the message box share one width.
@@ -91,102 +80,24 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   const isDemo = variant === "demo";
   const reducedMotion = usePrefersReducedMotion();
 
-  // ------------------------------------------------------------------ draft
-  const [draft, setDraft] = useState<ScenarioDraft>(EMPTY_DRAFT);
-  const draftRef = useRef(draft);
-  useEffect(() => {
-    draftRef.current = draft;
-  }, [draft]);
-
-  // The draft as it was when it was last run, to say whether the results are current.
-  const [ranKey, setRanKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    const saved = readSession<Partial<ScenarioDraft>>(keys.draft);
-    if (saved) setDraft(normalizeDraft(saved));
-    setRanKey(readSession<string>(keys.ran));
-  }, [keys.draft, keys.ran]);
-
-  const markRan = useCallback(
-    (ran: ScenarioDraft) => {
-      const key = draftKey(ran);
-      setRanKey(key);
-      writeSession(keys.ran, key);
-    },
-    [keys.ran]
-  );
-
-  const updateDraft = useCallback(
-    (next: ScenarioDraft) => {
-      draftRef.current = next;
-      setDraft(next);
-      writeSession(keys.draft, next);
-    },
-    [keys.draft]
-  );
-
-  // The desktop panel: open, or folded to its strip. The visitor's own choice is kept on
-  // this device; until they make one, it starts closed (open when there's already a
-  // scenario) and opens the first time the assistant fills the scenario in.
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [panelAnimate, setPanelAnimate] = useState(false);
-  const panelChosen = useRef(false);
-
-  useEffect(() => {
-    const choice = readPanelChoice();
-    panelChosen.current = choice != null;
-    const saved = readSession<Partial<ScenarioDraft>>(keys.draft);
-    setPanelOpen(choice ?? (isDemo || (saved != null && hasDraftValues(normalizeDraft(saved)))));
-  }, [isDemo, keys.draft]);
-
-  const choosePanel = useCallback((open: boolean) => {
-    panelChosen.current = true;
-    writePanelChoice(open);
-    setPanelAnimate(true);
-    setPanelOpen(open);
-  }, []);
-
-  // Values the assistant (or an applied what-if) just filled in, marked "New" in the panel
-  // and counted on the bar until the person changes them or sends another message.
-  const [highlight, setHighlight] = useState<ReturnType<typeof changedFields>>([]);
-  // The same update in words, for screen readers.
-  const [announcement, setAnnouncement] = useState("");
-
-  const replaceDraft = useCallback(
-    (next: ScenarioDraft) => {
-      const normalized = normalizeDraft(next);
-      const changed = changedFields(draftRef.current, normalized);
-      setHighlight(changed);
-      if (changed.length > 0) {
-        setAnnouncement(changeSummary(draftRef.current, normalized));
-        if (!panelChosen.current) {
-          setPanelAnimate(true);
-          setPanelOpen(true);
-        }
-      }
-      updateDraft(normalized);
-    },
-    [updateDraft]
-  );
-
-  const editDraft = useCallback(
-    (patch: DraftPatch) => {
-      const next = applyDraftPatch(draftRef.current, patch, CURRENT_YEAR);
-      const changed = changedFields(draftRef.current, next);
-      setHighlight((h) => h.filter((f) => !changed.includes(f)));
-      updateDraft(next);
-    },
-    [updateDraft]
-  );
-
-  const changeDraftInForm = useCallback(
-    (next: ScenarioDraft) => {
-      const changed = changedFields(draftRef.current, next);
-      setHighlight((h) => h.filter((f) => !changed.includes(f)));
-      updateDraft(next);
-    },
-    [updateDraft]
-  );
+  // The desktop panel (or the phone sheet), and the draft it shows. The panel opens the
+  // first time the assistant fills the scenario in, unless the visitor chose otherwise.
+  const panel = usePanel({ isDemo, draftKey: keys.draft });
+  const { show: showScenario, closeSheet } = panel;
+  const {
+    draft,
+    getDraft,
+    ranKey,
+    highlight,
+    announcement,
+    update: updateDraft,
+    replace: replaceDraft,
+    edit: editDraft,
+    change: changeDraftInForm,
+    markRan,
+    forgetRan,
+    clearHighlight,
+  } = useScenarioDraft({ keys, onFilled: panel.offer });
 
   // The assistant can't continue (a limit or an outage): runs go straight to the engine.
   const assistantDown = useRef<AgentErrorCode | null>(null);
@@ -221,24 +132,24 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
     (event: Extract<ConversationEvent, { type: "result" }>) => {
       if (event.draft) return; // a what-if, not the scenario itself
       // The assistant records the scenario before running it, so this is what ran.
-      markRan(draftRef.current);
+      markRan(getDraft());
       if (pendingRun.current) {
         pendingRun.current = false;
         posthog.capture("scenario_completed", { via: "assistant" });
         saveRun(event.result_id, {
           input: event.result.input,
           result: event.result,
-          draft: draftRef.current,
+          draft: getDraft(),
         });
       }
     },
-    [markRan, saveRun]
+    [markRan, saveRun, getDraft]
   );
 
   // ----------------------------------------------------------- conversation
   const conversation = useConversation({
     storageKey: keys.conversation,
-    getDraft: () => draftRef.current,
+    getDraft,
     onDraft: replaceDraft,
     onFallback: handleFallback,
     onResult: handleResult,
@@ -264,12 +175,11 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
     if (!url.searchParams.has("new")) return;
     reset();
     startNewScenario();
-    removeSession(keys.ran);
-    setRanKey(null);
+    forgetRan();
     updateDraft(EMPTY_DRAFT);
     url.searchParams.delete("new");
     window.history.replaceState(null, "", url.pathname + url.search);
-  }, [isDemo, reset, startNewScenario, keys.ran, updateDraft]);
+  }, [isDemo, reset, startNewScenario, forgetRan, updateDraft]);
 
   // Everything the person sends from this page goes through here, so the thread can
   // bring their message to the top (a demo replay adds messages without it).
@@ -277,20 +187,20 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   const send = useCallback(
     (text: string) => {
       setFollowKey((k) => k + 1);
-      setHighlight([]);
+      clearHighlight();
       return sendMessage(text);
     },
-    [sendMessage]
+    [sendMessage, clearHighlight]
   );
   // Editing a message reruns the conversation from it, in the same scenario: later runs
   // overwrite its saved copy (keys.saved stays), as any rerun does.
   const edit = useCallback(
     (messageId: string, text: string) => {
       setFollowKey((k) => k + 1);
-      setHighlight([]);
+      clearHighlight();
       return editMessage(messageId, text);
     },
-    [editMessage]
+    [editMessage, clearHighlight]
   );
 
   // Demo: replay Margaret's conversation unless this tab already has one.
@@ -348,8 +258,8 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   // result too big to keep in storage comes back empty: it is recomputed from its input
   // and saved once it arrives.
   useEffect(
-    () => flushUnsaved(state.results, ensureResult, draftRef.current),
-    [flushUnsaved, state.results, ensureResult]
+    () => flushUnsaved(state.results, ensureResult, getDraft()),
+    [flushUnsaved, state.results, ensureResult, getDraft]
   );
 
   // ------------------------------------------------------------------ views
@@ -541,7 +451,6 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   );
 
   // ------------------------------------------------------------------- runs
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
 
@@ -568,7 +477,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   );
 
   const runScenario = useCallback(async () => {
-    const current = draftRef.current;
+    const current = getDraft();
     if (!isDraftReady(current) || state.streaming || running) return;
     const viaAssistant = assistantDown.current == null;
     posthog.capture("scenario_submitted", {
@@ -577,7 +486,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
       has_life_events: current.timeline.some((y) => y.notes && y.notes.trim() !== ""),
       via: viaAssistant ? "assistant" : "direct",
     });
-    setSheetOpen(false);
+    closeSheet();
     setRunError(null);
     if (!viaAssistant) return runDirect(current);
 
@@ -592,39 +501,19 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
     // The assistant couldn't run it after all (a limit or an outage): run it here.
     if (pendingRun.current && assistantDown.current != null) {
       pendingRun.current = false;
-      await runDirect(draftRef.current);
+      await runDirect(getDraft());
     }
     pendingRun.current = false;
-  }, [state.streaming, running, runDirect, closeView, send]);
+  }, [state.streaming, running, runDirect, closeView, send, closeSheet, getDraft]);
 
   const openDetails = useCallback(
     (section?: DetailsSection) => {
-      setSheetOpen(false);
+      closeSheet();
       posthog.capture("scenario_details_opened", { section: section ?? "all" });
       openView({ kind: "details", section });
     },
-    [openView]
+    [openView, closeSheet]
   );
-
-  // Open the scenario: the panel on desktop (bringing focus to it), the sheet on phones.
-  const [revealKey, setRevealKey] = useState(0);
-  const showScenario = useCallback(
-    (from: "bar" | "strip" | "intro") => {
-      if (isDesktop()) {
-        choosePanel(true);
-        setRevealKey((k) => k + 1);
-        posthog.capture("scenario_panel_toggled", { open: true, from });
-      } else {
-        setSheetOpen(true);
-        posthog.capture("scenario_sheet_opened", { from });
-      }
-    },
-    [choosePanel]
-  );
-  const hidePanel = useCallback(() => {
-    choosePanel(false);
-    posthog.capture("scenario_panel_toggled", { open: false, from: "hide" });
-  }, [choosePanel]);
 
   // ------------------------------------------------------------- rendering
   const contextValue: ConversationContextValue = useMemo(
@@ -798,7 +687,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
               reset();
               startNewScenario();
               setFollowKey(0);
-              setHighlight([]);
+              clearHighlight();
               assistantDown.current = null;
               posthog.capture("conversation_reset");
             }}
@@ -813,7 +702,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
   const chatShell = linkStatus !== "loading" && !openStored && !showDetails;
   // With the panel folded to its strip, the left padding matches the strip so the
   // conversation sits in the middle of the screen.
-  const stripShown = !showDetails && !panelOpen;
+  const stripShown = !showDetails && !panel.open;
 
   return (
     <MethodologyProvider askAbout={askAbout}>
@@ -825,7 +714,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
               "flex min-w-0 flex-1 flex-col self-stretch px-default sm:px-7",
               chatShell ? "pt-section sm:pt-section-lg" : "py-section sm:py-section-lg",
               stripShown && "lg:pl-[72px]",
-              panelAnimate &&
+              panel.animate &&
                 "motion-reduce:transition-none lg:transition-[padding] lg:duration-300 lg:ease-out"
             )}
           >
@@ -851,7 +740,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
                     label={isDemo ? "Margaret's scenario" : "Your scenario"}
                     newCount={isDemo ? 0 : detailCount(highlight)}
                     onOpen={() => showScenario("bar")}
-                    className={panelOpen ? "lg:hidden" : undefined}
+                    className={panel.open ? "lg:hidden" : undefined}
                   />
                 }
                 onSend={(text) => void send(text)}
@@ -874,11 +763,11 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
           {/* The details view is the whole scenario as a form, so the panel steps aside. */}
           {!showDetails && (
             <PanelSlot
-              revealKey={revealKey}
-              open={panelOpen}
-              animate={panelAnimate}
+              revealKey={panel.revealKey}
+              open={panel.open}
+              animate={panel.animate}
               onShow={() => showScenario("strip")}
-              onHide={hidePanel}
+              onHide={panel.hide}
               {...panelProps}
             />
           )}
@@ -888,7 +777,7 @@ export function ScenarioWorkspace({ variant }: { variant: WorkspaceVariant }) {
           {announcement}
         </p>
       </MethodologyLayout>
-      <ScenarioSheet open={sheetOpen} onClose={() => setSheetOpen(false)} {...panelProps} />
+      <ScenarioSheet open={panel.sheetOpen} onClose={closeSheet} {...panelProps} />
     </MethodologyProvider>
   );
 }
