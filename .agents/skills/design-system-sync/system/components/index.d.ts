@@ -293,8 +293,8 @@ export interface IncomeSource {
   kind: IncomeKind;
   owner: "you" | "spouse";
   label?: string | null;
-  /** Yearly amount in dollars. */
-  amount: number;
+  /** Monthly amount in dollars, as on a Social Security statement or pension letter. */
+  monthly_amount: number;
   /** The user's age in the first year. */
   start_age: number;
   /** The user's age in the last year. Null means through the end of the plan. */

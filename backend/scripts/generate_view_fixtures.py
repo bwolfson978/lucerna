@@ -54,7 +54,7 @@ SOCIAL_SECURITY_SCENARIO = {
     "retirement_age": 66,
     "retirement_spending": 46000,
     "income_sources": [
-        {"kind": "social_security", "owner": "you", "amount": 30000, "start_age": 66}
+        {"kind": "social_security", "owner": "you", "monthly_amount": 2500, "start_age": 66}
     ],
 }
 

@@ -14,6 +14,7 @@ from app.tools.draft import (
     generate_timeline,
     merge_timeline,
     missing_fields,
+    monthly_from_yearly,
     shown,
     source_label,
     sync_timeline,
@@ -53,8 +54,10 @@ def test_retired_timeline_keeps_income_for_life():
 
 def test_sources_add_to_income_over_their_age_range():
     sources = [
-        IncomeSource(kind="social_security", amount=40000, start_age=67),
-        IncomeSource(kind="pension", owner="spouse", amount=10000, start_age=65, end_age=66),
+        IncomeSource(kind="social_security", monthly_amount=40000 / 12, start_age=67),
+        IncomeSource(
+            kind="pension", owner="spouse", monthly_amount=10000 / 12, start_age=65, end_age=66
+        ),
     ]
     rows = generate_timeline(63, 73, 20000, 0, 2026, 70, sources, base_end_age=64)
     assert [r.gross_income for r in rows] == [
@@ -70,20 +73,20 @@ def test_sources_add_to_income_over_their_age_range():
 
 
 def test_source_without_end_age_runs_to_plan_end():
-    sources = [IncomeSource(kind="other", label="Rental", amount=12000, start_age=50)]
+    sources = [IncomeSource(kind="other", label="Rental", monthly_amount=1000, start_age=50)]
     rows = generate_timeline(48, 50, 50000, 0, 2026, 52, sources)
     assert [r.gross_income for r in rows] == [50000, 50000, 12000, 12000, 12000]
 
 
 def test_source_ending_before_it_starts_is_an_error():
     draft = complete(
-        income_sources=[IncomeSource(kind="pension", amount=1000, start_age=70, end_age=65)]
+        income_sources=[IncomeSource(kind="pension", monthly_amount=100, start_age=70, end_age=65)]
     )
     assert validation_errors(draft) == ["income source 'Pension' ends before it starts"]
 
 
 def test_source_label_names_spouse():
-    src = IncomeSource(kind="social_security", owner="spouse", amount=1, start_age=67)
+    src = IncomeSource(kind="social_security", owner="spouse", monthly_amount=1, start_age=67)
     assert source_label(src) == "Social Security (spouse)"
 
 
@@ -279,3 +282,29 @@ def test_the_browsers_draft_alone_gives_each_shared_cases_engine_input():
         sent = json.dumps({**case["draft"], "timeline": case["timeline"]})
         scenario = build_scenario_input(ScenarioDraft.model_validate_json(sent))
         assert scenario.model_dump(mode="json", exclude_none=True) == case["scenario"], case["name"]
+
+
+def test_a_source_is_monthly_and_adds_twelve_months_a_year():
+    sources = [IncomeSource(kind="social_security", monthly_amount=2500, start_age=67)]
+    rows = generate_timeline(66, 66, 0, 0, 2026, 67, sources)
+    assert [(r.gross_income, r.social_security) for r in rows] == [(0, None), (30000, 30000)]
+
+
+def test_a_source_saved_with_a_yearly_amount_reads_as_monthly():
+    saved = {"kind": "pension", "owner": "you", "amount": 24000, "start_age": 65}
+    assert IncomeSource.model_validate(saved).monthly_amount == 2000
+    draft = ScenarioDraft.model_validate({"income_sources": [saved]})
+    assert draft.income_sources[0].monthly_amount == 2000
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        None,
+        [("amount", 1)],
+        {"kind": "pension", "monthly_amount": 1000},
+        {"kind": "pension", "monthly_amount": 1000, "amount": 99},
+    ],
+)
+def test_a_source_that_is_not_a_yearly_one_is_left_as_it_is(source):
+    assert monthly_from_yearly(source) == source

@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { cn } from "./cn";
 import { formatCurrency } from "./format";
-import { incomeSourceAges, incomeSourceLabel, type IncomeSource } from "./income";
+import {
+  incomeSourceAges,
+  incomeSourceLabel,
+  withMonthlyAmount,
+  type StoredIncomeSource,
+} from "./income";
 import { FILING_STATUS_OPTIONS, STATE_OPTIONS, filingStatusLabel, stateName } from "./options";
 import { NEW_SCENARIO_DRAFT, SCENARIO_FIELDS, type FieldDescription } from "./fields.gen";
 import type { FilingStatus, ScenarioDescription, ScenarioDraft } from "./schema.gen";
@@ -13,7 +18,7 @@ export type { FilingStatus };
 /** Scenario values as recorded: the `scenario` from `prepare_scenario` (backend
  * app/tools/core.py scenario_from_draft), or the web app's draft. Any may be left out. */
 export type ScenarioValues = Partial<Omit<ScenarioDraft, "income_sources" | "timeline">> & {
-  income_sources?: IncomeSource[];
+  income_sources?: StoredIncomeSource[];
 };
 
 /** What the scenario card shows: the `prepare_scenario` result's projected income by
@@ -158,11 +163,11 @@ function buildRows(s: ScenarioValues): Row[] {
       value: `${s.income_growth_rate_pct ?? 0}% a year`,
       edit: "income_growth_rate_pct",
     }),
-    ...(s.income_sources ?? []).map(
+    ...(s.income_sources ?? []).map(withMonthlyAmount).map(
       (src, i): Row => ({
         key: `source-${i}`,
         label: incomeSourceLabel(src),
-        value: `${formatCurrency(src.amount)} a year ${incomeSourceAges(src)}`,
+        value: `${formatCurrency(src.monthly_amount)} a month ${incomeSourceAges(src)}`,
         fields: ROW_FIELDS.sources,
         formOnly: true,
       })

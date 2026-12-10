@@ -51,8 +51,8 @@ DEMO_MESSAGES: tuple[str, ...] = (
     "Hi, I'm Margaret. I was born in May 1963, my husband in October 1963, and we file jointly. I retired last year after "
     "35 years as a nurse, and we're living off our brokerage account, so our income is only "
     "about $20,000 a year until Social Security starts. I have $1.4 million in a traditional "
-    "401(k) and $52,000 in a Roth IRA. I'll claim Social Security at 67, about $46,000 a year, "
-    "and my husband's adds about $14,000 a year starting the year after. We plan to start "
+    "401(k) and $52,000 in a Roth IRA. I'll claim Social Security at 67, about $3,800 a month, "
+    "and my husband's adds about $1,200 a month starting the year after. We plan to start "
     "drawing on the 401(k) at 73, spend about $95,000 a year in retirement, and plan through "
     "age 93. How much should I convert to Roth, and when?",
     "That all looks right. Run the numbers.",
@@ -75,8 +75,8 @@ _SCRIPTED_SCENARIO = ScenarioUpdate(
     planning_horizon_age=93,
     current_income_end_age=66,
     income_sources=[
-        {"kind": "social_security", "owner": "you", "amount": 46_000, "start_age": 67},
-        {"kind": "social_security", "owner": "spouse", "amount": 14_000, "start_age": 68},
+        {"kind": "social_security", "owner": "you", "monthly_amount": 3_800, "start_age": 67},
+        {"kind": "social_security", "owner": "spouse", "monthly_amount": 1_200, "start_age": 68},
     ],
 )
 

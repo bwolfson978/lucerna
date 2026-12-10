@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useContainerWidth } from "@lucerna/ui";
 import type { PlanYear } from "@/lib/types";
 import { formatAxisCurrency, formatCurrency } from "@/lib/utils/formatting";
-import type { IncomeKind, IncomeSource } from "@/lib/utils/timeline";
+import { sourceAmountInYear, type IncomeKind, type IncomeSource } from "@/lib/utils/timeline";
 import { SOURCE_COLORS } from "@/components/calculator/IncomeSourcesEditor";
 
 interface IncomePreviewChartProps {
@@ -51,9 +51,7 @@ export function previewBars(
     let fromSources = 0;
     for (const src of sources) {
       if (src.start_age <= yearAge && yearAge <= (src.end_age ?? horizon)) {
-        // Same amounts as generateTimeline: a pension is fixed, so it shrinks by inflation
-        const amount =
-          src.kind === "pension" ? src.amount / Math.pow(1 + inflationPct / 100, i) : src.amount;
+        const amount = sourceAmountInYear(src, i, inflationPct);
         const share = Math.min(amount, Math.max(0, row.gross_income - fromSources));
         parts[src.kind] += share;
         fromSources += share;

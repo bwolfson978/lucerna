@@ -65,7 +65,7 @@ export function IncomeSourcesEditor({
     const owner = married && kind === "social_security" && hasOwn ? "spouse" : "you";
     onChange([
       ...sources,
-      { kind, owner, amount: 0, start_age: defaultStartAge(kind, age, retirementAge) },
+      { kind, owner, monthly_amount: 0, start_age: defaultStartAge(kind, age, retirementAge) },
     ]);
     setEditing(sources.length);
   };
@@ -106,9 +106,9 @@ export function IncomeSourcesEditor({
               </span>
               <span className="text-right">
                 <span className="block text-body-sm font-semibold text-text-primary">
-                  {formatCurrency(src.amount)}
+                  {formatCurrency(src.monthly_amount)}
                 </span>
-                <span className="block text-caption text-text-tertiary">a year</span>
+                <span className="block text-caption text-text-tertiary">a month</span>
               </span>
             </button>
           );
@@ -174,16 +174,16 @@ export function IncomeSourcesEditor({
                 </div>
               ) : null}
               <CurrencyInput
-                label="Yearly amount"
-                value={src.amount || ""}
+                label="Monthly amount"
+                value={src.monthly_amount || ""}
                 placeholder="0"
                 min={0}
                 helper={
                   src.kind === "social_security"
-                    ? "Monthly estimate × 12, from ssa.gov"
-                    : "Before tax, per year"
+                    ? "Your monthly estimate at ssa.gov"
+                    : "Before tax, per month"
                 }
-                onChange={(v) => update(index, { amount: v })}
+                onChange={(v) => update(index, { monthly_amount: v })}
               />
               <NumericField
                 label="Starts at age"

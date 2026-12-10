@@ -69,8 +69,8 @@ BAR_SCENARIOS = {
         traditional_balance=300000,
         retirement_spending=40000,
         income_sources=[
-            dict(kind="social_security", owner="you", amount=30000, start_age=67),
-            dict(kind="pension", owner="you", amount=6000, start_age=62),
+            dict(kind="social_security", owner="you", monthly_amount=2500, start_age=67),
+            dict(kind="pension", owner="you", monthly_amount=500, start_age=62),
         ],
     ),
     # Both 66 and retired: the 65+ deductions, and the senior deduction through 2028
@@ -85,7 +85,9 @@ BAR_SCENARIOS = {
         roth_balance=80000,
         retirement_age=66,
         retirement_spending=110000,
-        income_sources=[dict(kind="social_security", owner="you", amount=42000, start_age=67)],
+        income_sources=[
+            dict(kind="social_security", owner="you", monthly_amount=3500, start_age=67)
+        ],
     ),
 }
 

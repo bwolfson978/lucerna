@@ -34,9 +34,9 @@ export const WithIncomeSources: Story = {
         current_income_end_age: 66,
         retirement_spending: 95000,
         income_sources: [
-          { kind: "social_security", owner: "you", amount: 46000, start_age: 67 },
-          { kind: "social_security", owner: "spouse", amount: 14000, start_age: 68 },
-          { kind: "pension", owner: "you", amount: 12000, start_age: 65, end_age: 80 },
+          { kind: "social_security", owner: "you", monthly_amount: 3800, start_age: 67 },
+          { kind: "social_security", owner: "spouse", monthly_amount: 1200, start_age: 68 },
+          { kind: "pension", owner: "you", monthly_amount: 1000, start_age: 65, end_age: 80 },
         ],
       },
     },
@@ -64,8 +64,8 @@ export const RetiredNoWorkIncome: Story = {
         retirement_spending: 130000,
         state: "FL",
         income_sources: [
-          { kind: "social_security", owner: "you", amount: 42000, start_age: 67 },
-          { kind: "social_security", owner: "spouse", amount: 30000, start_age: 67 },
+          { kind: "social_security", owner: "you", monthly_amount: 3500, start_age: 67 },
+          { kind: "social_security", owner: "spouse", monthly_amount: 2500, start_age: 67 },
         ],
       },
     },

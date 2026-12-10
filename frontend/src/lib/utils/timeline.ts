@@ -7,6 +7,7 @@ import type { PlanYear } from "@/lib/types";
 import {
   NEW_SCENARIO_DRAFT,
   incomeSourceLabel,
+  yearlyAmount,
   type IncomeKind,
   type IncomeSource,
 } from "@lucerna/ui";
@@ -29,11 +30,20 @@ export interface TimelineOptions {
 }
 
 /**
+ * What a source pays in plan year `i`, in today's dollars: twelve months of its amount.
+ * Social Security and other income keep up with inflation, and a pension stays at its
+ * stated amount, so it shrinks by inflation.
+ */
+export function sourceAmountInYear(src: IncomeSource, i: number, inflationPct: number): number {
+  const yearly = yearlyAmount(src);
+  return src.kind === "pension" ? yearly / Math.pow(1 + inflationPct / 100, i) : yearly;
+}
+
+/**
  * Project income from today through the plan's last year, in today's dollars.
  * Current income runs until `baseEndAge` and gets raises of `annualGrowthRate`, so it grows
- * by the raise less inflation. Each income source adds its amount for the ages it covers:
- * Social Security and other income keep up with inflation, and a pension stays at its
- * stated amount, so it shrinks by inflation. Port of backend/app/tools/draft.py
+ * by the raise less inflation. Each income source adds `sourceAmountInYear` for the ages
+ * it covers. Port of backend/app/tools/draft.py
  * `generate_timeline`.
  */
 export function generateTimeline(
@@ -58,9 +68,8 @@ export function generateTimeline(
     for (const src of sources) {
       const end = src.end_age ?? horizon;
       if (src.start_age <= age && age <= end) {
-        income +=
-          src.kind === "pension" ? src.amount / Math.pow(1 + inflation / 100, i) : src.amount;
-        if (src.kind === "social_security") socialSecurity += src.amount;
+        income += sourceAmountInYear(src, i, inflation);
+        if (src.kind === "social_security") socialSecurity += yearlyAmount(src);
       }
     }
     const row: PlanYear = { year: startYear + i, gross_income: Math.round(income) };

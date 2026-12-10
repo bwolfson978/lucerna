@@ -104,7 +104,7 @@
       "lib.mcp-apps.host.routeOpenLink": 10.0,
       "lib.scenario.changes.changeSummary": 10.8,
       "lib.scenario.draft.normalizeDraft": 14.4,
-      "lib.utils.timeline.generateTimeline": 14.0
+      "lib.utils.timeline.generateTimeline": 13.0
     }
   },
   "ui": {

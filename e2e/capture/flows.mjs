@@ -496,9 +496,11 @@ export const flows = {
         await fill('Earned income ends at age', 66)
         await addSs.click()
         await fill('Yearly amount', 46000)
+        await fill('Monthly amount', 3800)
         await page.getByRole('button', { name: 'Done' }).click()
         await addSs.click()
         await fill('Yearly amount', 14000)
+        await fill('Monthly amount', 1200)
         await fill('Starts at age', 68)
         await page.getByRole('button', { name: 'Done' }).click()
       }

@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.engine.types import ConversionTaxSource, FilingStatus
+from app.tools.draft import monthly_from_yearly
 
 
 class IncomeChange(BaseModel):
@@ -43,11 +44,11 @@ class IncomeSourceInput(BaseModel):
     label: str | None = Field(
         default=None, max_length=40, description="Short name for 'other' income, e.g. 'Rental'"
     )
-    amount: float = Field(
+    monthly_amount: float = Field(
         ge=0,
         description=(
-            "Yearly amount in dollars (monthly x 12) as on their statement: Social Security "
-            "statements show today's dollars, pensions the amount paid"
+            "Monthly amount in dollars as on their statement: Social Security statements "
+            "show today's dollars, pensions the amount paid. A yearly figure is divided by 12"
         ),
     )
     start_age: int = Field(ge=0, le=120, description="The user's age in the year it starts")
@@ -57,6 +58,11 @@ class IncomeSourceInput(BaseModel):
         le=120,
         description="The user's age in its last year. Omit if it lasts for life.",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _monthly(cls, data):
+        return monthly_from_yearly(data)
 
 
 class ScenarioUpdate(BaseModel):

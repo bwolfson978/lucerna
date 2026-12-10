@@ -121,7 +121,7 @@ BUILD_CASES: list[tuple[str, dict]] = [
         ),
     ),
     (
-        "income sources replace current income",
+        "income sources replace current income (one saved yearly, before amounts were monthly)",
         dict(
             birth_year=1963,
             birth_month=6,
@@ -138,12 +138,17 @@ BUILD_CASES: list[tuple[str, dict]] = [
             planning_horizon_age=93,
             income_sources=[
                 {"kind": "social_security", "owner": "you", "amount": 46000, "start_age": 67},
-                {"kind": "social_security", "owner": "spouse", "amount": 14000, "start_age": 68},
+                {
+                    "kind": "social_security",
+                    "owner": "spouse",
+                    "monthly_amount": 1200,
+                    "start_age": 68,
+                },
                 {
                     "kind": "pension",
                     "owner": "you",
                     "label": "Bridge",
-                    "amount": 5000.5,
+                    "monthly_amount": 416.71,
                     "start_age": 64,
                     "end_age": 66,
                 },
@@ -162,9 +167,20 @@ BUILD_CASES: list[tuple[str, dict]] = [
             traditional_balance=800000,
             retirement_age=62,
             income_sources=[
-                {"kind": "social_security", "owner": "you", "amount": 30000, "start_age": 67},
-                {"kind": "pension", "owner": "you", "amount": 24000.5, "start_age": 62},
-                {"kind": "other", "owner": "you", "amount": 6000, "start_age": 60, "end_age": 70},
+                {
+                    "kind": "social_security",
+                    "owner": "you",
+                    "monthly_amount": 2500,
+                    "start_age": 67,
+                },
+                {"kind": "pension", "owner": "you", "monthly_amount": 2000.04, "start_age": 62},
+                {
+                    "kind": "other",
+                    "owner": "you",
+                    "monthly_amount": 500,
+                    "start_age": 60,
+                    "end_age": 70,
+                },
             ],
         ),
     ),
@@ -178,7 +194,9 @@ BUILD_CASES: list[tuple[str, dict]] = [
             inflation_pct=0,
             traditional_balance=400000,
             retirement_age=65,
-            income_sources=[{"kind": "pension", "owner": "you", "amount": 12000, "start_age": 65}],
+            income_sources=[
+                {"kind": "pension", "owner": "you", "monthly_amount": 1000, "start_age": 65}
+            ],
         ),
     ),
     (
@@ -208,8 +226,18 @@ BUILD_CASES: list[tuple[str, dict]] = [
             retirement_age=65,
             retirement_spending=130000,
             income_sources=[
-                {"kind": "social_security", "owner": "you", "amount": 42000, "start_age": 67},
-                {"kind": "social_security", "owner": "spouse", "amount": 30000, "start_age": 67},
+                {
+                    "kind": "social_security",
+                    "owner": "you",
+                    "monthly_amount": 3500,
+                    "start_age": 67,
+                },
+                {
+                    "kind": "social_security",
+                    "owner": "spouse",
+                    "monthly_amount": 2500,
+                    "start_age": 67,
+                },
             ],
         ),
     ),

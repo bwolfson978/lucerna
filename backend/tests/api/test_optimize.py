@@ -66,7 +66,7 @@ async def test_a_draft_runs_as_the_engine_input_the_server_builds_from_it(async_
 
 
 async def test_a_draft_that_is_not_ready_is_refused_with_the_reason(async_client):
-    pension = dict(kind="pension", amount=12000, start_age=70, end_age=68)
+    pension = dict(kind="pension", monthly_amount=1000, start_age=70, end_age=68)
     draft = a_ready_draft(traditional_balance=None, income_sources=[pension])
     response = await async_client.post("/api/optimize/draft", json=draft.model_dump(mode="json"))
     assert response.status_code == 422

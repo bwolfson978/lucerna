@@ -7,6 +7,23 @@ export type IncomeSource = Omit<ServerIncomeSource, "label" | "end_age"> &
   Partial<Pick<ServerIncomeSource, "label" | "end_age">>;
 export type IncomeKind = IncomeSource["kind"];
 
+/** A source as stored before amounts were monthly: a yearly `amount` instead. Saved
+ * scenarios, shared links and past conversations can still hold one. */
+export type StoredIncomeSource =
+  | IncomeSource
+  | (Omit<IncomeSource, "monthly_amount"> & { amount: number });
+
+/** The source with a monthly amount, whichever way it was stored (backend
+ * app/tools/draft.py monthly_from_yearly). */
+export function withMonthlyAmount(src: StoredIncomeSource): IncomeSource {
+  if ("monthly_amount" in src) return src;
+  const { amount, ...rest } = src;
+  return { ...rest, monthly_amount: amount / 12 };
+}
+
+/** What the source pays over a year: twelve months of it. */
+export const yearlyAmount = (src: IncomeSource): number => src.monthly_amount * 12;
+
 const KIND_LABELS: Record<IncomeKind, string> = {
   social_security: "Social Security",
   pension: "Pension",
